@@ -120,14 +120,6 @@ pub struct ReleaseAsset {
 pub struct GithubRelease {
     pub tag_name: String,
     pub html_url: String,
-    #[allow(dead_code)]
-    pub body: Option<String>,
-    #[serde(default)]
-    #[allow(dead_code)]
-    pub prerelease: bool,
-    #[serde(default)]
-    #[allow(dead_code)]
-    pub draft: bool,
     #[serde(default)]
     pub assets: Vec<ReleaseAsset>,
 }
@@ -1181,9 +1173,6 @@ bc0f1a0cb0050f79d6cbc336521d759aaf080fa8095ea2a32e49425d6ce7ddde *tokenix-window
         let release = GithubRelease {
             tag_name: "v1.0.0".to_string(),
             html_url: String::new(),
-            body: None,
-            prerelease: false,
-            draft: false,
             assets: Vec::new(),
         };
         let mut asset = ReleaseAsset {
