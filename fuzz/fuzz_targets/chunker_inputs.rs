@@ -35,7 +35,6 @@ fuzz_target!(|data: &[u8]| {
     let end = data.len().min(64 * 1024);
     let content = String::from_utf8_lossy(&data[1..end]);
 
-    let _ = chunker::redact_secrets(&content);
     let _ = chunker::clean_generic_text(&content);
     let chunks = chunker::chunk_file(path, &content);
     for chunk in &chunks {

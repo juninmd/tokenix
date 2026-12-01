@@ -8,10 +8,7 @@ use std::process::Command;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::chunker::{
-    chunk_file, count_tokens, file_hash, index_config, redact_secrets, should_index, Chunk,
-    IGNORED_DIRS,
-};
+use crate::chunker::{chunk_file, file_hash, index_config, should_index, Chunk, IGNORED_DIRS};
 use crate::store::{
     count_stats, delete_chunks_for_file, init_schema, insert_chunk, load_all_file_info, open_db,
     upsert_file, write_project_name, IndexStats, NewChunk,
@@ -300,7 +297,6 @@ fn chunk_only(
     abs_path: &Path,
     rel: &str,
     force: bool,
-    redact: bool,
     existing: &HashMap<String, (i64, f64, String)>,
 ) -> ChunkedFile {
     let raw = match std::fs::read(abs_path) {
@@ -348,16 +344,7 @@ fn chunk_only(
             error: None,
         };
     };
-    let mut chunks = chunk_file(rel, &content);
-    if redact {
-        for c in &mut chunks {
-            let masked = redact_secrets(&c.content);
-            if masked != c.content {
-                c.token_count = count_tokens(&masked);
-                c.content = masked;
-            }
-        }
-    }
+    let chunks = chunk_file(rel, &content);
     ChunkedFile {
         rel: rel.to_string(),
         mtime,
@@ -455,11 +442,10 @@ where
             .progress_chars("=>-"),
     );
 
-    let redact = index_config().redact_secrets;
     let chunked: Vec<ChunkedFile> = files
         .par_iter()
         .map(|(abs, rel)| {
-            let r = chunk_only(abs, rel, options.force, redact, &existing);
+            let r = chunk_only(abs, rel, options.force, &existing);
             pb.inc(1);
             r
         })

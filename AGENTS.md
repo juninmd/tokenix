@@ -13,7 +13,7 @@ User-facing docs live in `README.md`; this file is the engineering contract.
 
 ```bash
 cargo build --release --features full
-cargo test --all-features --bin tokenix   # 451 unit + golden tests (366 lean)
+cargo test --all-features --bin tokenix   # 450 unit + golden tests (365 lean)
 cargo test --all-features --tests         # + 43 end-to-end tests (one Windows-only, one Unix-only) against the real binary
 cargo fmt --check                         # CI runs fmt FIRST — run it before pushing
 cargo clippy --all-targets --locked -- -D warnings                  # lean

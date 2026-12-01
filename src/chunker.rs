@@ -100,30 +100,6 @@ pub fn count_tokens(text: &str) -> usize {
     text.chars().count().div_ceil(4)
 }
 
-static SECRET_RE: OnceCell<Vec<Regex>> = OnceCell::new();
-
-/// Mask obvious secrets (private keys, cloud keys, bearer tokens, and
-/// `key = value` assignments for sensitive names) with `[REDACTED]`.
-/// Opt-in via `[index] redact_secrets = true`.
-pub fn redact_secrets(content: &str) -> String {
-    let patterns = SECRET_RE.get_or_init(|| {
-        [
-            r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----",
-            r"AKIA[0-9A-Z]{16}",
-            r"(?i)bearer\s+[A-Za-z0-9._\-]{16,}",
-            r#"(?i)(?:api[_-]?key|secret|token|password|passwd|pwd|access[_-]?key)\s*[:=]\s*['"]?[A-Za-z0-9._\-/+]{8,}['"]?"#,
-        ]
-        .iter()
-        .filter_map(|p| Regex::new(p).ok())
-        .collect()
-    });
-    let mut out = content.to_string();
-    for re in patterns {
-        out = re.replace_all(&out, "[REDACTED]").into_owned();
-    }
-    out
-}
-
 /// `deny_unknown_fields` for the same reason `FilterDef` has it: a typo'd key
 /// that silently does nothing is worse than a loud failure, because the user
 /// believes the setting is active. A misspelled key left a setting
@@ -185,9 +161,6 @@ pub struct IndexConfig {
     /// Index `.json` / `.yaml` / `.yml` data files (off by default).
     #[serde(default)]
     pub data_files: bool,
-    /// Mask obvious secrets (keys, tokens, passwords) in chunk content.
-    #[serde(default)]
-    pub redact_secrets: bool,
     /// Override the default 1.5 MB max indexed file size.
     pub max_file_bytes: Option<u64>,
 }
@@ -1403,14 +1376,6 @@ mod tests {
     }
 
     #[test]
-    fn redact_secrets_masks_common_patterns() {
-        let input = "let token = \"AKIAIOSFODNN7EXAMPLE\";\napi_key = \"abcd1234efgh5678\"";
-        let out = redact_secrets(input);
-        assert!(out.contains("[REDACTED]"));
-        assert!(!out.contains("AKIAIOSFODNN7EXAMPLE"));
-    }
-
-    #[test]
     fn giant_single_line_is_split_and_content_preserved() {
         // A minified-style single line that would otherwise be one huge chunk.
         let payload = "x".repeat(MAX_CHUNK_TOKENS * 4 * 5 + 123);
@@ -1586,7 +1551,7 @@ create or replace view saldo_vw as select * from clientes;
         let bad_section: Result<ProjectConfig, _> = toml::from_str("[hooks]\nx = 1\n");
         assert!(bad_section.is_err(), "an unknown section must not parse");
 
-        let bad_index: Result<ProjectConfig, _> = toml::from_str("[index]\nredact_secret = true\n");
+        let bad_index: Result<ProjectConfig, _> = toml::from_str("[index]\ndata_file = true\n");
         assert!(bad_index.is_err(), "[index] must be strict too");
     }
 
