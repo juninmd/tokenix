@@ -13,7 +13,7 @@ User-facing docs live in `README.md`; this file is the engineering contract.
 
 ```bash
 cargo build --release --features full
-cargo test --all-features --bin tokenix   # 492 unit + golden tests (386 lean)
+cargo test --all-features --bin tokenix   # 451 unit + golden tests (366 lean)
 cargo test --all-features --tests         # + 43 end-to-end tests (one Windows-only, one Unix-only) against the real binary
 cargo fmt --check                         # CI runs fmt FIRST — run it before pushing
 cargo clippy --all-targets --locked -- -D warnings                  # lean
@@ -22,9 +22,9 @@ cargo clippy --all-targets --all-features --locked -- -D warnings   # full
 ```
 
 **Cargo features.** The default build is the lean agent core (hook, MCP, index,
-symbol graph, filters, `scan-secrets`, the Claude Code installer). `tui` (the
+symbol graph, filters, the Claude Code installer). `tui` (the
 dashboard; implies `forensics` + `authoring`), `forensics` (usage/discover/facts/
-conversation-audit/prompt-audit/session-audit/egress-audit/benchmark),
+conversation-audit/prompt-audit/session-audit/benchmark),
 `authoring` (`filter generate` / `filter record`) and `agents-extra` (installers
 for Copilot, Codex, OpenCode, Antigravity) are opt-in; `full` is what release
 binaries ship. Every combination must stay warning-free: gate new code with
@@ -71,7 +71,7 @@ so resolution never silently raises it.
 | `modules.rs` | Louvain community detection over `graph_edges` — `tokenix modules`; `detect_module_map` also returns the calls between modules (Mermaid/DOT) |
 | `blast.rs` | Diff → changed symbols → reverse call graph (`tokenix blast`) |
 | `hook.rs` | `PreToolUse` handler — Grep `head_limit` cap and Bash/PowerShell filter rewrite (incl. OpenCode V1/V2 payloads); `Read` is never intercepted |
-| `compress.rs` | Generic output compression, bare `\r` redraw collapse, priority-preserving head/tail cuts, base64 redaction, token ceiling, `TOKENIX_HOLDOUT` control sampling, EOL preservation; `run_hook_post` redacts known secrets via `secrets_scan::redact_known_secrets` |
+| `compress.rs` | Generic output compression, bare `\r` redraw collapse, priority-preserving head/tail cuts, base64 redaction, token ceiling, `TOKENIX_HOLDOUT` control sampling, EOL preservation |
 | `filters.rs` | `FilterDef` schema, filter resolution, `apply_filter_with_exit` |
 | `filters/trust.rs` | Trust gate for repo-controlled inputs: `repo_input_hashes`, `repo_inputs_trusted`, `set_repo_inputs_trust` |
 | `cmd_filter.rs` | `filter list/active/generate/verify` + recording |
@@ -83,7 +83,6 @@ so resolution never silently raises it.
 | `envfacts.rs` (forensics) | `tokenix facts` — recurring "command not found" + the runner form that worked, from transcripts. Report only |
 | `mcp.rs` / `mcp_proxy.rs` | MCP server: six tools (`symbols`, `graph`, `blast`, `modules`, `deps`, `tokenmap`), `tool_list()`; they return locations or diagrams, never code, and none reads files, runs commands or keeps notes / stdio passthrough that compresses results |
 | `mcp_audit.rs` (forensics) | `prompt-audit` / `session-audit`, `context_weight()` |
-| `secrets_scan.rs` / `egress_scan.rs` (forensics) | Transcript forensics (`secrets_scan` is core: the hook redacts with it) — credentials and outbound destinations |
 | `discover.rs` (forensics) | Replays current filters over historical agent output |
 | `transcripts.rs` (forensics) | Per-agent history roots and parsers |
 | `conversation_audit.rs` (forensics) | `conversation-audit` (token-waste patterns in transcripts) |
@@ -364,17 +363,12 @@ passthrough only takes over when filtering emptied *non-empty* output.
 Repo-controlled inputs are trust-gated (`tokenix trust`, SHA-256 in
 `~/.tokenix/trusted_filters.json`) and skipped until approved. The gate covers
 everything a clone can put in the tree that tokenix acts on:
-`.tokenix/{filters,secret-rules,egress-rules}/*.toml`, `.mcp.json`,
+`.tokenix/filters/*.toml`, `.mcp.json`,
 `opencode.json`, `opencode.jsonc`, `.vscode/mcp.json` — see `filters::repo_input_hashes`, which is
 the single list the gate is defined by. `mcp_audit` introspects a server by
 *spawning* it, so a repo-declared server reports
 `unknown (declared by this repo — not spawned)` until trusted; user-scoped
-configs are never gated. Repo rule files load only once trusted
-(`secrets_scan::repo_rule_specs`, `egress_scan::repo_rule_specs`) — an added `.+`
-rule would make the PostToolUse redactor blank every tool result — and are
-additionally add-only (`secrets_scan::reject_overrides`): a repo id colliding
-with a bundled one is dropped with a warning, so a clone cannot redefine
-`aws-secret-access-key` into a regex that matches nothing. Failed commands
+configs are never gated. Failed commands
 with clipped output tee raw text to `~/.tokenix/tee/` with a
 `[full output (credentials masked): path]` hint (`TOKENIX_TEE=0` disables). The
 hint says "masked" on purpose — the file is redacted, so the agent must not read a
@@ -508,12 +502,6 @@ dispatch in `chunker.rs`, reference arm in `graph.rs`, fixture tests. Watch
 per-grammar identifier node kinds in `find_first_identifier` — grammars differ
 (`constant` in Ruby, `name` in PHP, `simple_identifier` in Kotlin/Swift; none of
 those are wired yet).
-
-**New secret rule:** `assets/secret-rules/*.toml`, `[[rules]]` with `id`,
-`pattern`, optional `capture` / `min_entropy`. **`min_entropy` must be reachable at
-the pattern's minimum match length** — Shannon entropy over the observed
-distribution is bounded by `log2(n)`, so a floor above `log2(min_len)` silently
-disables the rule. Ship a true-positive *and* a near-miss negative test.
 
 ## Testing the hook
 

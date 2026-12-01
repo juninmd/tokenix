@@ -41,7 +41,7 @@ move the binary, run `install-hook` again.
 chooses to call them.
 
 > The installer wires `PreToolUse` only. `tokenix hook-post` (PostToolUse
-> redaction and compression) is not installed for Claude Code.
+> compression) is not installed for Claude Code.
 
 ## Check that it works
 

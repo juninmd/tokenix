@@ -7,7 +7,7 @@
 //! * **No private data can leak.** The render never touches the machine's
 //!   transcripts, spend, or secrets — tabs that would show them are seeded with
 //!   synthetic fixtures. A screenshot of a real session cannot make that
-//!   guarantee, which is why the Secrets and Egress tabs have never had one.
+//!   guarantee.
 //! * **Images cannot go stale silently.** Regenerating is a test run, so a tab
 //!   that changes shape shows up as a diff instead of drifting away from the
 //!   docs for months.

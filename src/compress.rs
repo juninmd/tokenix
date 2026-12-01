@@ -2367,34 +2367,22 @@ pub fn run_hook_post() -> Result<()> {
         _ => std::process::exit(0),
     };
 
-    // Redaction runs first and unconditionally — on every tool this hook
-    // fires on, independent of dialect. This is the path that reaches tool
-    // results the PreToolUse Bash rewrite never sees (Read results, MCP
-    // results, ListDirectory, ...). Historically Claude/Codex non-shell
-    // results exited here immediately on the (stale) belief that Claude Code
-    // PostToolUse can never replace a result — as of Claude Code v2.1.121+,
-    // `hookSpecificOutput.updatedToolOutput` is honored for all tools, not
-    // only MCP, so that early exit was silently skipping real redaction.
-    let (redacted, secret_hit) = crate::secrets_scan::redact_known_secrets(&input.text);
-
     let is_shell = POST_HOOK_TOOLS.contains(&input.tool_name.as_str());
     let compressed = if input.tool_name == "Bash" {
-        compress_bash_output(&input.command, &redacted)
+        compress_bash_output(&input.command, &input.text)
     } else if is_shell {
-        compress_output(&redacted)
+        compress_output(&input.text)
     } else if input.dialect == PostDialect::ClaudeJson {
         // Non-shell, Claude/Codex dialect: no command-oriented compression
-        // heuristics apply — redaction above is the whole job.
-        redacted
+        // heuristics apply, so the result stands as it is.
+        std::process::exit(0);
     } else {
-        // Non-shell, Copilot dialect: unchanged behavior, redact embedded
-        // base64 blobs — the dominant token waste in agent histories — on
-        // top of the secret redaction already applied.
-        redact_base64_blobs(&redacted)
+        // Non-shell, Copilot dialect: redact embedded base64 blobs — the
+        // dominant token waste in agent histories.
+        redact_base64_blobs(&input.text)
     };
 
-    let changed = compressed != input.text;
-    if !secret_hit && !changed {
+    if compressed == input.text {
         std::process::exit(0);
     }
 
@@ -2402,40 +2390,21 @@ pub fn run_hook_post() -> Result<()> {
     let original_tokens = count_tokens(&input.text) as i64;
     let actual_tokens = count_tokens(&compressed) as i64;
 
-    if secret_hit {
-        let _ = log_hook_event(
-            &repo_root,
-            &HookEvent {
-                ts: now_ts(),
-                tool: input.tool_name.clone(),
-                action: "intercepted".to_string(),
-                phase: "post".to_string(),
-                reason: "secret-redacted".to_string(),
-                saved_tokens: 0,
-                actual_tokens,
-                original_estimate: original_tokens,
-                input_preview: clean.chars().take(200).collect(),
-                command: input.command.clone(),
-            },
-        );
-    }
-    if changed {
-        let _ = log_hook_event(
-            &repo_root,
-            &HookEvent {
-                ts: now_ts(),
-                tool: input.tool_name.clone(),
-                action: "intercepted".to_string(),
-                phase: "post".to_string(),
-                reason: "size-compressed".to_string(),
-                saved_tokens: (original_tokens - actual_tokens).max(0),
-                actual_tokens,
-                original_estimate: original_tokens,
-                input_preview: clean.chars().take(200).collect(),
-                command: input.command.clone(),
-            },
-        );
-    }
+    let _ = log_hook_event(
+        &repo_root,
+        &HookEvent {
+            ts: now_ts(),
+            tool: input.tool_name.clone(),
+            action: "intercepted".to_string(),
+            phase: "post".to_string(),
+            reason: "size-compressed".to_string(),
+            saved_tokens: (original_tokens - actual_tokens).max(0),
+            actual_tokens,
+            original_estimate: original_tokens,
+            input_preview: clean.chars().take(200).collect(),
+            command: input.command.clone(),
+        },
+    );
 
     match input.dialect {
         PostDialect::ClaudeJson => {

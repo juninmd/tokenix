@@ -47,14 +47,12 @@ pub enum Cmd {
     Discover,
     Doctor,
     Audit,
-    Secrets,
-    Egress,
 }
 
 impl Cmd {
     /// Tab order. Tabs are grouped by purpose (see `SECTIONS`) and the groups
     /// are contiguous, so ← / → walks them in order.
-    const ALL: [Cmd; 16] = [
+    const ALL: [Cmd; 14] = [
         Cmd::Stats,
         Cmd::Symbols,
         Cmd::Graph,
@@ -69,8 +67,6 @@ impl Cmd {
         Cmd::Discover,
         Cmd::Doctor,
         Cmd::Audit,
-        Cmd::Secrets,
-        Cmd::Egress,
     ];
 
     /// Section titles, in the order of `ALL`; `1`–`4` jump to a section.
@@ -82,7 +78,7 @@ impl Cmd {
             Cmd::Stats => 0,
             Cmd::Symbols | Cmd::Graph | Cmd::Modules | Cmd::Blast | Cmd::Pack | Cmd::Tokenmap => 1,
             Cmd::Gain | Cmd::Usage | Cmd::Filters | Cmd::Studio | Cmd::Discover => 2,
-            Cmd::Doctor | Cmd::Audit | Cmd::Secrets | Cmd::Egress => 3,
+            Cmd::Doctor | Cmd::Audit => 3,
         }
     }
 
@@ -106,8 +102,6 @@ impl Cmd {
             Cmd::Graph => "Graph",
             Cmd::Discover => "Discover",
             Cmd::Audit => "Audit",
-            Cmd::Secrets => "Secrets",
-            Cmd::Egress => "Egress",
         }
     }
 
@@ -181,24 +175,6 @@ struct StudioRow {
     has_recording: bool,
 }
 
-#[derive(Clone, Copy, PartialEq)]
-enum SecGroup {
-    Rule,
-    Agent,
-    Repo,
-}
-
-type SecPayload = (Vec<crate::secrets_scan::ScanFinding>, Vec<(String, usize)>);
-type EgrPayload = (Vec<crate::egress_scan::EgressFinding>, Vec<(String, usize)>);
-
-#[derive(Clone, Copy, PartialEq)]
-enum EgrGroup {
-    Host,
-    Rule,
-    Agent,
-    File,
-}
-
 struct Shell {
     cmd: Cmd,
     // Filters page ---------------------------------------------------------
@@ -229,41 +205,8 @@ struct Shell {
     gain_rx: Option<Receiver<GainView>>,
     gain_cost: bool,
     gain_global: bool,
-    // Project scope (cwd vs. all repos) shared by Secrets/Egress tabs --------
-    proj_root_norm: String,
-    proj_slug: String,
-    proj_dir: String,
-    // Secrets page ---------------------------------------------------------
-    /// Raw scan (every repo). `secrets` holds the scope-filtered view.
-    secrets_all: Option<Vec<crate::secrets_scan::ScanFinding>>,
-    sec_global: bool,
-    secrets: Option<Vec<crate::secrets_scan::ScanFinding>>,
-    secrets_counts: Vec<(String, usize)>,
-    secrets_rx: Option<Receiver<SecPayload>>,
-    sec_groups: Vec<(String, Vec<usize>)>,
-    sec_gmode: SecGroup,
-    sec_pane: Pane,
-    sec_g: usize,
-    sec_sel_group: usize,
-    sec_i: usize,
-    sec_reveal: bool,
-    sec_confirm: bool,
-    sec_msg: Option<String>,
+    /// Frame counter for the loading spinner shared by every async tab.
     spinner: usize,
-    // Egress page ---------------------------------------------------------
-    /// Raw scan (every repo). `egress` holds the scope-filtered view.
-    egress_all: Option<Vec<crate::egress_scan::EgressFinding>>,
-    egr_global: bool,
-    egress: Option<Vec<crate::egress_scan::EgressFinding>>,
-    egress_counts: Vec<(String, usize)>,
-    egress_rx: Option<Receiver<EgrPayload>>,
-    egr_groups: Vec<(String, Vec<usize>)>,
-    egr_gmode: EgrGroup,
-    egr_pane: Pane,
-    egr_reputation: crate::egress_scan::HostReputation,
-    egr_g: usize,
-    egr_sel_group: usize,
-    egr_i: usize,
     // Studio tab (record → preview → generate filters) ---------------------
     /// Project root, reused by the recordings calls and the foreground
     /// `filter generate` drop-out.
@@ -317,8 +260,7 @@ pub struct Entry {
     pub tab: Cmd,
     /// Usage tab breakdown: index into daily|model|blocks|project|session.
     pub usage_group: usize,
-    /// All-projects / all-repos scope (`--all-projects`, `--global`, and the
-    /// unscoped default of `scan-secrets` / `egress-audit`).
+    /// All-projects scope (`--all-projects`, `--global`).
     pub global: bool,
     /// Gain tab: start with the per-model cost table open (`--cost-estimate`).
     pub gain_cost: bool,
@@ -380,13 +322,6 @@ fn new_shell(entry: Entry) -> Shell {
     let source_groups = group_by(&filters, |f| f.source.to_string());
     let cwd = std::env::current_dir().unwrap_or_default();
     let proj_root = crate::store::find_project_root(&cwd);
-    let proj_root_disp = proj_root.display().to_string();
-    let proj_root_norm = norm_path(&proj_root_disp);
-    let proj_slug = slugify(&proj_root_disp);
-    let proj_dir = proj_root
-        .file_name()
-        .map(|s| s.to_string_lossy().to_string())
-        .unwrap_or_else(|| proj_root_disp.clone());
     Shell {
         cmd: entry.tab,
         filters,
@@ -411,36 +346,7 @@ fn new_shell(entry: Entry) -> Shell {
         gain_rx: None,
         gain_cost: entry.gain_cost,
         gain_global: entry.global,
-        proj_root_norm,
-        proj_slug,
-        proj_dir,
-        secrets_all: None,
-        sec_global: entry.global,
-        secrets: None,
-        secrets_counts: Vec::new(),
-        secrets_rx: None,
-        sec_groups: Vec::new(),
-        sec_gmode: SecGroup::Rule,
-        sec_pane: Pane::Groups,
-        sec_g: 0,
-        sec_sel_group: 0,
-        sec_i: 0,
-        sec_reveal: false,
-        sec_confirm: false,
-        sec_msg: None,
         spinner: 0,
-        egress_all: None,
-        egr_global: entry.global,
-        egress: None,
-        egress_counts: Vec::new(),
-        egress_rx: None,
-        egr_groups: Vec::new(),
-        egr_gmode: EgrGroup::Host,
-        egr_pane: Pane::Groups,
-        egr_reputation: crate::egress_scan::HostReputation::load(),
-        egr_g: 0,
-        egr_sel_group: 0,
-        egr_i: 0,
         repo_root: proj_root.clone(),
         studio_pane: StudioPane::Recordings,
         studio_rec_sel: 0,
@@ -479,26 +385,6 @@ impl Shell {
         }
         self.ensure_report();
         self.ensure_gain();
-        self.ensure_secrets();
-        self.ensure_egress();
-
-        // Collect a finished background secret scan, if any.
-        let done = self.secrets_rx.as_ref().and_then(|rx| rx.try_recv().ok());
-        if let Some((findings, counts)) = done {
-            self.secrets_all = Some(findings);
-            self.secrets_counts = counts;
-            self.secrets_rx = None;
-            self.apply_sec_scope();
-        }
-
-        // Collect a finished background egress scan, if any.
-        let done = self.egress_rx.as_ref().and_then(|rx| rx.try_recv().ok());
-        if let Some((findings, counts)) = done {
-            self.egress_all = Some(findings);
-            self.egress_counts = counts;
-            self.egress_rx = None;
-            self.apply_egr_scope();
-        }
 
         // Collect a finished background report capture, if any.
         let done = self
@@ -517,10 +403,7 @@ impl Shell {
             self.gain_rx = None;
         }
 
-        self.secrets_rx.is_some()
-            || self.egress_rx.is_some()
-            || self.report_rx.is_some()
-            || self.gain_rx.is_some()
+        self.report_rx.is_some() || self.gain_rx.is_some()
     }
 
     fn event_loop(&mut self, terminal: &mut DefaultTerminal) -> Result<()> {
@@ -585,15 +468,9 @@ impl Shell {
                 KeyCode::Right => self.switch_tab(1),
                 KeyCode::Char('?') => self.help = true,
                 KeyCode::Char(d @ '1'..='4') => self.jump_section(d as usize - '1' as usize),
-                // Tab toggles the two-pane Filters/Secrets focus; elsewhere it
+                // Tab toggles the two-pane Filters focus; elsewhere it
                 // advances tabs.
                 KeyCode::Tab | KeyCode::BackTab if self.cmd == Cmd::Filters => self.toggle_pane(),
-                KeyCode::Tab | KeyCode::BackTab if self.cmd == Cmd::Secrets => {
-                    self.sec_pane = other_pane(self.sec_pane)
-                }
-                KeyCode::Tab | KeyCode::BackTab if self.cmd == Cmd::Egress => {
-                    self.egr_pane = other_pane(self.egr_pane)
-                }
                 KeyCode::Tab | KeyCode::BackTab if self.cmd == Cmd::Symbols => {
                     self.explorer.key(key.code)
                 }
@@ -616,8 +493,6 @@ impl Shell {
                     Cmd::Gain => self.key_gain(key.code),
                     Cmd::Usage => self.key_usage(key.code),
                     Cmd::Graph => self.key_graph(key.code),
-                    Cmd::Secrets => self.key_secrets(key.code),
-                    Cmd::Egress => self.key_egress(key.code),
                     _ => self.key_scroll(key.code),
                 },
             }
@@ -705,7 +580,6 @@ impl Shell {
 
     fn disarm(&mut self) {
         self.stats_confirm = false;
-        self.sec_confirm = false;
         self.studio_confirm_delete = false;
     }
 
@@ -1104,382 +978,6 @@ impl Shell {
         }
     }
 
-    // ── Secrets tab ──────────────────────────────────────────────────────
-
-    /// Kick off a background scan the first time the Secrets tab is shown (or
-    /// after `r` cleared the result). The scan reads SQLite/JSON on a worker
-    /// thread so the UI never blocks.
-    fn ensure_secrets(&mut self) {
-        if self.cmd != Cmd::Secrets || self.secrets.is_some() || self.secrets_rx.is_some() {
-            return;
-        }
-        let (tx, rx) = std::sync::mpsc::channel();
-        std::thread::spawn(move || {
-            let _ = tx.send(crate::secrets_scan::scan_findings());
-        });
-        self.secrets_rx = Some(rx);
-    }
-
-    /// True when a finding's recorded `repo` (the `cwd` captured in the
-    /// transcript, or a `~slug:`/`~dir:` fallback marker) belongs to the current
-    /// project root — used to scope Secrets/Egress to the local repo by default.
-    fn is_local(&self, repo: &Option<String>) -> bool {
-        let Some(repo) = repo else {
-            return false;
-        };
-        if let Some(slug) = repo.strip_prefix("~slug:") {
-            return slug.eq_ignore_ascii_case(&self.proj_slug);
-        }
-        if let Some(dir) = repo.strip_prefix("~dir:") {
-            return dir.eq_ignore_ascii_case(&self.proj_dir);
-        }
-        let r = norm_path(repo);
-        let root = &self.proj_root_norm;
-        r == *root || r.starts_with(&format!("{root}/"))
-    }
-
-    /// Rebuild the scoped `secrets` view from the raw scan, then regroup. Global
-    /// shows every repo; local keeps only findings attributed to the cwd project.
-    fn apply_sec_scope(&mut self) {
-        self.secrets = self.secrets_all.as_ref().map(|all| {
-            if self.sec_global {
-                all.clone()
-            } else {
-                all.iter()
-                    .filter(|f| self.is_local(&f.repo))
-                    .cloned()
-                    .collect()
-            }
-        });
-        self.rebuild_sec_groups();
-    }
-
-    /// Short label for the active scope, shown in the tab title and footer.
-    fn scope_label(&self, global: bool) -> String {
-        if global {
-            "all repos".to_string()
-        } else {
-            self.proj_dir.clone()
-        }
-    }
-
-    /// Bucket findings by the active grouping (credential rule or agent), sorted
-    /// by count desc, and reset the cursors.
-    fn rebuild_sec_groups(&mut self) {
-        self.sec_g = 0;
-        self.sec_sel_group = 0;
-        self.sec_i = 0;
-        self.sec_groups.clear();
-        let Some(findings) = &self.secrets else {
-            return;
-        };
-        let mode = self.sec_gmode;
-        self.sec_groups = group_indices(findings, |f| match mode {
-            SecGroup::Rule => f.rule.clone(),
-            SecGroup::Agent => f.agent.clone(),
-            SecGroup::Repo => repo_label(&f.repo),
-        });
-    }
-
-    fn sec_items(&self) -> &[usize] {
-        self.sec_groups
-            .get(self.sec_sel_group)
-            .map(|g| g.1.as_slice())
-            .unwrap_or(&[])
-    }
-
-    /// Distinct secret values within the selected group — each entry is the list
-    /// of finding indices sharing that exact value, sorted by occurrence count.
-    fn distinct_secrets(&self) -> Vec<Vec<usize>> {
-        let Some(findings) = &self.secrets else {
-            return Vec::new();
-        };
-        distinct_by(self.sec_items(), |i| findings[i].secret.clone())
-    }
-
-    /// Finding indices for the highlighted distinct secret (all its occurrences).
-    fn current_occurrences(&self) -> Vec<usize> {
-        self.distinct_secrets()
-            .get(self.sec_i)
-            .cloned()
-            .unwrap_or_default()
-    }
-
-    fn key_secrets(&mut self, code: KeyCode) {
-        // A pending [REDACTED] write is armed; the next key confirms or cancels.
-        if self.sec_confirm {
-            if matches!(code, KeyCode::Char('x') | KeyCode::Char('y')) {
-                self.do_redact();
-            }
-            self.sec_confirm = false;
-            return;
-        }
-        self.sec_msg = None;
-        match code {
-            KeyCode::Char('s') => {
-                self.sec_gmode = match self.sec_gmode {
-                    SecGroup::Rule => SecGroup::Agent,
-                    SecGroup::Agent => SecGroup::Repo,
-                    SecGroup::Repo => SecGroup::Rule,
-                };
-                self.rebuild_sec_groups();
-            }
-            KeyCode::Char('v') => self.sec_reveal = !self.sec_reveal,
-            KeyCode::Char('c') if !self.current_occurrences().is_empty() => self.do_copy(),
-            KeyCode::Char('x') if !self.current_occurrences().is_empty() => self.sec_confirm = true,
-            KeyCode::Char('g') => {
-                self.sec_global = !self.sec_global;
-                self.apply_sec_scope();
-            }
-            KeyCode::Char('r') => {
-                self.secrets_all = None;
-                self.secrets = None;
-                self.secrets_rx = None;
-                self.sec_groups.clear();
-            }
-            KeyCode::Down | KeyCode::Char('j') => self.move_sec(1),
-            KeyCode::Up | KeyCode::Char('k') => self.move_sec(-1),
-            KeyCode::PageDown => self.move_sec(10),
-            KeyCode::PageUp => self.move_sec(-10),
-            KeyCode::Home => self.jump_sec(0),
-            KeyCode::End | KeyCode::Char('G') => self.jump_sec(usize::MAX),
-            _ => {}
-        }
-    }
-
-    /// Copy the highlighted secret value to the system clipboard so it can be
-    /// pasted into the provider console for rotation/revocation without
-    /// re-typing it from the screen.
-    fn do_copy(&mut self) {
-        let occ = self.current_occurrences();
-        let secret = {
-            let Some(findings) = &self.secrets else {
-                return;
-            };
-            let Some(&rep) = occ.first() else {
-                return;
-            };
-            findings[rep].secret.clone()
-        };
-        self.sec_msg = Some(match copy_to_clipboard(&secret) {
-            Ok(()) => {
-                "Secret copied to clipboard — rotate it, then clear the clipboard".to_string()
-            }
-            Err(e) => format!("Copy failed: {e}"),
-        });
-    }
-
-    /// Write `[REDACTED]` over the highlighted secret across its files, then
-    /// re-scan so the view reflects the edit.
-    fn do_redact(&mut self) {
-        let occ = self.current_occurrences();
-        let (secret, paths) = {
-            let Some(findings) = &self.secrets else {
-                return;
-            };
-            let Some(&rep) = occ.first() else {
-                return;
-            };
-            let secret = findings[rep].secret.clone();
-            let paths: Vec<std::path::PathBuf> =
-                occ.iter().map(|&i| findings[i].path.clone()).collect();
-            (secret, paths)
-        };
-        let (edited, skipped) = crate::secrets_scan::redact_in_files(&secret, &paths);
-        let mut msg = format!("Redacted in {edited} file(s)");
-        if skipped > 0 {
-            msg.push_str(&format!(
-                " · {skipped} skipped (database — rotate the credential)"
-            ));
-        }
-        self.sec_msg = Some(msg);
-        self.secrets_all = None;
-        self.secrets = None;
-        self.secrets_rx = None;
-        self.sec_groups.clear();
-    }
-
-    fn move_sec(&mut self, dir: i32) {
-        match self.sec_pane {
-            Pane::Groups => {
-                let len = self.sec_groups.len();
-                if len == 0 {
-                    return;
-                }
-                self.sec_g = (self.sec_g as i32 + dir).rem_euclid(len as i32) as usize;
-                self.sec_sel_group = self.sec_g;
-                self.sec_i = 0;
-            }
-            Pane::Filters => {
-                let len = self.distinct_secrets().len();
-                if len == 0 {
-                    return;
-                }
-                self.sec_i = (self.sec_i as i32 + dir).rem_euclid(len as i32) as usize;
-            }
-        }
-    }
-
-    fn jump_sec(&mut self, target: usize) {
-        match self.sec_pane {
-            Pane::Groups => {
-                let len = self.sec_groups.len();
-                if len > 0 {
-                    self.sec_g = target.min(len - 1);
-                    self.sec_sel_group = self.sec_g;
-                    self.sec_i = 0;
-                }
-            }
-            Pane::Filters => {
-                let len = self.distinct_secrets().len();
-                if len > 0 {
-                    self.sec_i = target.min(len - 1);
-                }
-            }
-        }
-    }
-
-    // ── Egress tab ───────────────────────────────────────────────────────
-
-    fn ensure_egress(&mut self) {
-        if self.cmd != Cmd::Egress || self.egress.is_some() || self.egress_rx.is_some() {
-            return;
-        }
-        let (tx, rx) = std::sync::mpsc::channel();
-        std::thread::spawn(move || {
-            let _ = tx.send(crate::egress_scan::scan_findings());
-        });
-        self.egress_rx = Some(rx);
-    }
-
-    /// Rebuild the scoped `egress` view from the raw scan, then regroup.
-    fn apply_egr_scope(&mut self) {
-        self.egress = self.egress_all.as_ref().map(|all| {
-            if self.egr_global {
-                all.clone()
-            } else {
-                all.iter()
-                    .filter(|f| self.is_local(&f.repo))
-                    .cloned()
-                    .collect()
-            }
-        });
-        self.rebuild_egr_groups();
-    }
-
-    fn rebuild_egr_groups(&mut self) {
-        self.egr_g = 0;
-        self.egr_sel_group = 0;
-        self.egr_i = 0;
-        self.egr_groups.clear();
-        let Some(findings) = &self.egress else {
-            return;
-        };
-        let mode = self.egr_gmode;
-        self.egr_groups = group_indices(findings, |f| match mode {
-            EgrGroup::Host => f.host.clone(),
-            EgrGroup::Rule => f.rule.clone(),
-            EgrGroup::Agent => f.agent.clone(),
-            EgrGroup::File => f.file.clone(),
-        });
-    }
-
-    fn key_egress(&mut self, code: KeyCode) {
-        match code {
-            KeyCode::Char('s') => {
-                self.egr_gmode = match self.egr_gmode {
-                    EgrGroup::Host => EgrGroup::Rule,
-                    EgrGroup::Rule => EgrGroup::Agent,
-                    EgrGroup::Agent => EgrGroup::File,
-                    EgrGroup::File => EgrGroup::Host,
-                };
-                self.rebuild_egr_groups();
-            }
-            KeyCode::Char('g') => {
-                self.egr_global = !self.egr_global;
-                self.apply_egr_scope();
-            }
-            KeyCode::Char('r') => {
-                self.egress_all = None;
-                self.egress = None;
-                self.egress_rx = None;
-                self.egr_groups.clear();
-            }
-            KeyCode::Down | KeyCode::Char('j') => self.move_egr(1),
-            KeyCode::Up | KeyCode::Char('k') => self.move_egr(-1),
-            KeyCode::PageDown => self.move_egr(10),
-            KeyCode::PageUp => self.move_egr(-10),
-            KeyCode::Home => self.jump_egr(0),
-            KeyCode::End | KeyCode::Char('G') => self.jump_egr(usize::MAX),
-            _ => {}
-        }
-    }
-
-    fn egr_items(&self) -> &[usize] {
-        self.egr_groups
-            .get(self.egr_sel_group)
-            .map(|g| g.1.as_slice())
-            .unwrap_or(&[])
-    }
-
-    fn distinct_egress_targets(&self) -> Vec<Vec<usize>> {
-        let Some(findings) = &self.egress else {
-            return Vec::new();
-        };
-        distinct_by(self.egr_items(), |i| {
-            format!("{}\n{}", findings[i].host, findings[i].target)
-        })
-    }
-
-    fn current_egress_occurrences(&self) -> Vec<usize> {
-        self.distinct_egress_targets()
-            .get(self.egr_i)
-            .cloned()
-            .unwrap_or_default()
-    }
-
-    fn move_egr(&mut self, dir: i32) {
-        match self.egr_pane {
-            Pane::Groups => {
-                let len = self.egr_groups.len();
-                if len == 0 {
-                    return;
-                }
-                self.egr_g = (self.egr_g as i32 + dir).rem_euclid(len as i32) as usize;
-                self.egr_sel_group = self.egr_g;
-                self.egr_i = 0;
-            }
-            Pane::Filters => {
-                let len = self.distinct_egress_targets().len();
-                if len == 0 {
-                    return;
-                }
-                self.egr_i = (self.egr_i as i32 + dir).rem_euclid(len as i32) as usize;
-            }
-        }
-    }
-
-    fn jump_egr(&mut self, target: usize) {
-        match self.egr_pane {
-            Pane::Groups => {
-                let len = self.egr_groups.len();
-                if len > 0 {
-                    self.egr_g = target.min(len - 1);
-                    self.egr_sel_group = self.egr_g;
-                    self.egr_i = 0;
-                }
-            }
-            Pane::Filters => {
-                let len = self.distinct_egress_targets().len();
-                if len > 0 {
-                    self.egr_i = target.min(len - 1);
-                }
-            }
-        }
-    }
-
-    // ── Filters tab ──────────────────────────────────────────────────────
-
     fn groups(&self) -> &[Group] {
         match self.gmode {
             GroupMode::Tool => &self.tool_groups,
@@ -1747,8 +1245,6 @@ impl Shell {
             Cmd::Studio => self.draw_studio(f, rows[1]),
             Cmd::Symbols => self.explorer.draw(f, rows[1]),
             Cmd::Gain => self.draw_gain(f, rows[1]),
-            Cmd::Secrets => self.draw_secrets(f, rows[1]),
-            Cmd::Egress => self.draw_egress(f, rows[1]),
             _ => self.draw_report(f, rows[1]),
         }
         self.draw_footer(f, rows[2]);
@@ -1826,11 +1322,6 @@ impl Shell {
             }
             Cmd::Gain => &["  c  cost table     a  all projects     r  recompute"],
             Cmd::Usage => &["  s  daily · model · blocks · project · session     a  all projects"],
-            Cmd::Secrets => &[
-                "  s group (rule · agent · repo) · g this repo ↔ all repos · v reveal · c copy",
-                "  x redact (twice, writes [REDACTED])",
-            ],
-            Cmd::Egress => &["  s group · g scope · r rescan"],
             _ => &["  ↑ ↓ scroll · r re-run the command"],
         };
         lines.extend(tab_help.iter().map(|l| Line::from(l.to_string())));
@@ -2687,486 +2178,6 @@ impl Shell {
         }
     }
 
-    fn draw_secrets(&self, f: &mut Frame, area: Rect) {
-        // Still scanning.
-        if self.secrets.is_none() {
-            draw_loading(
-                f,
-                area,
-                "secrets",
-                self.spinner,
-                "Scanning AI agent conversations for credentials…",
-                "reading Claude · Copilot · Codex history (SQLite + JSON), redacting matches",
-                self.sec_msg.as_deref(),
-            );
-            return;
-        }
-
-        let findings = self.secrets.as_ref().unwrap();
-        let scanned: usize = self.secrets_counts.iter().map(|(_, n)| n).sum();
-
-        // Clean — no findings in the active scope.
-        if findings.is_empty() {
-            // Distinguish "nothing anywhere" from "nothing in this repo, but
-            // other repos have findings — press g".
-            let global_has = !self.sec_global
-                && self
-                    .secrets_all
-                    .as_ref()
-                    .map(|a| !a.is_empty())
-                    .unwrap_or(false);
-            let headline = if global_has {
-                format!("No credentials found in this repo ({}).", self.proj_dir)
-            } else if self.sec_global {
-                "No credentials found in agent conversations.".to_string()
-            } else {
-                format!("No credentials found in this repo ({}).", self.proj_dir)
-            };
-            let mut lines = vec![
-                Line::from(""),
-                Line::from(vec![
-                    Span::styled(
-                        "  ✓  ",
-                        Style::default().green().add_modifier(Modifier::BOLD),
-                    ),
-                    Span::styled(
-                        headline,
-                        Style::default().green().add_modifier(Modifier::BOLD),
-                    ),
-                ]),
-                Line::from(""),
-                Line::from(
-                    format!(
-                        "  scanned {scanned} files across {} agents",
-                        self.secrets_counts.len()
-                    )
-                    .dim(),
-                ),
-            ];
-            if global_has {
-                lines.push(Line::from("  press g to scan all repos".to_string().dim()));
-            }
-            f.render_widget(
-                Paragraph::new(Text::from(lines)).block(Block::bordered().title(" secrets ")),
-                area,
-            );
-            return;
-        }
-
-        let cols = Layout::horizontal([
-            Constraint::Percentage(26),
-            Constraint::Percentage(30),
-            Constraint::Percentage(44),
-        ])
-        .split(area);
-        self.draw_sec_groups(f, cols[0], findings.len());
-        self.draw_sec_items(f, cols[1]);
-        self.draw_sec_detail(f, cols[2]);
-    }
-
-    fn draw_sec_groups(&self, f: &mut Frame, area: Rect, total: usize) {
-        let items: Vec<ListItem> = self
-            .sec_groups
-            .iter()
-            .map(|(label, idxs)| {
-                ListItem::new(Line::from(vec![
-                    Span::styled(format!("{:<18}", trunc(label, 18)), Style::default().red()),
-                    Span::styled(format!("{}", idxs.len()), Style::default().dim()),
-                ]))
-            })
-            .collect();
-        let kind = match self.sec_gmode {
-            SecGroup::Rule => "rule",
-            SecGroup::Agent => "agent",
-            SecGroup::Repo => "repo",
-        };
-        let (repos, agents) = self.secrets.as_deref().map_or((0, 0), |all| {
-            let distinct = |key: &dyn Fn(&crate::secrets_scan::ScanFinding) -> String| {
-                all.iter()
-                    .map(key)
-                    .collect::<std::collections::HashSet<_>>()
-                    .len()
-            };
-            (
-                distinct(&|f| repo_label(&f.repo)),
-                distinct(&|f| f.agent.clone()),
-            )
-        });
-        let title = format!(
-            " {total} secrets · {repos} repo(s) · {agents} agent(s) · by {kind} · {} ",
-            self.scope_label(self.sec_global)
-        );
-        let mut state = ListState::default();
-        state.select(Some(
-            self.sec_g.min(self.sec_groups.len().saturating_sub(1)),
-        ));
-        f.render_stateful_widget(
-            list_widget(items, title, self.sec_pane == Pane::Groups),
-            area,
-            &mut state,
-        );
-    }
-
-    fn draw_sec_items(&self, f: &mut Frame, area: Rect) {
-        let findings = match &self.secrets {
-            Some(v) => v,
-            None => return,
-        };
-        // One row per *distinct* secret value, with an occurrence count.
-        let distinct = self.distinct_secrets();
-        let items: Vec<ListItem> = distinct
-            .iter()
-            .map(|idxs| {
-                let fnd = &findings[idxs[0]];
-                let shown = if self.sec_reveal {
-                    &fnd.secret
-                } else {
-                    &fnd.redacted
-                };
-                ListItem::new(Line::from(vec![
-                    Span::styled(
-                        format!("{:<18}", trunc(shown, 18)),
-                        Style::default().yellow(),
-                    ),
-                    Span::styled(format!("×{}", idxs.len()), Style::default().red()),
-                ]))
-            })
-            .collect();
-        let label = self
-            .sec_groups
-            .get(self.sec_sel_group)
-            .map(|g| g.0.clone())
-            .unwrap_or_default();
-        let title = format!(
-            " {}  {}/{} ",
-            trunc(&label, 16),
-            self.sec_i + 1,
-            distinct.len().max(1)
-        );
-        let mut state = ListState::default();
-        if !distinct.is_empty() {
-            state.select(Some(self.sec_i.min(distinct.len() - 1)));
-        }
-        f.render_stateful_widget(
-            list_widget(items, title, self.sec_pane == Pane::Filters),
-            area,
-            &mut state,
-        );
-    }
-
-    fn draw_sec_detail(&self, f: &mut Frame, area: Rect) {
-        let mut lines: Vec<Line> = Vec::new();
-        let occ = self.current_occurrences();
-        if let (Some(findings), Some(&rep)) = (&self.secrets, occ.first()) {
-            let fnd = &findings[rep];
-            lines.push(Line::from(Span::styled(
-                fnd.rule.clone(),
-                Style::default().red().add_modifier(Modifier::BOLD),
-            )));
-            lines.push(Line::from(""));
-            let shown = if self.sec_reveal {
-                fnd.secret.clone()
-            } else {
-                fnd.redacted.clone()
-            };
-            lines.push(Line::from(vec![
-                Span::styled(format!("{:<10}", "value"), Style::default().dim()),
-                Span::styled(shown, Style::default().yellow()),
-            ]));
-            lines.push(Line::from(vec![
-                Span::styled(format!("{:<10}", ""), Style::default().dim()),
-                Span::styled(
-                    format!(
-                        "{} chars · {} occurrence(s){}",
-                        fnd.length,
-                        occ.len(),
-                        if self.sec_reveal {
-                            ""
-                        } else {
-                            " · v to reveal"
-                        }
-                    ),
-                    Style::default().dim(),
-                ),
-            ]));
-            if let Some(repo) = &fnd.repo {
-                lines.push(kv("repo", repo));
-            }
-            if let Some(branch) = &fnd.branch {
-                lines.push(kv("branch", branch));
-            }
-            lines.push(Line::from(""));
-            lines.push(Line::from("occurrences".bold()));
-            for &i in occ.iter().take(20) {
-                let o = &findings[i];
-                lines.push(Line::from(vec![
-                    Span::styled(
-                        format!("  {:<11}", trunc(&o.agent, 11)),
-                        Style::default().cyan(),
-                    ),
-                    Span::styled(
-                        format!("{}:{}", trunc(&o.file, 40), o.line),
-                        Style::default().dim(),
-                    ),
-                ]));
-            }
-            if occ.len() > 20 {
-                lines.push(Line::from(format!("  … +{} more", occ.len() - 20).dim()));
-            }
-            lines.push(Line::from(""));
-            if self.sec_confirm {
-                let editable = occ.iter().filter(|&&i| !is_db(&findings[i].path)).count();
-                lines.push(Line::from(Span::styled(
-                    format!("⚠ write [REDACTED] over this value in {editable} file(s)?"),
-                    Style::default().yellow().add_modifier(Modifier::BOLD),
-                )));
-                lines.push(Line::from(
-                    "  press x again to confirm · any other key cancels"
-                        .to_string()
-                        .dim(),
-                ));
-            } else {
-                lines.push(Line::from(
-                    "v: reveal · c: copy · x: replace with [REDACTED] · rotate the credential"
-                        .to_string()
-                        .dim(),
-                ));
-            }
-            if let Some(msg) = &self.sec_msg {
-                lines.push(Line::from(""));
-                lines.push(Line::from(Span::styled(
-                    format!("✓ {msg}"),
-                    Style::default().green(),
-                )));
-            }
-        }
-        f.render_widget(
-            Paragraph::new(Text::from(lines))
-                .block(Block::bordered().title(" finding "))
-                .wrap(Wrap { trim: false }),
-            area,
-        );
-    }
-
-    fn draw_egress(&self, f: &mut Frame, area: Rect) {
-        // Still scanning.
-        if self.egress.is_none() {
-            draw_loading(
-                f,
-                area,
-                "egress",
-                self.spinner,
-                "Scanning AI agent conversations for external destinations…",
-                "reading Claude · Copilot · Codex history, collecting DNS/IPs",
-                None,
-            );
-            return;
-        }
-
-        let findings = self.egress.as_ref().unwrap();
-        let scanned: usize = self.egress_counts.iter().map(|(_, n)| n).sum();
-
-        if findings.is_empty() {
-            let global_has = !self.egr_global
-                && self
-                    .egress_all
-                    .as_ref()
-                    .map(|a| !a.is_empty())
-                    .unwrap_or(false);
-            let headline = if self.egr_global {
-                "No external destinations found in agent conversations.".to_string()
-            } else {
-                format!(
-                    "No external destinations found in this repo ({}).",
-                    self.proj_dir
-                )
-            };
-            let mut lines = vec![
-                Line::from(""),
-                Line::from(vec![
-                    Span::styled(
-                        "  ✓  ",
-                        Style::default().green().add_modifier(Modifier::BOLD),
-                    ),
-                    Span::styled(
-                        headline,
-                        Style::default().green().add_modifier(Modifier::BOLD),
-                    ),
-                ]),
-                Line::from(""),
-                Line::from(
-                    format!(
-                        "  scanned {scanned} files across {} agents",
-                        self.egress_counts.len()
-                    )
-                    .dim(),
-                ),
-            ];
-            if global_has {
-                lines.push(Line::from("  press g to scan all repos".to_string().dim()));
-            }
-            f.render_widget(
-                Paragraph::new(Text::from(lines)).block(Block::bordered().title(" egress ")),
-                area,
-            );
-            return;
-        }
-
-        let cols = Layout::horizontal([
-            Constraint::Percentage(26),
-            Constraint::Percentage(30),
-            Constraint::Percentage(44),
-        ])
-        .split(area);
-        self.draw_egr_groups(f, cols[0], findings.len(), scanned);
-        self.draw_egr_items(f, cols[1]);
-        self.draw_egr_detail(f, cols[2]);
-    }
-
-    fn draw_egr_groups(&self, f: &mut Frame, area: Rect, total: usize, scanned: usize) {
-        let items: Vec<ListItem> = self
-            .egr_groups
-            .iter()
-            .map(|(label, idxs)| {
-                let label_style = if self.egr_gmode == EgrGroup::Host {
-                    self.egress_host_style(label)
-                } else {
-                    Style::default().cyan()
-                };
-                ListItem::new(Line::from(vec![
-                    Span::styled(format!("{:<18}", trunc(label, 18)), label_style),
-                    Span::styled(format!("{}", idxs.len()), Style::default().dim()),
-                ]))
-            })
-            .collect();
-        let group_label = match self.egr_gmode {
-            EgrGroup::Host => "host",
-            EgrGroup::Rule => "rule",
-            EgrGroup::Agent => "agent",
-            EgrGroup::File => "file",
-        };
-        let title = format!(
-            " {total} egress · by {group_label} · {} · {scanned} files ",
-            self.scope_label(self.egr_global)
-        );
-        let mut state = ListState::default();
-        state.select(Some(
-            self.egr_g.min(self.egr_groups.len().saturating_sub(1)),
-        ));
-        f.render_stateful_widget(
-            list_widget(items, title, self.egr_pane == Pane::Groups),
-            area,
-            &mut state,
-        );
-    }
-
-    fn draw_egr_items(&self, f: &mut Frame, area: Rect) {
-        let findings = match &self.egress {
-            Some(v) => v,
-            None => return,
-        };
-        let distinct = self.distinct_egress_targets();
-        let items: Vec<ListItem> = distinct
-            .iter()
-            .map(|idxs| {
-                let fnd = &findings[idxs[0]];
-                ListItem::new(Line::from(vec![
-                    Span::styled(
-                        format!("{:<16}", trunc(&fnd.host, 16)),
-                        self.egress_host_style(&fnd.host),
-                    ),
-                    Span::styled(format!("  {}", trunc(&fnd.target, 28)), Style::default()),
-                    Span::styled(format!(" ×{}", idxs.len()), Style::default().cyan()),
-                ]))
-            })
-            .collect();
-        let label = self
-            .egr_groups
-            .get(self.egr_sel_group)
-            .map(|g| g.0.clone())
-            .unwrap_or_default();
-        let title = format!(
-            " {}  {}/{} ",
-            trunc(&label, 16),
-            self.egr_i + 1,
-            distinct.len().max(1)
-        );
-        let mut state = ListState::default();
-        if !distinct.is_empty() {
-            state.select(Some(self.egr_i.min(distinct.len() - 1)));
-        }
-        f.render_stateful_widget(
-            list_widget(items, title, self.egr_pane == Pane::Filters),
-            area,
-            &mut state,
-        );
-    }
-
-    fn draw_egr_detail(&self, f: &mut Frame, area: Rect) {
-        let mut lines: Vec<Line> = Vec::new();
-        let occ = self.current_egress_occurrences();
-        if let (Some(findings), Some(&rep)) = (&self.egress, occ.first()) {
-            let fnd = &findings[rep];
-            lines.push(Line::from(Span::styled(
-                fnd.host.clone(),
-                self.egress_host_style(&fnd.host)
-                    .add_modifier(Modifier::BOLD),
-            )));
-            lines.push(Line::from(""));
-            lines.push(kv("rule", &fnd.rule));
-            lines.push(kv("target", &fnd.target));
-            lines.push(kv("agent", &fnd.agent));
-            if let Some(repo) = &fnd.repo {
-                lines.push(kv("repo", repo));
-            }
-            if let Some(branch) = &fnd.branch {
-                lines.push(kv("branch", branch));
-            }
-            lines.push(Line::from(vec![
-                Span::styled(format!("{:<10}", "hits"), Style::default().dim()),
-                Span::styled(format!("{}", occ.len()), Style::default().cyan()),
-            ]));
-            lines.push(Line::from(""));
-            lines.push(Line::from("occurrences".bold()));
-            for &i in occ.iter().take(20) {
-                let o = &findings[i];
-                lines.push(Line::from(vec![
-                    Span::styled(
-                        format!("  {:<11}", trunc(&o.agent, 11)),
-                        Style::default().cyan(),
-                    ),
-                    Span::styled(
-                        format!("{}:{}", trunc(&o.file, 40), o.line),
-                        Style::default().dim(),
-                    ),
-                ]));
-            }
-            if occ.len() > 20 {
-                lines.push(Line::from(format!("  … +{} more", occ.len() - 20).dim()));
-            }
-            lines.push(Line::from(""));
-            lines.push(Line::from(
-                "s: group by host/rule/agent/file · investigate unexpected outbound traffic"
-                    .to_string()
-                    .dim(),
-            ));
-        }
-        f.render_widget(
-            Paragraph::new(Text::from(lines))
-                .block(Block::bordered().title(" destination "))
-                .wrap(Wrap { trim: false }),
-            area,
-        );
-    }
-
-    fn egress_host_style(&self, host: &str) -> Style {
-        match self.egr_reputation.verdict(host) {
-            crate::egress_scan::HostVerdict::Safe => Style::default().green(),
-            crate::egress_scan::HostVerdict::Dangerous => Style::default().red(),
-            crate::egress_scan::HostVerdict::Unknown => Style::default().yellow(),
-        }
-    }
-
     fn draw_report(&self, f: &mut Frame, area: Rect) {
         let title = self.cmd.title().to_lowercase();
         let Some(body) = self.reports.get(&self.cmd.index()) else {
@@ -3234,29 +2245,6 @@ impl Shell {
                 Cmd::Graph => {
                     "←→: tab · ↑↓: scroll · r: refresh · q: quit".to_string()
                 }
-                Cmd::Secrets if self.secrets.is_none() => {
-                    "scanning… · ←→: tab · q: quit".to_string()
-                }
-                Cmd::Secrets if self.sec_confirm => {
-                    "x: confirm [REDACTED] write · any other key cancels".to_string()
-                }
-                Cmd::Secrets => {
-                    format!(
-                        "←→: tab · Tab: pane · ↑↓: move · s: group · g: {} · v: reveal · c: copy · x: redact · r: rescan · q",
-                        if self.sec_global { "local" } else { "all repos" }
-                    )
-                }
-                Cmd::Egress if self.egress.is_none() => "scanning… · ←→: tab · q: quit".to_string(),
-                Cmd::Egress => {
-                    format!(
-                        "←→: tab · Tab: pane · ↑↓: move · s: group · g: {} · r: rescan · q: quit",
-                        if self.egr_global {
-                            "local"
-                        } else {
-                            "all repos"
-                        }
-                    )
-                }
                 Cmd::Studio if self.studio_confirm_delete => {
                     "x: confirm delete filter · any other key cancels".to_string()
                 }
@@ -3309,13 +2297,6 @@ fn list_widget(items: Vec<ListItem>, title: String, focused: bool) -> List {
         .block(block)
         .highlight_style(Style::default().add_modifier(Modifier::REVERSED))
         .highlight_symbol("▸ ")
-}
-
-fn other_pane(p: Pane) -> Pane {
-    match p {
-        Pane::Groups => Pane::Filters,
-        Pane::Filters => Pane::Groups,
-    }
 }
 
 /// The one braille spinner used by every loading state, so the animation is
@@ -3425,27 +2406,6 @@ fn copy_to_clipboard(text: &str) -> Result<(), String> {
     Err(last_err)
 }
 
-/// SQLite databases can't be string-redacted in place (the byte edit corrupts
-/// them), so the redact action skips them.
-fn is_db(path: &std::path::Path) -> bool {
-    matches!(
-        path.extension()
-            .and_then(|e| e.to_str())
-            .unwrap_or("")
-            .to_lowercase()
-            .as_str(),
-        "db" | "sqlite" | "sqlite3" | "vscdb"
-    )
-}
-
-/// `  key       value` — a dim-labelled detail row.
-fn kv(key: &str, value: &str) -> Line<'static> {
-    Line::from(vec![
-        Span::styled(format!("{key:<10}"), Style::default().dim()),
-        Span::raw(value.to_string()),
-    ])
-}
-
 /// `  label      value` with the value styled — a gain summary metric row.
 fn metric(label: &str, value: &str, style: Style) -> Line<'static> {
     Line::from(vec![
@@ -3477,44 +2437,6 @@ fn trunc(s: &str, max: usize) -> String {
             s.chars().take(max.saturating_sub(1)).collect::<String>()
         )
     }
-}
-
-/// Normalize a path for repo-scope comparison: drop the Windows `\\?\` extended
-/// prefix, unify separators, trim trailing slash, and lowercase.
-fn norm_path(s: &str) -> String {
-    let s = s.strip_prefix(r"\\?\").unwrap_or(s);
-    s.replace('\\', "/").trim_end_matches('/').to_lowercase()
-}
-
-/// Slugify a path the way Claude names its `projects/<slug>` directories: every
-/// non-alphanumeric character becomes `-` (e.g. `D:\a\b` -> `D--a-b`).
-fn slugify(s: &str) -> String {
-    let s = s.strip_prefix(r"\\?\").unwrap_or(s);
-    s.chars()
-        .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
-        .collect()
-}
-
-/// Last two path components, to keep project labels compact.
-/// Display name of the repo a finding was attributed to: the last path
-/// component, the transcript's directory marker, or a placeholder.
-fn repo_label(repo: &Option<String>) -> String {
-    let Some(repo) = repo else {
-        return "(unknown repo)".to_string();
-    };
-    if let Some(slug) = repo.strip_prefix("~slug:") {
-        return slug.to_string();
-    }
-    if let Some(dir) = repo.strip_prefix("~dir:") {
-        return dir.to_string();
-    }
-    let norm = repo.replace('\\', "/");
-    norm.trim_end_matches('/')
-        .rsplit('/')
-        .next()
-        .filter(|s| !s.is_empty())
-        .unwrap_or(&norm)
-        .to_string()
 }
 
 fn short_path(p: &str) -> String {
@@ -3607,51 +2529,6 @@ fn read_index_stats() -> Option<(i64, i64, i64)> {
 /// (`cargo-test` → `cargo`, `git-diff` → `git`, `bat` → `bat`).
 fn tool_of(name: &str) -> &str {
     name.split_once('-').map(|(p, _)| p).unwrap_or(name)
-}
-
-/// Bucket item indices by a string key, preserving first-seen order, then sort the
-/// groups by descending size. Shared by the Secrets and Egress group panes, which
-/// previously carried a byte-identical copy of this each.
-fn group_indices<T>(items: &[T], key: impl Fn(&T) -> String) -> Vec<(String, Vec<usize>)> {
-    let mut order: Vec<String> = Vec::new();
-    let mut map: HashMap<String, Vec<usize>> = HashMap::new();
-    for (i, it) in items.iter().enumerate() {
-        let k = key(it);
-        if !map.contains_key(&k) {
-            order.push(k.clone());
-        }
-        map.entry(k).or_default().push(i);
-    }
-    let mut groups: Vec<(String, Vec<usize>)> = order
-        .into_iter()
-        .map(|k| {
-            let v = map.remove(&k).unwrap_or_default();
-            (k, v)
-        })
-        .collect();
-    groups.sort_by_key(|g| std::cmp::Reverse(g.1.len()));
-    groups
-}
-
-/// Group a set of finding indices by a per-index key, returning the occurrence
-/// lists sorted by descending count. Shared by the Secrets (distinct value) and
-/// Egress (distinct host+target) item panes.
-fn distinct_by(indices: &[usize], key: impl Fn(usize) -> String) -> Vec<Vec<usize>> {
-    let mut order: Vec<String> = Vec::new();
-    let mut map: HashMap<String, Vec<usize>> = HashMap::new();
-    for &i in indices {
-        let k = key(i);
-        if !map.contains_key(&k) {
-            order.push(k.clone());
-        }
-        map.entry(k).or_default().push(i);
-    }
-    let mut out: Vec<Vec<usize>> = order
-        .into_iter()
-        .map(|k| map.remove(&k).unwrap_or_default())
-        .collect();
-    out.sort_by_key(|v| std::cmp::Reverse(v.len()));
-    out
 }
 
 fn group_by(filters: &[ActiveFilter], key: impl Fn(&ActiveFilter) -> String) -> Vec<Group> {
@@ -3783,26 +2660,6 @@ mod tests {
     }
 
     #[test]
-    fn group_indices_buckets_and_ranks_by_size() {
-        let items = ["a", "b", "a", "c", "b", "a"];
-        let g = group_indices(&items, |s| s.to_string());
-        // a:3 (idx 0,2,5), b:2 (1,4), c:1 (3) — sorted by descending count.
-        assert_eq!(g.len(), 3);
-        assert_eq!(g[0], ("a".to_string(), vec![0, 2, 5]));
-        assert_eq!(g[1], ("b".to_string(), vec![1, 4]));
-        assert_eq!(g[2], ("c".to_string(), vec![3]));
-    }
-
-    #[test]
-    fn distinct_by_groups_occurrences_by_key() {
-        let vals = ["x", "y", "x", "x"];
-        let d = distinct_by(&[0, 1, 2, 3], |i| vals[i].to_string());
-        // x occurs 3× (0,2,3) then y once (1).
-        assert_eq!(d, vec![vec![0, 2, 3], vec![1]]);
-        assert!(distinct_by(&[], |i: usize| i.to_string()).is_empty());
-    }
-
-    #[test]
     fn sections_are_contiguous_and_numbered_keys_land_on_their_first_tab() {
         let sections: Vec<usize> = Cmd::ALL.iter().map(|c| c.section()).collect();
         assert!(sections.windows(2).all(|w| w[0] <= w[1]), "{sections:?}");
@@ -3813,7 +2670,7 @@ mod tests {
         s.jump_section(3);
         assert!(s.cmd == Cmd::Doctor);
         // Walking right from the last tab wraps to the first.
-        s.go_to(Cmd::Egress);
+        s.go_to(Cmd::Audit);
         s.switch_tab(1);
         assert!(s.cmd == Cmd::Stats);
     }
@@ -3855,26 +2712,14 @@ mod tests {
     }
 
     #[test]
-    fn repo_label_names_the_repo_from_any_attribution_form() {
-        let some = |s: &str| Some(s.to_string());
-        assert_eq!(repo_label(&some("/home/u/work/tokenix/")), "tokenix");
-        assert_eq!(repo_label(&some(r"C:\src\app")), "app");
-        assert_eq!(repo_label(&some("~slug:-home-u-app")), "-home-u-app");
-        assert_eq!(repo_label(&some("~dir:app")), "app");
-        assert_eq!(repo_label(&None), "(unknown repo)");
-    }
-
-    #[test]
     fn switching_tabs_disarms_destructive_confirmations() {
         // Regression: an armed confirmation used to survive a tab switch, so
-        // the first `x` after coming back wrote `[REDACTED]` across transcript
-        // files (or deleted a filter) with no prompt on screen.
-        let mut s = new_shell(Entry::tab(Cmd::Secrets));
-        s.sec_confirm = true;
+        // the first `x` after coming back deleted a filter with no prompt on
+        // screen.
+        let mut s = new_shell(Entry::tab(Cmd::Studio));
         s.studio_confirm_delete = true;
         s.stats_confirm = true;
         s.switch_tab(1);
-        assert!(!s.sec_confirm, "redaction stayed armed across tabs");
         assert!(!s.studio_confirm_delete, "delete stayed armed across tabs");
         assert!(!s.stats_confirm, "install stayed armed across tabs");
     }
@@ -3884,7 +2729,7 @@ mod tests {
     ///
     /// Only tabs whose content is public by construction are rendered here —
     /// bundled filters, this repo's own symbols and files, and build info. Tabs
-    /// backed by transcripts (Secrets, Egress, Usage, Gain) are deliberately
+    /// backed by transcripts (Usage, Gain) are deliberately
     /// excluded until they are seeded with synthetic fixtures: rendering them
     /// from a real machine is exactly the leak this whole approach exists to
     /// avoid.
@@ -3984,7 +2829,7 @@ mod tests {
         });
         assert!(s.cmd == Cmd::Usage);
         assert_eq!(s.usage_group, 2);
-        assert!(s.usage_global && s.gain_global && s.sec_global && s.egr_global);
+        assert!(s.usage_global && s.gain_global);
         assert!(s.gain_cost);
         // The seeded state must reach the captured argv, not just the struct.
         assert_eq!(
