@@ -60,7 +60,7 @@ tokenix                   # dashboard → Stats tab shows "Claude Code: installe
 - A filtered command whose output was clipped ends with a
   `tokenix retrieve <key>` marker, and that command returns the full output.
 - Add a line to your `CLAUDE.md` if you want Claude to reach for
-  `tokenix symbols`, `callers` or `impact` before editing shared code. The hook
+  `tokenix symbols`, `callers` or `blast` before editing shared code. The hook
   itself needs no instructions.
 
 ## Remove

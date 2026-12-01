@@ -51,18 +51,18 @@ fn tool_list() -> Vec<Value> {
         }),
         json!({
             "name": "tokenix_graph",
-            "description": "Relations around a symbol: its callers, its callees, the impact graph in both directions, or the forward call flow from an entry point.",
+            "description": "Relations around a symbol: its callers, its callees, or the forward call flow from an entry point.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "symbol": {"type": "string", "description": "Target symbol name"},
                     "direction": {
                         "type": "string",
-                        "enum": ["callers", "callees", "impact", "flow"],
-                        "description": "callers: who calls it. callees: what it calls. impact: both, to `depth` hops (default). flow: forward from an entry point."
+                        "enum": ["callers", "callees", "flow"],
+                        "description": "callers: who calls it (default). callees: what it calls. flow: forward from an entry point."
                     },
-                    "depth": {"type": "integer", "description": "Hops for impact (default 2) and flow (default 3)"},
-                    "limit": {"type": "integer", "description": "Maximum relationships (default 20 for callers/callees, 50 otherwise)"},
+                    "depth": {"type": "integer", "description": "Hops for flow (default 3)"},
+                    "limit": {"type": "integer", "description": "Maximum relationships (default 20 for callers/callees, 50 for flow)"},
                     "format": format(&diagram)
                 },
                 "required": ["symbol"]
@@ -292,7 +292,7 @@ fn handle_tool_call(name: &str, args: Value) -> Result<String> {
             let direction = args
                 .get("direction")
                 .and_then(|d| d.as_str())
-                .unwrap_or("impact");
+                .unwrap_or("callers");
             let format = arg_format(&args, DIAGRAM_FORMATS)?;
             let conn = open_existing_index(&repo_root)?;
             let (relations, title) = match direction {
@@ -303,15 +303,6 @@ fn handle_tool_call(name: &str, args: Value) -> Result<String> {
                 "callees" => (
                     crate::store::graph_callees(&conn, symbol, arg_usize(&args, "limit", 20))?,
                     format!("Callees of `{symbol}`"),
-                ),
-                "impact" => (
-                    crate::store::graph_impact(
-                        &conn,
-                        symbol,
-                        arg_usize(&args, "depth", 2),
-                        arg_usize(&args, "limit", 50),
-                    )?,
-                    format!("Impact graph for `{symbol}`"),
                 ),
                 "flow" => (
                     crate::store::graph_flow(
@@ -324,7 +315,7 @@ fn handle_tool_call(name: &str, args: Value) -> Result<String> {
                 ),
                 other => {
                     return Err(anyhow!(
-                        "Invalid direction '{other}'. Use: callers | callees | impact | flow"
+                        "Invalid direction '{other}'. Use: callers | callees | flow"
                     ))
                 }
             };

@@ -696,6 +696,7 @@ pub fn graph_callees(conn: &Connection, symbol: &str, limit: usize) -> Result<Ve
     graph_relations(conn, symbol, limit, false)
 }
 
+#[cfg(feature = "tui")]
 pub fn graph_impact(
     conn: &Connection,
     symbol: &str,

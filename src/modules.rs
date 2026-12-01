@@ -1,7 +1,6 @@
 //! Functional modules discovered from the symbol graph.
 //!
-//! `tokenix graph` already answers "which symbols matter" (god nodes,
-//! bottlenecks, blast radius). It did not answer "what are the parts of this
+//! Ranking symbols by connectivity does not answer "what are the parts of this
 //! system", which is the question an agent opening an unfamiliar repo actually
 //! has. Directory layout is a poor proxy: a `utils/` folder is not a subsystem
 //! and a subsystem is regularly spread over several folders.
@@ -223,12 +222,7 @@ fn label_for(files: &[(&str, usize)], dirs: &[(&str, usize)], members: usize) ->
     label
 }
 
-/// Group the symbol graph into functional modules, largest first.
-pub fn detect_modules(edges: &[store::GraphEdgeRow], max_modules: usize) -> Vec<Module> {
-    detect_module_map(edges, max_modules).modules
-}
-
-/// `detect_modules` plus the directed call counts between the modules kept.
+/// The functional modules plus the directed call counts between the modules kept.
 pub fn detect_module_map(edges: &[store::GraphEdgeRow], max_modules: usize) -> ModuleMap {
     if edges.is_empty() || max_modules == 0 {
         return ModuleMap {
@@ -285,8 +279,7 @@ pub fn detect_module_map(edges: &[store::GraphEdgeRow], max_modules: usize) -> M
         members.entry(*comm).or_default().push(node);
     }
 
-    // Edge accounting is done on the original directed edges so the numbers
-    // match what `tokenix graph` reports elsewhere.
+    // Edge accounting is done on the original directed edges.
     let mut internal: HashMap<usize, usize> = HashMap::new();
     let mut external: HashMap<usize, usize> = HashMap::new();
     let mut cross: BTreeMap<(usize, usize), usize> = BTreeMap::new();
@@ -537,7 +530,7 @@ mod tests {
 
     #[test]
     fn separates_two_communities() {
-        let modules = detect_modules(&two_cluster_graph(), 10);
+        let modules = detect_module_map(&two_cluster_graph(), 10).modules;
         assert_eq!(
             modules.len(),
             2,
@@ -558,9 +551,9 @@ mod tests {
     #[test]
     fn is_deterministic_across_row_order() {
         let mut edges = two_cluster_graph();
-        let first = detect_modules(&edges, 10);
+        let first = detect_module_map(&edges, 10).modules;
         edges.reverse();
-        let second = detect_modules(&edges, 10);
+        let second = detect_module_map(&edges, 10).modules;
         let names = |ms: &[Module]| -> Vec<(String, usize)> {
             ms.iter().map(|m| (m.label.clone(), m.symbols)).collect()
         };
@@ -587,7 +580,7 @@ mod tests {
 
     #[test]
     fn empty_graph_yields_no_modules() {
-        assert!(detect_modules(&[], 10).is_empty());
+        assert!(detect_module_map(&[], 10).modules.is_empty());
         assert_eq!(format_modules(&[]), "");
     }
 
@@ -598,7 +591,7 @@ mod tests {
             edge(1, "helper", "src/u.rs", 2, "caller_a", "src/a.rs"),
             edge(1, "helper", "src/u.rs", 3, "caller_b", "src/b.rs"),
         ];
-        assert!(detect_modules(&edges, 10).is_empty());
+        assert!(detect_module_map(&edges, 10).modules.is_empty());
     }
 
     #[test]
@@ -617,7 +610,7 @@ mod tests {
                 edges.push(edge(*ida, na, pa, *idb, nb, pb));
             }
         }
-        let modules = detect_modules(&edges, 10);
+        let modules = detect_module_map(&edges, 10).modules;
         assert_eq!(modules.len(), 1);
         assert_eq!(modules[0].label, "src/http/");
     }

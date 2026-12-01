@@ -35,7 +35,6 @@ use crate::NO_TUI_ENV;
 pub enum Cmd {
     Stats,
     Symbols,
-    Graph,
     Modules,
     Blast,
     Pack,
@@ -52,10 +51,9 @@ pub enum Cmd {
 impl Cmd {
     /// Tab order. Tabs are grouped by purpose (see `SECTIONS`) and the groups
     /// are contiguous, so ← / → walks them in order.
-    const ALL: [Cmd; 14] = [
+    const ALL: [Cmd; 13] = [
         Cmd::Stats,
         Cmd::Symbols,
-        Cmd::Graph,
         Cmd::Modules,
         Cmd::Blast,
         Cmd::Pack,
@@ -76,7 +74,7 @@ impl Cmd {
     fn section(self) -> usize {
         match self {
             Cmd::Stats => 0,
-            Cmd::Symbols | Cmd::Graph | Cmd::Modules | Cmd::Blast | Cmd::Pack | Cmd::Tokenmap => 1,
+            Cmd::Symbols | Cmd::Modules | Cmd::Blast | Cmd::Pack | Cmd::Tokenmap => 1,
             Cmd::Gain | Cmd::Usage | Cmd::Filters | Cmd::Studio | Cmd::Discover => 2,
             Cmd::Doctor | Cmd::Audit => 3,
         }
@@ -99,7 +97,6 @@ impl Cmd {
             Cmd::Usage => "Usage",
             Cmd::Doctor => "Doctor",
             Cmd::Tokenmap => "Tokenmap",
-            Cmd::Graph => "Graph",
             Cmd::Discover => "Discover",
             Cmd::Audit => "Audit",
         }
@@ -492,7 +489,6 @@ impl Shell {
                     Cmd::Pack => self.key_pack(key.code),
                     Cmd::Gain => self.key_gain(key.code),
                     Cmd::Usage => self.key_usage(key.code),
-                    Cmd::Graph => self.key_graph(key.code),
                     _ => self.key_scroll(key.code),
                 },
             }
@@ -638,11 +634,6 @@ impl Shell {
                 }
                 Some(v)
             }
-            Cmd::Graph => Some(vec![
-                "graph".to_string(),
-                "--top".to_string(),
-                "30".to_string(),
-            ]),
             Cmd::Blast => Some(vec![
                 "blast".to_string(),
                 "--since".to_string(),
@@ -724,15 +715,6 @@ impl Shell {
         self.refresh_report();
         self.scroll = 0;
         self.report_msg = None;
-    }
-
-    fn key_graph(&mut self, code: KeyCode) {
-        if let KeyCode::Char('r') = code {
-            self.refresh_report();
-            self.scroll = 0;
-        } else {
-            self.key_scroll(code);
-        }
     }
 
     /// Compute gain data the first time the Gain tab is shown (or after a toggle
@@ -1168,8 +1150,7 @@ impl Shell {
         let mut steps = Vec::new();
         match (&self.index_stats, &self.index_stale) {
             (None, _) => steps.push(
-                "Index this repo (action below) — unlocks Symbols, Graph, Blast and Pack"
-                    .to_string(),
+                "Index this repo (action below) — unlocks Symbols, Blast and Pack".to_string(),
             ),
             (Some(_), Some(reason)) => steps.push(format!(
                 "Index is stale ({reason}) — reindex so symbols match the working tree"
@@ -2242,9 +2223,6 @@ impl Shell {
                         "all projects"
                     }
                 ),
-                Cmd::Graph => {
-                    "←→: tab · ↑↓: scroll · r: refresh · q: quit".to_string()
-                }
                 Cmd::Studio if self.studio_confirm_delete => {
                     "x: confirm delete filter · any other key cancels".to_string()
                 }
@@ -2747,7 +2725,6 @@ mod tests {
             (Cmd::Stats, "stats"),
             (Cmd::Doctor, "doctor"),
             (Cmd::Tokenmap, "tokenmap"),
-            (Cmd::Graph, "graph"),
             (Cmd::Symbols, "symbols"),
             (Cmd::Modules, "modules"),
             (Cmd::Blast, "blast"),
@@ -2797,7 +2774,7 @@ mod tests {
                 _ => {}
             }
 
-            // Doctor, Graph and Tokenmap load on a background thread, so a frame
+            // Doctor and Tokenmap load on a background thread, so a frame
             // drawn immediately captures the spinner. Pump until the loaders go
             // quiet — bounded, because a hung child must fail the render rather
             // than block the suite forever.
