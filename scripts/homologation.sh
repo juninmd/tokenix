@@ -100,7 +100,7 @@ else
 fi
 
 # Verify every expected subcommand appears in help
-EXPECTED_CMDS=(index pack symbols callers callees impact
+EXPECTED_CMDS=(index pack symbols callers callees flow
   read stats gain benchmark doctor install-hook remove-hook
   filter hook hook-post mcp blast modules)
 

@@ -276,18 +276,6 @@ enum Commands {
         #[arg(short, long, default_value = ".")]
         path: PathBuf,
     },
-    /// Show a bidirectional impact graph around a symbol
-    Impact {
-        symbol: String,
-        #[arg(short, long, default_value_t = 2)]
-        depth: usize,
-        #[arg(short, long, default_value_t = 50)]
-        limit: usize,
-        #[command(flatten)]
-        render: RenderArgs,
-        #[arg(short, long, default_value = ".")]
-        path: PathBuf,
-    },
     /// Show file-level import dependencies of a file
     Deps {
         file: String,
@@ -311,15 +299,6 @@ enum Commands {
         limit: usize,
         #[command(flatten)]
         render: RenderArgs,
-        #[arg(short, long, default_value = ".")]
-        path: PathBuf,
-    },
-    /// Repo-wide symbol-graph overview: hotspots, bottlenecks, blast radius
-    Graph {
-        #[command(flatten)]
-        render: RenderArgs,
-        #[arg(long, default_value_t = 30, help = "How many top symbols to show")]
-        top: usize,
         #[arg(short, long, default_value = ".")]
         path: PathBuf,
     },
@@ -769,13 +748,6 @@ fn tui_target(command: &Commands) -> Option<(bool, tui::Entry)> {
             !format.eq_ignore_ascii_case("text") || elsewhere(path),
             tui::Entry::tab(tui::Cmd::Tokenmap),
         ),
-        Commands::Graph { render, top, path } => (
-            !render.format.eq_ignore_ascii_case("text")
-                || render.output.is_some()
-                || *top != 30
-                || elsewhere(path),
-            tui::Entry::tab(tui::Cmd::Graph),
-        ),
         Commands::Gain {
             history,
             cost_estimate,
@@ -1043,13 +1015,6 @@ fn main() -> Result<()> {
             render,
             path,
         } => cmd_graph_relations(&symbol, limit, json, &render, &path, false),
-        Commands::Impact {
-            symbol,
-            depth,
-            limit,
-            render,
-            path,
-        } => cmd_impact(&symbol, depth, limit, &render, &path),
         Commands::Flow {
             symbol,
             depth,
@@ -1065,7 +1030,6 @@ fn main() -> Result<()> {
             render,
             path,
         } => cmd_deps(&file, reverse, transitive, json, &render, &path),
-        Commands::Graph { render, top, path } => cmd_graph(&render, top, &path),
         Commands::Blast {
             since,
             depth,
@@ -1737,24 +1701,6 @@ fn cmd_graph_relations(
     )
 }
 
-fn cmd_impact(
-    symbol: &str,
-    depth: usize,
-    limit: usize,
-    render: &RenderArgs,
-    path: &Path,
-) -> Result<()> {
-    let format = pick_format(render, false, RELATION_FORMATS)?;
-    let conn = open_existing_index(path)?;
-    let relations = store::graph_impact(&conn, symbol, depth, limit)?;
-    let title = format!("Impact graph for `{symbol}`");
-    emit(
-        &graph::render_relations(&relations, &title, format)?,
-        render,
-        &format!("{} graph", render.format),
-    )
-}
-
 fn cmd_flow(
     symbol: &str,
     depth: usize,
@@ -1771,31 +1717,6 @@ fn cmd_flow(
         render,
         &format!("{} graph", render.format),
     )
-}
-
-fn cmd_graph(render: &RenderArgs, top: usize, path: &Path) -> Result<()> {
-    if top == 0 {
-        anyhow::bail!("--top must be >= 1");
-    }
-    let format = pick_format(
-        render,
-        false,
-        &[
-            graph::Format::Text,
-            graph::Format::Json,
-            graph::Format::Dot,
-            graph::Format::Mermaid,
-        ],
-    )?;
-    let conn = open_existing_index(path)?;
-    let edges = store::load_all_graph_edges(&conn)?;
-    let body = match format {
-        graph::Format::Json => serde_json::to_string_pretty(&graph::repo_hotspots(&edges, top))?,
-        graph::Format::Dot => graph::format_edges_dot(&edges, top),
-        graph::Format::Mermaid => graph::format_edges_mermaid(&edges, top),
-        _ => graph::format_repo_report(&edges, top),
-    };
-    emit(&body, render, &format!("graph {}", render.format))
 }
 
 fn cmd_blast(
@@ -4649,7 +4570,6 @@ fn help_catalog() -> String {
         ("symbols", "<name>", "Find indexed symbols by name or path"),
         ("callers", "<symbol>", "Symbols that call the target"),
         ("callees", "<symbol>", "Symbols the target calls"),
-        ("impact", "<symbol>", "Bidirectional impact graph"),
         (
             "flow",
             "<symbol>",
@@ -4657,7 +4577,6 @@ fn help_catalog() -> String {
         ),
         ("pack", "", "Bundle focused context for hookless tools"),
         ("deps", "<file>", "File-level import dependencies"),
-        ("graph", "", "Symbol-graph overview and hotspots"),
         ("blast", "", "Symbols that depend on your uncommitted diff"),
         (
             "modules",
@@ -4777,7 +4696,7 @@ fn help_catalog() -> String {
     for ex in [
         "tokenix symbols validate_token",
         "tokenix read src/auth.rs --symbol validate_token",
-        "tokenix impact TokenStore",
+        "tokenix callers TokenStore",
     ] {
         out.push_str(&format!("  {}\n", ui::accent(ex)));
     }
@@ -4890,7 +4809,6 @@ mod tests {
             (vec!["tokenix", "stats"], tui::Cmd::Stats),
             (vec!["tokenix", "doctor"], tui::Cmd::Doctor),
             (vec!["tokenix", "tokenmap"], tui::Cmd::Tokenmap),
-            (vec!["tokenix", "graph"], tui::Cmd::Graph),
             (vec!["tokenix", "gain"], tui::Cmd::Gain),
             (vec!["tokenix", "usage"], tui::Cmd::Usage),
             (vec!["tokenix", "filter"], tui::Cmd::Filters),
@@ -4919,16 +4837,12 @@ mod tests {
             vec!["tokenix", "gain", "--history"],
             vec!["tokenix", "gain", "--economics"],
             vec!["tokenix", "tokenmap", "--format", "html"],
-            vec!["tokenix", "graph", "--format", "dot"],
-            vec!["tokenix", "graph", "--output", "g.txt"],
-            vec!["tokenix", "graph", "--top", "5"],
             vec!["tokenix", "filter", "list", "3"],
             // The shell only ever reports on the repo it was opened in.
             vec!["tokenix", "stats", "--path", "../other"],
             vec!["tokenix", "gain", "--path", "../other"],
             vec!["tokenix", "usage", "--path", "../other"],
             vec!["tokenix", "tokenmap", "--path", "../other"],
-            vec!["tokenix", "graph", "--path", "../other"],
             vec!["tokenix", "discover", "--json"],
             vec!["tokenix", "discover", "--top", "5"],
             vec!["tokenix", "prompt-audit", "--json"],

@@ -148,9 +148,9 @@ fn graph_commands_export_mermaid_dot_and_html() {
     assert!(dot.starts_with("digraph tokenix"), "{dot}");
     assert!(dot.contains("invoice_total"), "{dot}");
 
-    let out = sb.path("impact.html");
+    let out = sb.path("callers.html");
     let run = sb.tokenix(&[
-        "impact",
+        "callers",
         "apply_tax",
         "--format",
         "html",

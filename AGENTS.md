@@ -66,7 +66,7 @@ so resolution never silently raises it.
 | `chunker.rs` | Symbol-aware chunking, `count_tokens`, outline generation, `enforce_token_cap` |
 | `indexer.rs` | Walks + indexes files. `filter_entry` (dirs) vs `should_index` (files) are separate on purpose |
 | `store.rs` | SQLite access, `index_staleness`, graph tables, hook log, `global_dir()`, `find_project_root` |
-| `graph.rs` | Symbol graph, PageRank, Tarjan SCC cycles (a section of `graph`), import graph, repo hotspots, and the shared output formats: `Format` + `render_relations` / `render_imports` (text · json · mermaid · dot · html) |
+| `graph.rs` | Symbol graph, PageRank, import graph, and the shared output formats: `Format` + `render_relations` / `render_imports` (text · json · mermaid · dot · html) |
 | `freshness.rs` | Inline pre-command refresh of dirty files (inline path), fails open |
 | `modules.rs` | Louvain community detection over `graph_edges` — `tokenix modules`; `detect_module_map` also returns the calls between modules (Mermaid/DOT) |
 | `blast.rs` | Diff → changed symbols → reverse call graph (`tokenix blast`) |
@@ -222,7 +222,7 @@ down with it.
 removed on purpose: an index answer stands in for the agent's own search and hides
 what it would have found, and no lexical or embedding retrieval here was shown to
 beat plain grep. What stays is what an agent cannot get from grep — the symbol
-graph (`symbols`, `callers`, `callees`, `impact`, `flow`, `blast`, `modules`),
+graph (`symbols`, `callers`, `callees`, `flow`, `blast`, `modules`),
 outlines for big files, `pack`, and output filters. `init_schema` drops the
 `chunks_fts` table **and its triggers** from older indexes (a surviving trigger
 would fail every chunk write); the inbound-edge repair in `graph.rs` finds

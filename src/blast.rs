@@ -1,6 +1,6 @@
 //! Diff-scoped blast radius: what a change set can break.
 //!
-//! `tokenix impact <symbol>` answers the question once you already know which
+//! `tokenix callers <symbol>` answers the question once you already know which
 //! symbol to ask about. Reviewing a branch is the other way round: the diff is
 //! the input and the interesting output is everything downstream of it. This
 //! maps changed line ranges onto symbols and walks the reverse call graph from

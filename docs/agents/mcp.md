@@ -34,7 +34,7 @@ For every other client, add the entry to its MCP config by hand.
 | Tool | What it answers |
 |---|---|
 | `tokenix_symbols` | Where a symbol is defined (`path:line`, never code) |
-| `tokenix_graph` | Around one symbol: `direction` = `callers`, `callees`, `impact` (both ways, `depth` hops) or `flow` (forward from an entry point) |
+| `tokenix_graph` | Around one symbol: `direction` = `callers` (default), `callees` or `flow` (forward from an entry point) |
 | `tokenix_blast` | Symbols that depend on the working-tree diff since a git ref |
 | `tokenix_modules` | Groups of symbols that mostly call each other, and how the groups depend on one another |
 | `tokenix_deps` | File imports, or (`reverse`) which files import a file |

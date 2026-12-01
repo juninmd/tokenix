@@ -129,7 +129,7 @@ install` re-resolves dependencies. Building from source needs a recent stable
 
 **Lean core or full build.** The default build is what an agent needs: the hook,
 the MCP server, the index, the symbol graph (`symbols`, `callers`, `callees`,
-`impact`, `flow`, `blast`, `modules`, `deps`, `graph`, `tokenmap`, `pack`), the
+`flow`, `blast`, `modules`, `deps`, `tokenmap`, `pack`), the
 output filters and `install-hook --tool claude-code`. Release
 binaries are built with `--features full`. Cargo features add the rest:
 
@@ -191,7 +191,7 @@ fn apply_tax(amount: u32) -> u32 {
 | See a big file's structure | `tokenix read src/billing.rs` |
 | Read exactly one function | `tokenix read src/billing.rs --symbol apply_tax` |
 | Find who calls something, and what it calls | `tokenix callers apply_tax` · `tokenix callees main` |
-| See everything a change could break | `tokenix impact apply_tax` · `tokenix flow main` |
+| Follow what an entry point runs | `tokenix flow main` |
 | Hand a budgeted bundle to a tool without hooks | `tokenix pack --budget 8000 > context.md` |
 
 ### 3. Review a change before you push
@@ -223,7 +223,7 @@ $ tokenix blast            # vs HEAD; use --since origin/main for a branch
 - **Draw it.** Every graph command takes `--format mermaid|dot|json` (and
   `html` for call graphs), so an answer can go straight into a PR description,
   a doc or a Graphviz render: `tokenix blast --format mermaid`,
-  `tokenix modules --format mermaid`, `tokenix impact SYMBOL --format html -o impact.html`.
+  `tokenix modules --format mermaid`, `tokenix callers SYMBOL --format html -o callers.html`.
 
 ### 5. When you need the raw output
 
@@ -280,7 +280,7 @@ format.
 | **GitHub Copilot** | `tokenix install-hook --tool copilot` | `PreToolUse` + `PostToolUse` hooks; `--local` commits them to `.github/` | [docs/agents/copilot.md](docs/agents/copilot.md) |
 | **Antigravity** | `tokenix install-hook --tool antigravity` | Native plugin | [docs/agents/antigravity.md](docs/agents/antigravity.md) |
 | **OpenCode** | `tokenix install-hook --tool opencode` | Dual V2 `setup` + V1 `server` plugin (`plugins/tokenix.ts`) + `mcp.servers.tokenix` (global or `--local`) | [docs/agents/opencode.md](docs/agents/opencode.md) |
-| **Any MCP client** | `tokenix mcp` | MCP server with six structure tools: `tokenix_symbols`, `tokenix_graph` (callers · callees · impact · flow), `tokenix_blast`, `tokenix_modules`, `tokenix_deps`, `tokenix_tokenmap`. They return locations and diagrams, never code, and never search contents |
+| **Any MCP client** | `tokenix mcp` | MCP server with six structure tools: `tokenix_symbols`, `tokenix_graph` (callers · callees · flow), `tokenix_blast`, `tokenix_modules`, `tokenix_deps`, `tokenix_tokenmap`. They return locations and diagrams, never code, and never search contents |
 
 `tokenix install-hook --tool all` wires every agent globally (use `--local` with
 Copilot or OpenCode to install into the current repository instead).
@@ -325,7 +325,7 @@ open a UI.
 </tr>
 <tr>
 <td><img src=".github/prints/filters.png" alt="Filters tab" /></td>
-<td><img src=".github/prints/graph.png" alt="Graph tab" /></td>
+<td><img src=".github/prints/blast.png" alt="Blast tab" /></td>
 </tr>
 <tr>
 <td><img src=".github/prints/symbols.png" alt="Symbols tab" /></td>
@@ -402,9 +402,7 @@ has the full evidence review.
 | `tokenix callers SYMBOL` | Symbols that call or reference a symbol (`--format text\|json\|mermaid\|dot\|html`) |
 | `tokenix callees SYMBOL` | Symbols a symbol calls or references |
 | `tokenix deps FILE` | File-level import dependencies (`--reverse`, `--transitive`, `--format text\|json\|mermaid\|dot`) |
-| `tokenix impact SYMBOL` | Bidirectional impact graph (`--format text\|json\|mermaid\|dot\|html`) |
 | `tokenix flow SYMBOL` | Forward call-flow trace (`--depth`, `--format text\|json\|mermaid\|dot\|html`) |
-| `tokenix graph` | Repo-wide symbol-graph overview: god nodes, bottlenecks, blast-radius leaders, modules (`--format text\|json\|dot\|mermaid`, `--top N`; includes circular dependencies) |
 | `tokenix modules` | Functional modules found by community detection over the symbol graph (`--top`, `--format text\|json\|mermaid\|dot`) |
 | `tokenix blast` | Blast radius of the current diff: changed symbols and everything that calls them (`--since REF`, `--depth`, `--json`) |
 | `tokenix pack` | Budgeted repo pack for tools without hooks (`--mode/--profile`, `--changed`, `--token-map`) |
@@ -452,7 +450,7 @@ Checks are skipped in CI, piped commands, hooks, and agent-facing commands. Set
 | `tokenix hook` | `PreToolUse` handler: caps unbounded Grep output and filters noisy commands (never touches `Read`) |
 | `tokenix hook-post` | `PostToolUse` handler: compresses tool output (agents whose install wires it, see the [agent guides](#-agent-guides)) |
 | `tokenix run "CMD"` | Run a command and compress its output (`--shell`, `--path/-p`, `--raw`) |
-| `tokenix mcp` | MCP server with six structure tools: `tokenix_symbols`, `tokenix_graph` (callers · callees · impact · flow), `tokenix_blast`, `tokenix_modules`, `tokenix_deps`, `tokenix_tokenmap`. They return locations and diagrams, never code, and never search contents |
+| `tokenix mcp` | MCP server with six structure tools: `tokenix_symbols`, `tokenix_graph` (callers · callees · flow), `tokenix_blast`, `tokenix_modules`, `tokenix_deps`, `tokenix_tokenmap`. They return locations and diagrams, never code, and never search contents |
 | `tokenix mcp-proxy -- CMD` | Wrap another stdio MCP server and compress only its `tools/call` text results |
 
 <details>
@@ -489,15 +487,13 @@ default).
 
 **`tokenix deps`:** `--reverse`, `--transitive`, `--json`, `--path/-p`
 
-**Graph output:** `callers`, `callees`, `impact`, `flow`, `deps`, `graph`, `blast`
+**Graph output:** `callers`, `callees`, `flow`, `deps`, `blast`
 and `modules` share `--format` and `--output/-o` (write to a file). `text` is the
 default, `--json` is the old shorthand for `--format json`, and a format a command
 cannot draw is an error listing the ones it can. `mermaid` prints a fenced block
 ready for Markdown; `dot` is Graphviz; `html` is a standalone page for call
 graphs. `modules --format mermaid` draws the modules with the number of calls
 between them, and `blast --format mermaid` draws the hop layers of a diff.
-
-**`tokenix impact`:** `--depth/-d` (2), `--limit/-l` (50), `--path/-p`
 
 **`tokenix flow`:** `--depth/-d` (3), `--limit/-l` (50)
 

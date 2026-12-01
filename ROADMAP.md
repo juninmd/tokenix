@@ -27,8 +27,8 @@ Deferred:
    debounce) running the git-incremental index at low priority. No auto-hooks.
 3. **ANN gate (HNSW)** — only if int8 brute-force proves insufficient past
    ~50-100k chunks. Sidecar index, incremental rebuild. Do not build speculatively.
-4. **Transitive `--depth` on callers/impact** — BFS over `graph_edges` with the
-   existing SCC data as cycle guard.
+4. **Transitive `--depth` on callers** — BFS over `graph_edges` with a
+   visited set as cycle guard.
 5. **Diff-aware Read intercept** — for files modified since last index, return
    outline + changed-hunk context instead of full content. Measure with `gain`.
 6. **`filter generate` template fallback** — skeleton TOML from captured output
