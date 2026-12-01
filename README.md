@@ -250,7 +250,6 @@ silently ignored.
 exclude = ["fixtures", "vendor"]   # extra directories to skip
 extensions = ["proto"]             # extra extensions to index
 data_files = false                 # index .json/.yaml/.yml too
-redact_secrets = true              # mask secret-shaped strings in stored chunks
 max_file_bytes = 1500000           # files above this are skipped whole
 ```
 
