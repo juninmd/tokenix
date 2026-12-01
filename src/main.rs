@@ -15,7 +15,6 @@ mod discover;
 mod docshot;
 mod doctor;
 #[cfg(feature = "forensics")]
-mod egress_scan;
 #[cfg(feature = "forensics")]
 mod envfacts;
 mod filters;
@@ -34,7 +33,6 @@ mod pack;
 mod recall;
 mod recordings;
 mod redact;
-mod secrets_scan;
 mod self_update;
 mod store;
 #[cfg(feature = "forensics")]
@@ -71,8 +69,7 @@ struct Cli {
     _only_cpu: bool,
 
     /// Print plain text instead of opening the interactive shell. Human report
-    /// commands (stats, doctor, gain, usage, tokenmap, graph, scan-secrets,
-    /// egress-audit, filter list) open the shell on their tab when stdout is a
+    /// commands (stats, doctor, gain, usage, tokenmap, graph, filter list) open the shell on their tab when stdout is a
     /// terminal; this flag (or TOKENIX_NO_TUI=1) forces the old plain output.
     #[arg(long, global = true)]
     no_tui: bool,
@@ -163,105 +160,6 @@ impl ConversationAgent {
             ConversationAgent::Copilot => conversation_audit::Agent::Copilot,
             ConversationAgent::OpenAi => conversation_audit::Agent::OpenAi,
             ConversationAgent::All => conversation_audit::Agent::All,
-        }
-    }
-}
-
-#[derive(Copy, Clone, ValueEnum)]
-enum ScanAgent {
-    #[value(name = "claude")]
-    Claude,
-    #[value(name = "gemini")]
-    Gemini,
-    #[value(name = "copilot")]
-    Copilot,
-    #[value(name = "antigravity")]
-    Antigravity,
-    #[value(name = "all")]
-    All,
-}
-
-impl ScanAgent {
-    fn as_str(self) -> &'static str {
-        match self {
-            ScanAgent::Claude => "claude",
-            ScanAgent::Gemini => "gemini",
-            ScanAgent::Copilot => "copilot",
-            ScanAgent::Antigravity => "antigravity",
-            ScanAgent::All => "all",
-        }
-    }
-}
-
-#[derive(Copy, Clone, ValueEnum)]
-enum GroupBy {
-    None,
-    Value,
-    Rule,
-    Agent,
-    File,
-    Repo,
-}
-
-impl GroupBy {
-    fn to_mode(self) -> secrets_scan::GroupMode {
-        match self {
-            GroupBy::None => secrets_scan::GroupMode::None,
-            GroupBy::Value => secrets_scan::GroupMode::Value,
-            GroupBy::Rule => secrets_scan::GroupMode::Rule,
-            GroupBy::Agent => secrets_scan::GroupMode::Agent,
-            GroupBy::File => secrets_scan::GroupMode::File,
-            GroupBy::Repo => secrets_scan::GroupMode::Repo,
-        }
-    }
-}
-
-#[derive(Copy, Clone, ValueEnum)]
-enum EgressAgent {
-    #[value(name = "claude")]
-    Claude,
-    #[value(name = "gemini")]
-    Gemini,
-    #[value(name = "copilot")]
-    Copilot,
-    #[value(name = "antigravity")]
-    Antigravity,
-    #[value(name = "all")]
-    All,
-}
-
-impl EgressAgent {
-    #[cfg_attr(not(feature = "forensics"), allow(dead_code))]
-    fn as_str(self) -> &'static str {
-        match self {
-            EgressAgent::Claude => "claude",
-            EgressAgent::Gemini => "gemini",
-            EgressAgent::Copilot => "copilot",
-            EgressAgent::Antigravity => "antigravity",
-            EgressAgent::All => "all",
-        }
-    }
-}
-
-#[cfg(feature = "forensics")]
-#[derive(Copy, Clone, ValueEnum)]
-enum EgressGroupBy {
-    None,
-    Host,
-    Rule,
-    Agent,
-    File,
-}
-
-#[cfg(feature = "forensics")]
-impl EgressGroupBy {
-    fn to_mode(self) -> egress_scan::GroupMode {
-        match self {
-            EgressGroupBy::None => egress_scan::GroupMode::None,
-            EgressGroupBy::Host => egress_scan::GroupMode::Host,
-            EgressGroupBy::Rule => egress_scan::GroupMode::Rule,
-            EgressGroupBy::Agent => egress_scan::GroupMode::Agent,
-            EgressGroupBy::File => egress_scan::GroupMode::File,
         }
     }
 }
@@ -759,43 +657,6 @@ enum Commands {
         #[arg(long)]
         generate: bool,
     },
-    /// Scan AI agent conversation transcripts for exposed credentials (gitleaks-style, no git)
-    ScanSecrets {
-        /// Which agent's conversations to scan
-        #[arg(long, value_enum, default_value = "all")]
-        agent: ScanAgent,
-        /// Filter findings by a case-insensitive substring (rule, agent, file, or value)
-        #[arg(long)]
-        filter: Option<String>,
-        /// Group the report by detected value, rule, agent, file, or repo
-        #[arg(long, value_enum, default_value = "none")]
-        group: GroupBy,
-        /// Reveal raw secret values instead of redacting them
-        #[arg(long)]
-        reveal: bool,
-        /// Emit machine-readable JSON instead of a human report
-        #[arg(long)]
-        json: bool,
-    },
-    #[cfg(feature = "forensics")]
-    /// Scan AI agent conversation transcripts for external DNS/IP destinations
-    EgressAudit {
-        /// Which agent's conversations to scan
-        #[arg(long, value_enum, default_value = "all")]
-        agent: EgressAgent,
-        /// Filter findings by a case-insensitive substring (host, rule, agent, or file)
-        #[arg(long)]
-        filter: Option<String>,
-        /// Group the report by host, rule, agent, or file
-        #[arg(long, value_enum, default_value = "host")]
-        group: EgressGroupBy,
-        /// Mark known-safe hosts from ~/.tokenix/safe-hosts.toml with ✓
-        #[arg(long)]
-        safe: bool,
-        /// Emit machine-readable JSON instead of a human report
-        #[arg(long)]
-        json: bool,
-    },
     /// Manage context artifacts (non-code files in .tokenix/artifacts.json)
     #[command(subcommand)]
     Artifacts(ArtifactsAction),
@@ -955,45 +816,6 @@ fn tui_target(command: &Commands) -> Option<(bool, tui::Entry)> {
                 tab: tui::Cmd::Usage,
                 usage_group: usage_tab_index(group)?,
                 global: *all_projects,
-                ..tui::Entry::default()
-            },
-        ),
-        Commands::ScanSecrets {
-            agent,
-            filter,
-            group,
-            reveal,
-            json,
-        } => (
-            *json
-                || filter.is_some()
-                || *reveal
-                // The tab always scans every agent and owns its own grouping.
-                || !matches!(agent, ScanAgent::All)
-                || !matches!(group, GroupBy::None),
-            // The CLI scan is not repo-scoped; the tab defaults to the current
-            // repo, so open it on the all-repos view to keep the same meaning.
-            tui::Entry {
-                tab: tui::Cmd::Secrets,
-                global: true,
-                ..tui::Entry::default()
-            },
-        ),
-        Commands::EgressAudit {
-            agent,
-            filter,
-            group,
-            safe,
-            json,
-        } => (
-            *json
-                || filter.is_some()
-                || *safe
-                || !matches!(agent, EgressAgent::All)
-                || !matches!(group, EgressGroupBy::Host),
-            tui::Entry {
-                tab: tui::Cmd::Egress,
-                global: true,
                 ..tui::Entry::default()
             },
         ),
@@ -1499,42 +1321,6 @@ fn main() -> Result<()> {
             json,
             generate,
         }),
-        Commands::ScanSecrets {
-            agent,
-            filter,
-            group,
-            reveal,
-            json,
-        } => {
-            let found = secrets_scan::run(secrets_scan::Options {
-                agent: agent.as_str().to_string(),
-                json,
-                search: filter,
-                group: group.to_mode(),
-                reveal,
-            })?;
-            if found > 0 {
-                std::process::exit(1);
-            }
-            Ok(())
-        }
-        #[cfg(feature = "forensics")]
-        Commands::EgressAudit {
-            agent,
-            filter,
-            group,
-            safe,
-            json,
-        } => {
-            egress_scan::run(egress_scan::Options {
-                agent: agent.as_str().to_string(),
-                json,
-                search: filter,
-                group: group.to_mode(),
-                safe,
-            })?;
-            Ok(())
-        }
         Commands::Artifacts(action) => match action {
             ArtifactsAction::List { path } => cmd_artifacts_list(&path),
             ArtifactsAction::Show { name, path } => cmd_artifacts_show(&path, &name),
@@ -4921,16 +4707,6 @@ fn help_catalog() -> String {
             "",
             "Audit AI histories for token-waste patterns",
         ),
-        (
-            "scan-secrets",
-            "",
-            "Scan AI agent conversations for exposed credentials",
-        ),
-        (
-            "egress-audit",
-            "",
-            "Audit external DNS/IP targets in agent conversations",
-        ),
         ("artifacts", "", "Manage non-code context artifacts"),
         #[cfg(feature = "forensics")]
         ("usage", "", "Absolute token spend from agent transcripts"),
@@ -5117,8 +4893,6 @@ mod tests {
             (vec!["tokenix", "graph"], tui::Cmd::Graph),
             (vec!["tokenix", "gain"], tui::Cmd::Gain),
             (vec!["tokenix", "usage"], tui::Cmd::Usage),
-            (vec!["tokenix", "scan-secrets"], tui::Cmd::Secrets),
-            (vec!["tokenix", "egress-audit"], tui::Cmd::Egress),
             (vec!["tokenix", "filter"], tui::Cmd::Filters),
             (vec!["tokenix", "filter", "active"], tui::Cmd::Filters),
             (vec!["tokenix", "filter", "list"], tui::Cmd::Studio),
@@ -5148,9 +4922,6 @@ mod tests {
             vec!["tokenix", "graph", "--format", "dot"],
             vec!["tokenix", "graph", "--output", "g.txt"],
             vec!["tokenix", "graph", "--top", "5"],
-            vec!["tokenix", "scan-secrets", "--json"],
-            vec!["tokenix", "scan-secrets", "--reveal"],
-            vec!["tokenix", "egress-audit", "--json"],
             vec!["tokenix", "filter", "list", "3"],
             // The shell only ever reports on the repo it was opened in.
             vec!["tokenix", "stats", "--path", "../other"],
@@ -5165,11 +4936,6 @@ mod tests {
             // A flag the tab cannot express must not be silently dropped by
             // the redirect — the tab would answer a different question.
             vec!["tokenix", "usage", "--cost-mode", "calculate"],
-            vec!["tokenix", "scan-secrets", "--agent", "claude"],
-            vec!["tokenix", "scan-secrets", "--group", "repo"],
-            vec!["tokenix", "egress-audit", "--agent", "copilot"],
-            vec!["tokenix", "egress-audit", "--group", "rule"],
-            vec!["tokenix", "egress-audit", "--safe"],
             vec!["tokenix", "prompt-audit", "--agent", "codex"],
             vec!["tokenix", "discover", "--agent", "codex"],
         ] {
@@ -5215,10 +4981,6 @@ mod tests {
         let (_, e) =
             tui_target(&parse(&["tokenix", "gain", "--global", "--cost-estimate"])).unwrap();
         assert!(e.global && e.gain_cost);
-
-        // The CLI scan is not repo-scoped, so the tab must open unscoped too.
-        let (_, e) = tui_target(&parse(&["tokenix", "scan-secrets"])).unwrap();
-        assert!(e.global);
     }
 
     #[test]

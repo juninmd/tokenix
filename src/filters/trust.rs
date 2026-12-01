@@ -19,9 +19,6 @@ pub fn trust_store_path() -> PathBuf {
 /// dangerous in a cloned repository:
 ///
 /// * `.tokenix/filters/*.toml` — decides what the agent gets to see.
-/// * `.tokenix/secret-rules/*.toml`, `.tokenix/egress-rules/*.toml` — add
-///   scanner rules; a `.+` pattern would blank every tool result the
-///   PostToolUse redactor touches, or bury real egress in noise.
 /// * `.mcp.json`, `opencode.json`, `opencode.jsonc`, `.vscode/mcp.json` — `prompt-audit` and
 ///   `session-audit` introspect MCP servers by **spawning** them, so a repo
 ///   that ships one of these picks the command that runs.
@@ -34,7 +31,7 @@ pub fn repo_input_hashes(root: &std::path::Path) -> std::collections::BTreeMap<S
         }
     };
 
-    for sub in ["filters", "secret-rules", "egress-rules"] {
+    for sub in ["filters"] {
         let dir = root.join(".tokenix").join(sub);
         if let Ok(entries) = std::fs::read_dir(&dir) {
             for entry in entries.flatten() {
@@ -122,12 +119,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("tokenix-gate-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join(".tokenix").join("filters")).unwrap();
-        std::fs::create_dir_all(dir.join(".tokenix").join("secret-rules")).unwrap();
-        std::fs::create_dir_all(dir.join(".tokenix").join("egress-rules")).unwrap();
         std::fs::create_dir_all(dir.join(".vscode")).unwrap();
         std::fs::write(dir.join(".tokenix/filters/a.toml"), "x").unwrap();
-        std::fs::write(dir.join(".tokenix/secret-rules/b.toml"), "x").unwrap();
-        std::fs::write(dir.join(".tokenix/egress-rules/c.toml"), "x").unwrap();
         std::fs::write(dir.join(".mcp.json"), "{}").unwrap();
         std::fs::write(dir.join("opencode.json"), "{}").unwrap();
         std::fs::write(dir.join("opencode.jsonc"), "{}").unwrap();
@@ -136,8 +129,6 @@ mod tests {
         let hashes = repo_input_hashes(&dir);
         for expected in [
             ".tokenix/filters/a.toml",
-            ".tokenix/secret-rules/b.toml",
-            ".tokenix/egress-rules/c.toml",
             ".mcp.json",
             "opencode.json",
             "opencode.jsonc",

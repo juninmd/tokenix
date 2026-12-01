@@ -1202,8 +1202,8 @@ pub fn restrict_to_owner(path: &Path) {
 /// where credentials actually live: `curl -H "Authorization: Bearer …"`,
 /// `psql postgres://user:pw@host`, `export API_KEY=…`. The log is long-lived
 /// (rotated, not deleted), machine-wide, and read back by `gain`, so the raw
-/// values had no business being on disk. `scan-secrets` and `session-audit`
-/// already redact before printing — the writer must do the same.
+/// values had no business being on disk. `session-audit` already redacts
+/// before printing — the writer must do the same.
 fn redacted_event(event: &HookEvent) -> HookEvent {
     use crate::redact::redact_credentials;
     HookEvent {

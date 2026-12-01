@@ -5,7 +5,7 @@
 /// Mask credential shapes before anything from a transcript is printed or
 /// serialized. This report is routinely piped into logs and pastes, and
 /// transcripts carry `https://<token>@host`, `Authorization: Bearer …` and
-/// `token=…` verbatim — `scan-secrets` redacts by default, so must this.
+/// `token=…` verbatim.
 pub fn redact_credentials(s: &str) -> String {
     use std::sync::OnceLock;
     static RULES: OnceLock<Vec<regex::Regex>> = OnceLock::new();

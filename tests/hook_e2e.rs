@@ -434,40 +434,19 @@ fn run_hook_post(payload: &str) -> (String, i32) {
     )
 }
 
-/// Regression for the PostToolUse `updatedToolOutput` fix (issue #73): a
-/// non-Bash, non-ListDirectory tool result (e.g. a `Read`) previously exited
-/// this hook immediately on the stale belief that Claude Code PostToolUse
-/// "cannot replace or shorten a tool result" — silently skipping redaction
-/// for exactly the surface the PreToolUse Bash rewrite never sees. A secret
-/// embedded in a `Read` result must now be stripped before the model would
-/// ever receive it.
+/// A non-shell Claude tool result (e.g. a `Read`) has no command-oriented
+/// compression to apply, so the hook must leave it exactly as it is: exit 0
+/// with nothing on stdout. tokenix does not rewrite tool results to mask
+/// credentials; that job belongs to a dedicated scanner.
 #[test]
-fn claude_read_result_secret_is_redacted_via_updated_tool_output() {
-    let secret = "AKIAIOSFODNN7EXAMPLE"; // gitleaks:allow synthetic test fixture
+fn claude_read_result_is_left_untouched() {
     let payload = format!(
         r#"{{"hook_event_name":"PostToolUse","tool_name":"Read","tool_input":{{"file_path":"notes.txt"}},"tool_response":{text}}}"#,
-        text = serde_json::to_string(&format!("config dump:\naws_key={secret}\n")).unwrap()
+        text = serde_json::to_string("config dump:\nregion=us-east-1\n").unwrap()
     );
     let (stdout, code) = run_hook_post(&payload);
     assert_eq!(code, 0, "hook-post must always exit 0");
-
-    let v: serde_json::Value =
-        serde_json::from_str(stdout.trim()).expect("must emit JSON when a secret was redacted");
-    assert_eq!(
-        v["hookSpecificOutput"]["hookEventName"], "PostToolUse",
-        "must carry the PostToolUse hookEventName"
-    );
-    let updated = v["hookSpecificOutput"]["updatedToolOutput"]
-        .as_str()
-        .expect("updatedToolOutput must be a string");
-    assert!(
-        !updated.contains(secret),
-        "secret survived into updatedToolOutput: {updated}"
-    );
-    assert!(
-        updated.contains("[REDACTED]"),
-        "expected a redaction marker: {updated}"
-    );
+    assert!(stdout.trim().is_empty(), "result was rewritten: {stdout}");
 }
 
 /// Regression for #95/#96: a compound command whose LAST segment looks like

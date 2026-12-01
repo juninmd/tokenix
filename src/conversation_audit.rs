@@ -1,6 +1,6 @@
 //! Conversation transcript token-waste auditor.
 //!
-//! This is intentionally separate from `scan-secrets`: it looks for large
+//! It looks for large
 //! assistant-visible blobs in local AI-agent histories, classifies the waste
 //! pattern, and points at the tokenix mitigation (filter, hook, or instruction).
 
@@ -299,7 +299,7 @@ fn scan_jsonl_file(
 ) {
     // Bound the read: transcripts are normally a few MB, but a stray multi-GB
     // file would be pulled entirely into memory (the walker applies no size
-    // filter). `scan-secrets` already caps at the same size.
+    // filter).
     const MAX_TRANSCRIPT_BYTES: u64 = 50 * 1024 * 1024;
     if std::fs::metadata(path).map(|m| m.len()).unwrap_or(0) > MAX_TRANSCRIPT_BYTES {
         return;
@@ -361,7 +361,7 @@ fn scan_text_file(
     }
     // Bound the read: transcripts are normally a few MB, but a stray multi-GB
     // file would be pulled entirely into memory (the walker applies no size
-    // filter). `scan-secrets` already caps at the same size.
+    // filter).
     const MAX_TRANSCRIPT_BYTES: u64 = 50 * 1024 * 1024;
     if std::fs::metadata(path).map(|m| m.len()).unwrap_or(0) > MAX_TRANSCRIPT_BYTES {
         return;

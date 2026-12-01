@@ -124,7 +124,6 @@ pub fn capture(repo_root: &Path, command: &str, stdout: &str, stderr: &str) {
     // to 64 KB, as an argv value to whichever AI CLI `filter generate` finds on
     // PATH. Redact before either happens: `aws sts get-session-token` under a
     // recording session used to write its session token straight into the repo.
-    let body = crate::secrets_scan::redact_known_secrets(&body).0;
     let body = crate::redact::redact_credentials(&body);
     let body = truncate_bytes(&body, MAX_BYTES_PER_CAPTURE);
 

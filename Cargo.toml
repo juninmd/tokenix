@@ -9,7 +9,7 @@ edition = "2021"
 # (tree-sitter 0.27), so this costs nothing and makes the assumption fail
 # at build time instead of at exploit time.
 rust-version = "1.90"
-description = "Local symbol graph, secrets scanning, output filters, and CLI hooks that save 60-90% LLM tokens"
+description = "Local symbol graph, output filters, and CLI hooks that save 60-90% LLM tokens"
 license = "MIT"
 repository = "https://github.com/juninmd/tokenix"
 homepage = "https://github.com/juninmd/tokenix"
@@ -24,14 +24,14 @@ path = "src/main.rs"
 
 [features]
 # The default build is the agent-facing core: the hook, the MCP server, the
-# index, the symbol graph, the output filters and the credential scanner. The
+# index, the symbol graph and the output filters. The
 # rest is opt-in, and `full` is what the release binaries ship.
 default = []
 # Interactive terminal dashboard (bare `tokenix`). Its tabs call the forensics
 # scanners and the filter studio directly, so it brings both.
 tui = ["forensics", "authoring", "dep:ratatui"]
 # Analytics over agent transcripts: usage/cost, discover, conversation-audit,
-# prompt-audit, session-audit, egress-audit and benchmark.
+# prompt-audit, session-audit and benchmark.
 forensics = []
 # Writing filters: `filter record` and `filter generate` (which drives an AI CLI).
 authoring = []
