@@ -154,6 +154,23 @@ fn git_changed_files(repo_root: &Path) -> Option<FilePlan> {
     if !output.status.success() {
         return None;
     }
+    // Porcelain paths are relative to the repository top level, which is above
+    // `repo_root` when the index covers a sub-crate of a monorepo.
+    let top = Command::new("git")
+        .args(["rev-parse", "--show-toplevel"])
+        .current_dir(repo_root)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| PathBuf::from(String::from_utf8_lossy(&o.stdout).trim_end().to_string()))
+        .unwrap_or_else(|| repo_root.to_path_buf());
+    // Re-root a top-level-relative path to be relative to `repo_root`.
+    let rebase = |rel: String| -> String {
+        top.join(&rel)
+            .strip_prefix(repo_root)
+            .map(|p| p.to_string_lossy().replace('\\', "/"))
+            .unwrap_or(rel)
+    };
 
     let max_bytes = index_config()
         .max_file_bytes
@@ -169,13 +186,13 @@ fn git_changed_files(repo_root: &Path) -> Option<FilePlan> {
         }
         let x = field[0] as char;
         let y = field[1] as char;
-        let rel = String::from_utf8_lossy(&field[3..]).replace('\\', "/");
+        let rel = rebase(String::from_utf8_lossy(&field[3..]).replace('\\', "/"));
 
         if x == 'R' || x == 'C' {
             // The next NUL field is the origin: a rename removes it, a copy keeps it.
             let origin = fields.next();
             if let (Some(o), 'R') = (origin, x) {
-                deleted.insert(String::from_utf8_lossy(o).replace('\\', "/"));
+                deleted.insert(rebase(String::from_utf8_lossy(o).replace('\\', "/")));
             }
         }
 
@@ -664,6 +681,29 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[test]
+    fn git_paths_are_rebased_when_the_index_root_is_a_sub_crate() {
+        // In a monorepo, `git status` names files from the top level: the index
+        // root `app/` must still resolve `app/src/lib.rs` to `src/lib.rs`.
+        let top = scratch_dir("subcrate_git");
+        let ran = Command::new("git")
+            .args(["init", "-q"])
+            .current_dir(&top)
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        if !ran {
+            return;
+        }
+        let app = top.join("app");
+        std::fs::create_dir_all(app.join("src")).unwrap();
+        std::fs::write(app.join("src").join("lib.rs"), "pub fn f() {}\n").unwrap();
+
+        let plan = git_changed_files(&app).expect("git status works in a sub-crate");
+        let rels: Vec<String> = plan.files.into_iter().map(|(_, r)| r).collect();
+        assert_eq!(rels, vec!["src/lib.rs".to_string()]);
     }
 
     #[test]
