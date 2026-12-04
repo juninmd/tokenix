@@ -1012,10 +1012,16 @@ fn extract_doc_comment(lines: &[&str], chunk_start_line: usize) -> Option<String
             return Some(d.to_string());
         }
     }
-    // Python / shell `#` comment
+    // Python / shell `#` comment. Not a Rust attribute (`#[derive(..)]`), a
+    // shebang, or a C preprocessor directive (`#include <x.h>`).
     if let Some(doc) = t.strip_prefix('#') {
         let d = doc.trim();
-        if !d.is_empty() && !d.starts_with('!') {
+        let directive = d.split_whitespace().next().unwrap_or("");
+        let is_directive = matches!(
+            directive,
+            "include" | "define" | "pragma" | "ifdef" | "ifndef" | "endif" | "undef" | "elif"
+        );
+        if !d.is_empty() && !d.starts_with('!') && !d.starts_with('[') && !is_directive {
             return Some(d.to_string());
         }
     }
@@ -1299,6 +1305,19 @@ pub fn generate_outline(content: &str, path: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hash_lines_above_an_item_are_not_docs_when_they_are_attributes_or_directives() {
+        let lines = ["#[derive(Debug)]", "struct Foo {"];
+        assert_eq!(extract_doc_comment(&lines, 2), None);
+        let lines = ["#include <stdio.h>", "int main() {"];
+        assert_eq!(extract_doc_comment(&lines, 2), None);
+        let lines = ["# Parse the config file", "def load():"];
+        assert_eq!(
+            extract_doc_comment(&lines, 2).as_deref(),
+            Some("Parse the config file")
+        );
+    }
 
     #[test]
     fn module_level_code_is_indexed_not_just_symbols() {
