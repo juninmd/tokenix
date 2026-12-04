@@ -3473,6 +3473,7 @@ fn codex_marker_span(content: &str, marker: &str) -> Result<Option<(usize, usize
     }
 }
 
+#[cfg(feature = "agents-extra")]
 fn remove_codex() -> Result<()> {
     let home = dirs::home_dir().ok_or_else(|| anyhow::anyhow!("Cannot find home directory"))?;
     let marker = "<!-- tokenix -->";
@@ -4740,6 +4741,7 @@ fn format_ts(ts: f64) -> String {
 mod tests {
     use super::*;
 
+    #[cfg(feature = "agents-extra")]
     #[test]
     fn codex_marker_span_needs_both_markers() {
         let m = "<!-- tokenix -->";
