@@ -799,7 +799,8 @@ pub fn run_hook(antigravity: bool) -> Result<()> {
 
         // Same per-command escape hatch as the Bash path ($env:TOKENIX_DISABLED
         // or an inline TOKENIX_DISABLED=1 marker).
-        if command.contains("TOKENIX_DISABLED") {
+        // A bare mention (`grep TOKENIX_DISABLED src/hook.rs`) is not a bypass.
+        if command.contains("$env:TOKENIX_DISABLED") || command.contains("TOKENIX_DISABLED=1") {
             let _ = log_hook_event(
                 &repo_root,
                 &HookEvent {
