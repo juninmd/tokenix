@@ -86,13 +86,23 @@ fn git_diff(repo_root: &Path, base: &str) -> Result<String> {
 pub fn parse_diff_ranges(diff: &str) -> FileRanges {
     let mut ranges: FileRanges = BTreeMap::new();
     let mut current: Option<String> = None;
+    // Path from the `--- ` header, used when a file is deleted (`+++ /dev/null`).
+    let mut old_path: Option<String> = None;
+    // A deleted file has no new side: its hunks are read from the old side.
+    let mut deleted = false;
     // A `+++ ` line is only a header when the previous line was the matching
     // `--- ` one. Added content can legitimately start with `+++`, and reading
     // that as a header would file the next hunks under a nonexistent path.
     let mut prev_was_old_header = false;
     for line in diff.lines() {
-        if line.starts_with("--- ") {
+        if let Some(rest) = line.strip_prefix("--- ") {
             prev_was_old_header = true;
+            let p = rest.trim();
+            old_path = if p == "/dev/null" {
+                None
+            } else {
+                Some(p.trim_start_matches("a/").replace('\\', "/"))
+            };
             continue;
         }
         if let Some(rest) = line.strip_prefix("+++ ") {
@@ -101,11 +111,13 @@ pub fn parse_diff_ranges(diff: &str) -> FileRanges {
             }
             prev_was_old_header = false;
             let path = rest.trim();
-            current = if path == "/dev/null" {
-                None
+            if path == "/dev/null" {
+                current = old_path.clone();
+                deleted = current.is_some();
             } else {
-                Some(path.trim_start_matches("b/").replace('\\', "/"))
-            };
+                current = Some(path.trim_start_matches("b/").replace('\\', "/"));
+                deleted = false;
+            }
             continue;
         }
         prev_was_old_header = false;
@@ -116,7 +128,8 @@ pub fn parse_diff_ranges(diff: &str) -> FileRanges {
             continue;
         };
         // @@ -old,count +new,count @@ optional context
-        let Some(plus) = line.split('+').nth(1) else {
+        let side = if deleted { '-' } else { '+' };
+        let Some(plus) = line.split(side).nth(1) else {
             continue;
         };
         let spec = plus.split_whitespace().next().unwrap_or("");
@@ -496,9 +509,12 @@ diff --git a/README.md b/README.md\n\
     }
 
     #[test]
-    fn deleted_files_are_skipped() {
+    fn deleted_files_map_to_old_side_ranges() {
+        // Removed symbols live at their old line numbers; their callers must
+        // still be reachable from this diff.
         let diff = "--- a/gone.rs\n+++ /dev/null\n@@ -1,5 +0,0 @@\n-x\n";
-        assert!(parse_diff_ranges(diff).is_empty());
+        let ranges = parse_diff_ranges(diff);
+        assert_eq!(ranges["gone.rs"], vec![(1, 5)]);
     }
 
     fn node(id: i64, name: &str, start: usize, end: usize) -> GraphNode {
