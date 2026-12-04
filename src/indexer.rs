@@ -154,22 +154,24 @@ fn git_changed_files(repo_root: &Path) -> Option<FilePlan> {
     if !output.status.success() {
         return None;
     }
-    // Porcelain paths are relative to the repository top level, which is above
-    // `repo_root` when the index covers a sub-crate of a monorepo.
-    let top = Command::new("git")
-        .args(["rev-parse", "--show-toplevel"])
+    // Porcelain paths are relative to the repository top level. `--show-prefix`
+    // is the index root's path below that level (e.g. "app/"), always with
+    // forward slashes, so no OS path comparison is needed: Windows temp paths
+    // differ from git's output in separators, case and short names.
+    let prefix = Command::new("git")
+        .args(["rev-parse", "--show-prefix"])
         .current_dir(repo_root)
         .output()
         .ok()
         .filter(|o| o.status.success())
-        .map(|o| PathBuf::from(String::from_utf8_lossy(&o.stdout).trim_end().to_string()))
-        .unwrap_or_else(|| repo_root.to_path_buf());
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim_end().to_string())
+        .unwrap_or_default();
     // Re-root a top-level-relative path to be relative to `repo_root`.
     let rebase = |rel: String| -> String {
-        top.join(&rel)
-            .strip_prefix(repo_root)
-            .map(|p| p.to_string_lossy().replace('\\', "/"))
-            .unwrap_or(rel)
+        match rel.strip_prefix(prefix.as_str()) {
+            Some(stripped) if !prefix.is_empty() => stripped.to_string(),
+            _ => rel,
+        }
     };
 
     let max_bytes = index_config()
