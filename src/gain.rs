@@ -322,8 +322,19 @@ pub struct GlobalGainStats {
 /// `cargo test … | …` variants collapse into one `cargo test` bucket instead of
 /// cluttering the footer with full argument strings.
 pub(crate) fn command_label(cmd: &str) -> String {
+    // `cd dir && cmd` is bucketed by the command that does the work.
+    if let Some((head, tail)) = cmd.split_once("&&") {
+        if head.split_whitespace().next() == Some("cd") {
+            return command_label(tail);
+        }
+    }
+    // Leading `NAME=value` words are environment, not the program.
+    let words: Vec<&str> = cmd
+        .split_whitespace()
+        .skip_while(|t| is_env_assignment_word(t))
+        .collect();
     let mut parts: Vec<&str> = Vec::new();
-    for tok in cmd.split_whitespace() {
+    for tok in &words {
         let stop = tok.starts_with('-') || tok.chars().any(|c| "|&;<>=\"'/\\`$()".contains(c));
         if stop {
             break;
@@ -334,11 +345,17 @@ pub(crate) fn command_label(cmd: &str) -> String {
         }
     }
     if parts.is_empty() {
-        // e.g. `VAR=x cmd` — fall back to the first token so the bucket isn't empty.
-        cmd.split_whitespace().next().unwrap_or(cmd).to_string()
+        // Nothing label-like survived: fall back to the first word so the bucket isn't empty.
+        words.first().copied().unwrap_or(cmd).to_string()
     } else {
         parts.join(" ")
     }
+}
+
+fn is_env_assignment_word(word: &str) -> bool {
+    word.split_once('=').is_some_and(|(name, _)| {
+        !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    })
 }
 
 fn stats_from_events(events: Vec<HookEvent>) -> GainStats {
@@ -514,6 +531,13 @@ mod tests {
         let _ = std::fs::remove_dir_all(&p);
         let _ = std::fs::create_dir_all(&p);
         p
+    }
+
+    #[test]
+    fn command_label_skips_env_prefixes_and_cd() {
+        assert_eq!(command_label("RUST_LOG=debug cargo test"), "cargo test");
+        assert_eq!(command_label("cd /x && cargo test"), "cargo test");
+        assert_eq!(command_label("git status"), "git status");
     }
 
     #[test]
