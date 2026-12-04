@@ -280,11 +280,12 @@ fn record_from_value(
         }
     }
 
+    // A record without a readable time cannot be placed in a day, month or
+    // 5-hour block. Stamping it "now" billed old usage to today.
     let ts = v
         .get("timestamp")
         .and_then(|x| x.as_str())
-        .and_then(parse_ts)
-        .unwrap_or_else(Timestamp::now);
+        .and_then(parse_ts)?;
 
     let model = message
         .and_then(|m| m.get("model"))
@@ -688,6 +689,17 @@ mod tests {
             cache_write_1h: 0,
             logged_cost: logged,
         }
+    }
+
+    #[test]
+    fn usage_without_a_timestamp_is_not_billed_to_now() {
+        let v = serde_json::json!({"message": {"usage": {"input_tokens": 5}}});
+        assert!(record_from_value(&v, "s", &mut HashSet::new()).is_none());
+        let dated = serde_json::json!({
+            "timestamp": "2026-08-01T10:00:00Z",
+            "message": {"usage": {"input_tokens": 5}}
+        });
+        assert!(record_from_value(&dated, "s", &mut HashSet::new()).is_some());
     }
 
     #[test]
