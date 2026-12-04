@@ -3382,6 +3382,7 @@ fn upsert_codex_hook(slot: &mut serde_json::Value, hook: serde_json::Value) {
 /// `"<bin>" hook`, so the serialized JSON holds `tokenix\" hook` (the quote
 /// sits between the binary name and the subcommand); a plain `tokenix hook`
 /// match missed it and every reinstall stacked a duplicate.
+#[cfg(any(feature = "agents-extra", test))]
 fn is_codex_tokenix_entry(entry: &serde_json::Value) -> bool {
     let s = entry.to_string();
     s.contains("tokenix-codex-hook.ps1")
