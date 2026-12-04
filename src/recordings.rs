@@ -383,6 +383,7 @@ mod tests {
         assert!(!raw.contains("$ cargo test"), "{raw}");
     }
 
+    #[cfg(feature = "authoring")]
     #[test]
     fn start_capture_read_stop_roundtrip() {
         let root = tmp("roundtrip");
