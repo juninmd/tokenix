@@ -272,11 +272,12 @@ fn audit(agent: Agent, min_chars: usize, limit: usize) -> Result<Report> {
     }
 
     findings.sort_by_key(|f| std::cmp::Reverse(f.chars));
+    // Totals and next actions cover every finding; only the printed list is capped.
+    let scenarios = summarize(&findings);
     if findings.len() > limit {
         findings.truncate(limit);
     }
 
-    let scenarios = summarize(&findings);
     Ok(Report {
         min_chars,
         scanned_files,
