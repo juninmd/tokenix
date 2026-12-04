@@ -2716,6 +2716,7 @@ pub fn run_command_and_compress(command_str: &str, shell: &str, cwd: Option<&Pat
             &project,
             command_str,
             &stdout_compressed,
+            &stdout_raw,
             stdout_tokens,
             now_ts(),
         ) {

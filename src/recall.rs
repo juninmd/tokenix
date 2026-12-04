@@ -362,6 +362,7 @@ pub fn find_identical(
     project: &str,
     command: &str,
     content: &str,
+    raw: &str,
     tokens: usize,
     now: f64,
 ) -> Option<RecentOutput> {
@@ -374,6 +375,12 @@ pub fn find_identical(
         .into_iter()
         .find(|e| e.key == key && reusable(e, project, &command_key, now))?;
     if retrieve(&hit.key).as_deref() != Some(content) {
+        return None;
+    }
+    // Same compressed text is not the same run: the marker says "unchanged" and
+    // points at the first run's raw output, so that raw output must match too.
+    // Lines the filter drops (a failing test name inside the cut) can differ.
+    if hit.raw_key.is_empty() || retrieve(&hit.raw_key).as_deref() != Some(raw) {
         return None;
     }
     // The marker prefers `raw_key` (the pre-compression blob), but that blob is
@@ -502,7 +509,7 @@ mod tests {
     #[test]
     fn short_output_is_never_deduped() {
         // Below the threshold the marker would cost more than the output.
-        assert!(find_identical("/repo", "git status", "tiny", 3, 0.0).is_none());
+        assert!(find_identical("/repo", "git status", "tiny", "tiny", 3, 0.0).is_none());
     }
 
     #[test]
