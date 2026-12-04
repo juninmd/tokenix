@@ -89,6 +89,29 @@ impl PartialOrd for Version {
     }
 }
 
+/// Compare pre-release tags identifier by identifier (semver §11): numeric
+/// identifiers by value, so `rc.10` is after `rc.9`, not before it.
+fn cmp_prerelease(a: &str, b: &str) -> std::cmp::Ordering {
+    let mut left = a.split('.');
+    let mut right = b.split('.');
+    loop {
+        match (left.next(), right.next()) {
+            (None, None) => return std::cmp::Ordering::Equal,
+            (None, Some(_)) => return std::cmp::Ordering::Less,
+            (Some(_), None) => return std::cmp::Ordering::Greater,
+            (Some(x), Some(y)) => {
+                let ord = match (x.parse::<u64>(), y.parse::<u64>()) {
+                    (Ok(nx), Ok(ny)) => nx.cmp(&ny),
+                    _ => x.cmp(y),
+                };
+                if ord != std::cmp::Ordering::Equal {
+                    return ord;
+                }
+            }
+        }
+    }
+}
+
 impl Ord for Version {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         match self.major.cmp(&other.major) {
@@ -98,7 +121,7 @@ impl Ord for Version {
                         (None, None) => std::cmp::Ordering::Equal,
                         (None, Some(_)) => std::cmp::Ordering::Greater,
                         (Some(_), None) => std::cmp::Ordering::Less,
-                        (Some(a), Some(b)) => a.cmp(b),
+                        (Some(a), Some(b)) => cmp_prerelease(a, b),
                     },
                     other => other,
                 },
@@ -1068,6 +1091,13 @@ pub fn run_update(opts: UpdateOptions) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn prerelease_numbers_compare_by_value() {
+        assert!(cmp_prerelease("rc.10", "rc.9") == std::cmp::Ordering::Greater);
+        assert!(cmp_prerelease("alpha", "beta") == std::cmp::Ordering::Less);
+        assert!(cmp_prerelease("rc.1", "rc.1.1") == std::cmp::Ordering::Less);
+    }
 
     #[test]
     fn oversized_checksum_body_is_rejected() {
