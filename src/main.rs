@@ -1889,7 +1889,12 @@ fn cmd_read(
                 if s == 0 || e == 0 || s > total || e > total || s > e {
                     anyhow::bail!("Invalid line range. File has {} lines (1-{})", total, total);
                 }
-                let slice = file_lines[s - 1..e].join("\n");
+                // Keep the file's own line endings: a CRLF file read back as LF
+                // cannot anchor an exact-match edit.
+                let slice = compress::restore_eol(
+                    file_lines[s - 1..e].join("\n"),
+                    compress::dominant_eol(&content),
+                );
                 if json {
                     println!(
                         "{}",
