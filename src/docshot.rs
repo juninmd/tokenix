@@ -162,8 +162,14 @@ pub fn buffer_to_svg(buf: &Buffer) -> String {
             if sym.is_empty() {
                 continue;
             }
-            let fg = fg_hex(cell.fg);
-            let bg = bg_hex(cell.bg);
+            // REVERSED cells (e.g. the selected row) show their colors swapped.
+            let (fg_color, bg_color) = if cell.modifier.contains(Modifier::REVERSED) {
+                (cell.bg, cell.fg)
+            } else {
+                (cell.fg, cell.bg)
+            };
+            let fg = fg_hex(fg_color);
+            let bg = bg_hex(bg_color);
             let bold = cell.modifier.contains(Modifier::BOLD);
             let italic = cell.modifier.contains(Modifier::ITALIC);
 
