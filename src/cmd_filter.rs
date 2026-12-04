@@ -534,11 +534,13 @@ fn run_command_sample(argv: &[String]) -> String {
         Ok(o) => {
             let stdout = String::from_utf8_lossy(&o.stdout);
             let stderr = String::from_utf8_lossy(&o.stderr);
-            let combined = if stdout.is_empty() {
-                stderr.to_string()
-            } else {
-                stdout.to_string()
-            };
+            // Both streams: a command that prints diagnostics to stderr and some
+            // results to stdout would otherwise show the AI only half of it.
+            let combined = [stdout.as_ref(), stderr.as_ref()]
+                .into_iter()
+                .filter(|part| !part.is_empty())
+                .collect::<Vec<&str>>()
+                .join("\n");
             // Cap at 150 lines
             combined.lines().take(150).collect::<Vec<_>>().join("\n")
         }
@@ -1202,6 +1204,17 @@ mod tests {
     }
 
     #[cfg(feature = "authoring")]
+    #[test]
+    fn command_sample_keeps_both_stdout_and_stderr() {
+        let argv: Vec<String> = ["sh", "-c", "echo out-line; echo err-line >&2"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let sample = run_command_sample(&argv);
+        assert!(sample.contains("out-line"), "{sample}");
+        assert!(sample.contains("err-line"), "{sample}");
+    }
+
     #[test]
     fn resolve_in_path_skips_cwd_and_relative_entries_but_finds_path_copy() {
         let cwd = scratch("cwd");
