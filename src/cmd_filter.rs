@@ -66,6 +66,13 @@ fn validate_command_name(cmd: &str) -> Result<()> {
 }
 
 fn collect_stats(repo_root: &Path) -> Vec<CmdStats> {
+    let mut stats = collect_all_stats(repo_root);
+    stats.truncate(20);
+    stats
+}
+
+/// Every command's stats, biggest waste first, without the top-20 cap.
+fn collect_all_stats(repo_root: &Path) -> Vec<CmdStats> {
     let events = store::read_hook_log(repo_root);
     let mut map: HashMap<String, CmdStats> = HashMap::new();
     for ev in events.iter().filter(|e| is_filter_savings_event(e)) {
@@ -94,7 +101,6 @@ fn collect_stats(repo_root: &Path) -> Vec<CmdStats> {
     }
     let mut stats: Vec<CmdStats> = map.into_values().collect();
     stats.sort_by_key(|s| -(s.total_original - s.total_saved));
-    stats.truncate(20);
     stats
 }
 
@@ -126,7 +132,9 @@ pub fn suggest_filters(
     repo_root: &Path,
     active: &[filters::ActiveFilter],
 ) -> Vec<FilterSuggestion> {
-    collect_stats(repo_root)
+    // Filter first, then cap: the top-20 waste list includes commands that
+    // already have a filter, which would otherwise hide unfiltered sinks.
+    collect_all_stats(repo_root)
         .into_iter()
         .filter_map(|s| {
             let wasted = s.total_original - s.total_saved;
@@ -140,6 +148,7 @@ pub fn suggest_filters(
                 has_recording,
             })
         })
+        .take(20)
         .collect()
 }
 
