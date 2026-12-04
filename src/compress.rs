@@ -695,6 +695,7 @@ fn is_pkg_manager_command(cmd: &str) -> bool {
 }
 
 fn compress_pkg_manager(lines: &[&str]) -> String {
+    let mut dropped = 0usize;
     // Generic package manager output: progress bars, downloading, extracting
     // Keep errors, summary, final status
     let mut result = Vec::new();
@@ -740,8 +741,13 @@ fn compress_pkg_manager(lines: &[&str]) -> String {
                 || lower.contains("audit");
             if is_important || result.len() < 30 {
                 result.push(line.to_string());
+            } else {
+                dropped += 1;
             }
         }
+    }
+    if dropped > 0 {
+        result.push(format!("[... {dropped} more lines omitted ...]"));
     }
     result.join("\n")
 }
@@ -838,6 +844,7 @@ fn is_build_command(cmd: &str) -> bool {
 }
 
 fn compress_build(lines: &[&str]) -> String {
+    let mut dropped = 0usize;
     // Build systems: lots of "Compiling", "Building", "Linking" lines
     // Keep errors, warnings, final status
     let mut result = Vec::new();
@@ -880,8 +887,13 @@ fn compress_build(lines: &[&str]) -> String {
                 || t.contains("test result:");
             if is_important || result.len() < 50 {
                 result.push(line.to_string());
+            } else {
+                dropped += 1;
             }
         }
+    }
+    if dropped > 0 {
+        result.push(format!("[... {dropped} more lines omitted ...]"));
     }
     result.join("\n")
 }
@@ -2831,6 +2843,16 @@ pub fn run_command_and_compress(command_str: &str, shell: &str, cwd: Option<&Pat
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn build_output_says_how_many_lines_it_dropped() {
+        let mut owned: Vec<String> = (0..80).map(|i| format!("  step output line {i}")).collect();
+        owned.push("error: aborting due to 1 previous error".to_string());
+        let lines: Vec<&str> = owned.iter().map(String::as_str).collect();
+        let out = compress_build(&lines);
+        assert!(out.contains("more lines omitted"), "{out}");
+        assert!(out.contains("error: aborting"), "{out}");
+    }
 
     #[test]
     fn run_command_raw_preserves_exit_code() {
