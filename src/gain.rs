@@ -291,7 +291,9 @@ pub fn session_stats(events: &[HookEvent]) -> SessionStats {
         } else {
             e.command.clone()
         };
-        if !seen.insert((e.tool.clone(), subject)) {
+        // An event with no subject (no command, no input preview) cannot repeat
+        // another one: two unknown reads are not a re-request.
+        if !subject.is_empty() && !seen.insert((e.tool.clone(), subject)) {
             stats.re_requests += 1;
         }
         prev_ts = Some(e.ts);

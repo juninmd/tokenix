@@ -187,8 +187,8 @@ pub fn run(opts: Options) -> Result<()> {
 
 fn collect_records(opts: &Options) -> Result<Vec<Record>> {
     let home = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
-    let since = opts.since.as_deref().and_then(parse_date);
-    let until = opts.until.as_deref().and_then(parse_date);
+    let since = parse_date_flag(opts.since.as_deref(), "--since")?;
+    let until = parse_date_flag(opts.until.as_deref(), "--until")?;
     let scope = if opts.all_projects {
         None
     } else {
@@ -331,6 +331,18 @@ fn u64_at(v: &Value, key: &str) -> u64 {
 
 fn parse_ts(s: &str) -> Option<Timestamp> {
     s.parse().ok()
+}
+
+/// A date flag that was given but cannot be read is an error, not "no bound":
+/// silently dropping it reported all-time totals as if the range applied.
+fn parse_date_flag(raw: Option<&str>, flag: &str) -> Result<Option<Date>> {
+    match raw {
+        None => Ok(None),
+        Some(value) => match parse_date(value) {
+            Some(date) => Ok(Some(date)),
+            None => anyhow::bail!("invalid {flag} {value:?}: expected YYYY-MM-DD"),
+        },
+    }
 }
 
 fn parse_date(s: &str) -> Option<Date> {
@@ -700,6 +712,16 @@ mod tests {
             "message": {"usage": {"input_tokens": 5}}
         });
         assert!(record_from_value(&dated, "s", &mut HashSet::new()).is_some());
+    }
+
+    #[test]
+    fn date_flags_reject_unreadable_values() {
+        assert_eq!(parse_date_flag(None, "--since").unwrap(), None);
+        assert!(parse_date_flag(Some("2026-08-01"), "--since")
+            .unwrap()
+            .is_some());
+        assert!(parse_date_flag(Some("yesterday"), "--since").is_err());
+        assert!(parse_date_flag(Some("2026-13-01"), "--until").is_err());
     }
 
     #[test]
