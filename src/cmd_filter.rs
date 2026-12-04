@@ -120,8 +120,31 @@ pub struct FilterSuggestion {
 #[cfg_attr(not(feature = "tui"), allow(dead_code))]
 fn base_has_filter(base: &str, active: &[filters::ActiveFilter]) -> bool {
     active.iter().any(|f| {
-        f.name == base || f.filter.match_command.contains(base) || base.starts_with(f.name.as_str())
+        f.name == base
+            || mentions_word(&f.filter.match_command, base)
+            || extends_name(base, &f.name)
     })
+}
+
+/// True when `word` appears in `text` bounded by non-identifier characters, so
+/// `go` matches `^go test` but not `cargo`.
+fn mentions_word(text: &str, word: &str) -> bool {
+    if word.is_empty() {
+        return false;
+    }
+    let is_ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    text.match_indices(word).any(|(i, _)| {
+        let before = text[..i].chars().next_back();
+        let after = text[i + word.len()..].chars().next();
+        !before.is_some_and(is_ident) && !after.is_some_and(is_ident)
+    })
+}
+
+/// True when `base` is `name` followed by a separator, e.g. `cargo-nextest`
+/// extends `cargo`, but `gitleaks` does not extend `git`.
+fn extends_name(base: &str, name: &str) -> bool {
+    base.strip_prefix(name)
+        .is_some_and(|rest| rest.starts_with(['-', '.', '_']))
 }
 
 /// Cross the tokens-wasted ranking with the active filters and recordings to
@@ -1410,6 +1433,12 @@ mod tests {
 
     #[test]
     fn base_has_filter_matches_name_or_command_but_not_strangers() {
+        // a substring of a longer word is not the same command
+        let cargo_only = vec![active("cargo", "^cargo")];
+        let git_only = vec![active("git", "^git status")];
+        assert!(!base_has_filter("go", &cargo_only));
+        assert!(!base_has_filter("gitleaks", &git_only));
+
         let active = vec![active("cargo", "^cargo"), active("x", "^npm test")];
         // exact filter name
         assert!(base_has_filter("cargo", &active));
