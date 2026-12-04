@@ -637,6 +637,9 @@ fn build_command(command: &str, args: &[String]) -> Command {
     c
 }
 
+/// Upper bound on `tools/list` pages read from one server.
+const MAX_TOOL_PAGES: usize = 100;
+
 /// Spawn an MCP server, run `initialize` + `tools/list`, and tokenize the
 /// returned tool schemas. Failures are captured (never panic) so one bad server
 /// doesn't abort the audit.
@@ -704,6 +707,7 @@ fn introspect_stdio(command: &str, args: &[String], env: &[(String, String)]) ->
         let mut tokens = 0usize;
         let mut cursor: Option<String> = None;
         let mut id = 2i64;
+        let mut pages = 0usize;
         loop {
             let params = match &cursor {
                 Some(c) => json!({ "cursor": c }),
@@ -719,6 +723,12 @@ fn introspect_stdio(command: &str, args: &[String], env: &[(String, String)]) ->
                 for tool in arr {
                     tokens += count_tokens(&tool.to_string());
                 }
+            }
+            pages += 1;
+            // A server that always returns a cursor would keep this loop (and the
+            // audit) running forever; its per-message timeout never fires.
+            if pages >= MAX_TOOL_PAGES {
+                break;
             }
             match result.get("nextCursor").and_then(Value::as_str) {
                 Some(c) => {
