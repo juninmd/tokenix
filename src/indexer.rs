@@ -194,6 +194,10 @@ fn git_changed_files(repo_root: &Path) -> Option<FilePlan> {
         }
     }
 
+    // `git mv a.rs b.rs` followed by a new `a.rs` lists `a.rs` as a rename
+    // origin; the path exists again, so it must not be removed from the index.
+    deleted.retain(|p| !seen.contains(p));
+
     Some(FilePlan {
         files,
         deleted,
