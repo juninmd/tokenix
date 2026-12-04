@@ -4288,7 +4288,9 @@ fn is_agent_ignored(
     ignores: &[(String, ignore::gitignore::Gitignore)],
 ) -> Option<String> {
     for (name, gi) in ignores {
-        if gi.matched(rel_path, false).is_ignore() {
+        // `matched` looks only at the path itself: a `secrets/` rule must also hide
+        // `secrets/key.txt`, which needs the parent directories checked.
+        if gi.matched_path_or_any_parents(rel_path, false).is_ignore() {
             return Some(name.clone());
         }
     }
@@ -4733,6 +4735,19 @@ fn format_ts(ts: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn agent_ignore_applies_directory_rules_to_files_inside() {
+        let mut builder = ignore::gitignore::GitignoreBuilder::new(".");
+        builder.add_line(None, "secrets/").unwrap();
+        let gi = builder.build().unwrap();
+        let ignores = vec![("copilot".to_string(), gi)];
+        assert_eq!(
+            is_agent_ignored("secrets/key.txt", &ignores).as_deref(),
+            Some("copilot")
+        );
+        assert_eq!(is_agent_ignored("src/main.rs", &ignores), None);
+    }
 
     #[test]
     fn update_check_runs_for_interactive_cli_but_not_agent_or_update_commands() {
