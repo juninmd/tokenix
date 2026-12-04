@@ -545,8 +545,13 @@ where
         for rel_path in &file_plan.deleted {
             if let Some((file_id, _, _)) = existing.get(rel_path) {
                 progress_cb(&format!("removing deleted file from index: {}", rel_path));
-                let _ = crate::store::delete_file(&conn, *file_id);
-                removed = true;
+                match crate::store::delete_file(&conn, *file_id) {
+                    Ok(()) => removed = true,
+                    Err(e) => {
+                        errors += 1;
+                        progress_cb(&format!("ERR {rel_path}: could not remove rows: {e}"));
+                    }
+                }
             }
         }
     } else {
@@ -554,8 +559,13 @@ where
         for (rel_path, (file_id, _, _)) in existing.iter() {
             if !walked_files.contains(rel_path.as_str()) {
                 progress_cb(&format!("removing deleted file from index: {}", rel_path));
-                let _ = crate::store::delete_file(&conn, *file_id);
-                removed = true;
+                match crate::store::delete_file(&conn, *file_id) {
+                    Ok(()) => removed = true,
+                    Err(e) => {
+                        errors += 1;
+                        progress_cb(&format!("ERR {rel_path}: could not remove rows: {e}"));
+                    }
+                }
             }
         }
     }
