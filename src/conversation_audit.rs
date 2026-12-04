@@ -661,17 +661,17 @@ fn classify(path_key: &str, text: &str, command_or_tool: Option<&str>) -> Scenar
     {
         return Scenario::HookMetadata;
     }
-    if lower_text.contains("\"input_schema\"")
-        || lower_text.contains("\"tool\"")
-        || lower_text.contains("mcp")
-    {
-        return Scenario::ToolSchema;
-    }
     if lower_cmd.contains("git diff")
         || lower_text.contains("diff --git ")
         || lower_text.contains("@@")
     {
         return Scenario::DiffDump;
+    }
+    if lower_text.contains("\"input_schema\"")
+        || lower_text.contains("\"tool\"")
+        || lower_text.contains("mcp")
+    {
+        return Scenario::ToolSchema;
     }
     if lower_text.starts_with("grep:") {
         return Scenario::LargeCommandOutput;
@@ -954,6 +954,12 @@ mod tests {
             .collect::<Vec<_>>()
             .join("\n");
         assert_eq!(classify("", &text, Some("Read")), Scenario::FullRead);
+    }
+
+    #[test]
+    fn diff_of_an_mcp_file_is_a_diff_dump() {
+        let text = "diff --git a/src/mcp.rs b/src/mcp.rs\n@@ -1,2 +1,2 @@\n-old\n+new";
+        assert_eq!(classify("", text, Some("Bash")), Scenario::DiffDump);
     }
 
     #[test]
