@@ -899,6 +899,15 @@ fn should_check_update_on_start(command: Option<&Commands>) -> bool {
     )
 }
 
+/// Escape text placed in HTML element content or attribute values.
+fn html_escape_text(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#39;")
+}
+
 fn main() -> Result<()> {
     // Build the command via the factory so the wordmark banner and grouped
     // command catalog (both runtime-colored) can be attached as styled help.
@@ -4405,8 +4414,14 @@ fn cmd_tokenmap(path: &Path, format_opt: &str, output_path: &str) -> Result<()> 
             }
         }
 
-        let chart_data_serialized = serde_json::to_string(&to_echarts_node(&root))?;
-        let project_path_str = repo_root.to_string_lossy().replace('\\', "/");
+        // File names reach this page from the repository. `</script>` in one of
+        // them must not close the script block, so `<`, `>` and `&` are written
+        // as JSON unicode escapes (valid JS, same data).
+        let chart_data_serialized = serde_json::to_string(&to_echarts_node(&root))?
+            .replace('<', "\\u003c")
+            .replace('>', "\\u003e")
+            .replace('&', "\\u0026");
+        let project_path_str = html_escape_text(&repo_root.to_string_lossy().replace('\\', "/"));
 
         let html_template = include_str!("../assets/tokenmap_template.html")
             .replace("{{PROJECT_PATH}}", &project_path_str)
@@ -4733,6 +4748,17 @@ fn format_ts(ts: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tokenmap_escapes_hostile_file_names() {
+        assert_eq!(
+            html_escape_text("a</script><b>&\"'"),
+            "a&lt;/script&gt;&lt;b&gt;&amp;&quot;&#39;"
+        );
+        let json = serde_json::to_string(&serde_json::json!({"n": "</script>"})).unwrap();
+        let safe = json.replace('<', "\\u003c").replace('>', "\\u003e");
+        assert!(!safe.contains("</script>"), "{safe}");
+    }
 
     #[test]
     fn update_check_runs_for_interactive_cli_but_not_agent_or_update_commands() {
