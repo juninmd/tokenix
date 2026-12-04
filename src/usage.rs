@@ -381,7 +381,9 @@ fn group_key(r: &Record, group: Group) -> String {
             format!("{}-W{:02}", iso.year(), iso.week())
         }
         Group::Monthly => local(r.ts).strftime("%Y-%m").to_string(),
-        Group::Session => short(&r.session),
+        // Full id: `short()` is only for display, and as a key it merged
+        // sessions that share their first 19 characters.
+        Group::Session => r.session.clone(),
         Group::Model => r.model.clone(),
         Group::Project => r.project.clone(),
         Group::Blocks => unreachable!(),
@@ -700,6 +702,25 @@ mod tests {
             cache_write_1h: 0,
             logged_cost: logged,
         }
+    }
+
+    #[test]
+    fn session_group_keys_keep_sessions_with_a_shared_prefix_apart() {
+        let rec = |session: &str| Record {
+            ts: Timestamp::now(),
+            model: String::new(),
+            project: String::new(),
+            session: session.to_string(),
+            input: 0,
+            output: 0,
+            cache_read: 0,
+            cache_write: 0,
+            cache_write_1h: 0,
+            logged_cost: None,
+        };
+        let a = group_key(&rec("session-2026-08-01-run1-x"), Group::Session);
+        let b = group_key(&rec("session-2026-08-01-run2-x"), Group::Session);
+        assert_ne!(a, b);
     }
 
     #[test]
