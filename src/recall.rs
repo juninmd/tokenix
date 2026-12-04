@@ -244,7 +244,8 @@ pub fn slice_output(
 
     let out_lines: Vec<String> = match (head, tail) {
         (Some(h), Some(t)) => {
-            if h + t >= selected.len() {
+            // `saturating_add`: a huge --head/--tail must not wrap around.
+            if h.saturating_add(t) >= selected.len() {
                 selected.iter().map(fmt_line).collect()
             } else {
                 let mut rows: Vec<String> = selected[..h].iter().map(fmt_line).collect();
