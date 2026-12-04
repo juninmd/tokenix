@@ -403,7 +403,7 @@ pub fn cmd_filter_generate(command: Option<String>, repo_root: &Path) -> Result<
     io::stdout().flush()?;
     let mut ans = String::new();
     io::stdin().lock().read_line(&mut ans)?;
-    if ans.trim().eq_ignore_ascii_case("y") {
+    if matches!(ans.trim().to_ascii_lowercase().as_str(), "y" | "yes") {
         contribute_filter(&base_cmd, toml_clean.trim());
     }
 
