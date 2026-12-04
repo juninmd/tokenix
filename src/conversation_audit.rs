@@ -206,7 +206,7 @@ fn print_actions(report: &Report) {
         let Some(cmd) = f.command.as_deref() else {
             continue;
         };
-        let prog = program_name(cmd);
+        let prog = program_name(&crate::filters::get_effective_command(cmd));
         if prog.is_empty() {
             continue;
         }
@@ -962,6 +962,12 @@ mod tests {
             classify("/payload/base_instructions/text", "You are Codex", None),
             Scenario::BootstrapPrompt
         );
+    }
+
+    #[test]
+    fn program_name_skips_cd_prefix_before_the_program() {
+        let cmd = crate::filters::get_effective_command("cd /repo && npm test");
+        assert_eq!(program_name(&cmd), "npm");
     }
 
     #[test]
