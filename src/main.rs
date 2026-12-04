@@ -1974,12 +1974,20 @@ fn cmd_read(
             let out = std::process::Command::new("git")
                 .arg("-C")
                 .arg(&repo_root)
-                .args(["diff", "--", &rel])
+                // Against HEAD: plain `git diff` misses staged edits (`git add` then
+                // more edits), which are still uncommitted changes.
+                .args(["diff", "HEAD", "--", &rel])
                 .output();
             match out {
-                Ok(o) if !o.stdout.is_empty() => {
+                Ok(o) if o.status.success() && !o.stdout.is_empty() => {
                     println!("\n# changed hunks");
                     println!("{}", String::from_utf8_lossy(&o.stdout));
+                }
+                Ok(o) if !o.status.success() => {
+                    println!(
+                        "\n(git diff failed: {})",
+                        String::from_utf8_lossy(&o.stderr).trim()
+                    );
                 }
                 _ => println!("\n(no uncommitted changes)"),
             }
