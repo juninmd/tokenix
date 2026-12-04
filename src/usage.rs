@@ -836,6 +836,7 @@ mod tests {
     fn cache_fields_are_read_from_the_usage_block() {
         let mut seen = HashSet::new();
         let v = serde_json::json!({
+            "timestamp": "2026-08-01T10:00:00Z",
             "message": {
                 "model": "claude-sonnet-4-6",
                 "usage": {
@@ -855,6 +856,7 @@ mod tests {
     fn one_hour_cache_writes_are_priced_at_their_own_rate() {
         let mut seen = HashSet::new();
         let v = serde_json::json!({
+            "timestamp": "2026-08-01T10:00:00Z",
             "message": {
                 "model": "claude-sonnet-4-6",
                 "usage": {
@@ -880,6 +882,7 @@ mod tests {
     fn a_one_hour_split_larger_than_the_total_is_clamped() {
         let mut seen = HashSet::new();
         let v = serde_json::json!({
+            "timestamp": "2026-08-01T10:00:00Z",
             "message": {
                 "model": "claude-sonnet-4-6",
                 "usage": {
