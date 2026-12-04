@@ -1215,6 +1215,7 @@ mod tests {
         assert!(sample.contains("err-line"), "{sample}");
     }
 
+    #[cfg(feature = "authoring")]
     #[test]
     fn resolve_in_path_skips_cwd_and_relative_entries_but_finds_path_copy() {
         let cwd = scratch("cwd");
