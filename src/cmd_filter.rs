@@ -356,8 +356,19 @@ pub fn cmd_filter_generate(command: Option<String>, repo_root: &Path) -> Result<
         io::stdout().flush()?;
         let mut line = String::new();
         io::stdin().lock().read_line(&mut line)?;
-        let idx: usize = line.trim().parse::<usize>().unwrap_or(1).saturating_sub(1);
-        clis.get(idx).cloned().unwrap_or_else(|| clis[0].clone())
+        // Empty input picks the first CLI; anything else must be a listed number.
+        let choice = line.trim();
+        if choice.is_empty() {
+            clis[0].clone()
+        } else {
+            match choice.parse::<usize>() {
+                Ok(n) if (1..=clis.len()).contains(&n) => clis[n - 1].clone(),
+                _ => bail!(
+                    "invalid choice {choice:?}: expected a number from 1 to {}",
+                    clis.len()
+                ),
+            }
+        }
     };
 
     // Build and send prompt
