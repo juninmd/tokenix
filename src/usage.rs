@@ -222,9 +222,12 @@ fn collect_records(opts: &Options) -> Result<Vec<Record>> {
 }
 
 fn parse_file(path: &Path, out: &mut Vec<Record>, seen: &mut HashSet<String>) {
-    let Ok(raw) = std::fs::read_to_string(path) else {
+    // Bytes decoded lossily: one non-UTF-8 byte must not drop the whole
+    // transcript's usage (`read_to_string` fails on the entire file).
+    let Ok(bytes) = std::fs::read(path) else {
         return;
     };
+    let raw = String::from_utf8_lossy(&bytes);
     let session_fallback = path
         .file_stem()
         .and_then(|s| s.to_str())
