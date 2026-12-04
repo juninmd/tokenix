@@ -293,6 +293,15 @@ fn decode_text(raw: &[u8]) -> Option<String> {
     Some(String::from_utf8_lossy(raw).into_owned())
 }
 
+/// Clear the stored content hash of a file whose chunks did not all land, so
+/// the next run treats it as changed and rebuilds it instead of skipping it.
+fn mark_stale(conn: &rusqlite::Connection, file_id: i64) {
+    let _ = conn.execute(
+        "UPDATE files SET content_hash = '' WHERE id = ?1",
+        [file_id],
+    );
+}
+
 fn chunk_only(
     abs_path: &Path,
     rel: &str,
@@ -504,9 +513,11 @@ where
         if let Err(e) = delete_chunks_for_file(&conn, file_id) {
             errors += 1;
             progress_cb(&format!("ERR {}: could not clear old chunks: {e}", f.rel));
+            mark_stale(&conn, file_id);
             continue;
         }
 
+        let mut insert_failed = false;
         for chunk in &f.chunks {
             if let Err(e) = insert_chunk(
                 &conn,
@@ -522,8 +533,12 @@ where
                 },
             ) {
                 errors += 1;
+                insert_failed = true;
                 progress_cb(&format!("ERR {}: could not insert chunk: {e}", f.rel));
             }
+        }
+        if insert_failed {
+            mark_stale(&conn, file_id);
         }
 
         indexed += 1;
