@@ -182,7 +182,11 @@ pub fn audit_summary(filter: Option<Agent>, cwd: &Path) -> AuditSummary {
     let mut combined_tokens = 0usize;
     let mut warnings = Vec::new();
     for agent in &agents {
-        let (_rows, totals) = aggregate(*agent, &reports, &thresholds, context_weight(*agent, cwd));
+        let (rows, totals) = aggregate(*agent, &reports, &thresholds, context_weight(*agent, cwd));
+        // Same rule as the printed report: an agent with no config is not counted.
+        if rows.is_empty() && totals.context.is_empty() {
+            continue;
+        }
         combined_tokens += totals.native + totals.mcp_tokens + totals.context.always_on();
         for reason in totals.reasons {
             warnings.push(format!("{}: {reason}", agent.label()));
