@@ -330,16 +330,15 @@ fn read_json(path: &Path) -> Option<Value> {
 fn discover_claude(cwd: &Path) -> Vec<ServerSpec> {
     let mut by_name: HashMap<String, ServerSpec> = HashMap::new();
     let mut disabled: Vec<String> = Vec::new();
+    // `.mcp.json` servers are the only ones `disabledMcpjsonServers` can switch
+    // off; user and project-scoped servers stay active whatever that list says.
+    let mut project_specs: Vec<ServerSpec> = Vec::new();
 
     // Project `.mcp.json`
     let repo_root = crate::find_repo_root(cwd);
     if let Some(v) = read_json(&repo_root.join(".mcp.json")) {
         if let Some(map) = v.get("mcpServers").and_then(Value::as_object) {
-            let mut tmp = Vec::new();
-            parse_json_map(Agent::ClaudeCode, map, true, &mut tmp);
-            for s in tmp {
-                by_name.insert(s.name.clone(), s);
-            }
+            parse_json_map(Agent::ClaudeCode, map, true, &mut project_specs);
         }
     }
 
@@ -373,11 +372,24 @@ fn discover_claude(cwd: &Path) -> Vec<ServerSpec> {
         }
     }
 
-    by_name
-        .into_iter()
-        .filter(|(name, _)| !disabled.contains(name))
-        .map(|(_, spec)| spec)
-        .collect()
+    merge_claude_servers(project_specs, by_name, &disabled)
+}
+
+/// Combine `.mcp.json` servers with user/project-scoped ones. Entries named in
+/// `disabled` drop only the `.mcp.json` copy; user-scoped entries always apply.
+fn merge_claude_servers(
+    project_specs: Vec<ServerSpec>,
+    user_by_name: HashMap<String, ServerSpec>,
+    disabled: &[String],
+) -> Vec<ServerSpec> {
+    let mut merged: HashMap<String, ServerSpec> = HashMap::new();
+    for spec in project_specs {
+        if !disabled.contains(&spec.name) {
+            merged.insert(spec.name.clone(), spec);
+        }
+    }
+    merged.extend(user_by_name);
+    merged.into_values().collect()
 }
 
 fn discover_codex() -> Vec<ServerSpec> {
@@ -1341,6 +1353,26 @@ TOKEN = "abc"
             }
             _ => panic!("expected stdio"),
         }
+    }
+
+    #[test]
+    fn disabled_mcpjson_only_hides_project_scope_servers() {
+        let spec = |name: &str| ServerSpec {
+            name: name.to_string(),
+            agent: Agent::ClaudeCode,
+            transport: Transport::Stdio {
+                command: "x".to_string(),
+                args: Vec::new(),
+                env: Vec::new(),
+            },
+            repo_local: true,
+        };
+        let mut user = HashMap::new();
+        user.insert("global".to_string(), spec("global"));
+        let project = vec![spec("local"), spec("global")];
+        let out = merge_claude_servers(project, user, &["local".into(), "global".into()]);
+        let names: Vec<&str> = out.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, vec!["global"]);
     }
 
     #[test]
