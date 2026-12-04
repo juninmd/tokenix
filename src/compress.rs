@@ -755,6 +755,7 @@ fn compress_terraform(lines: &[&str]) -> String {
     // Terraform: very verbose, keep plan summary, errors, apply status
     let mut result = Vec::new();
     let mut in_plan = false;
+    let mut dropped = 0usize;
 
     for line in lines {
         let t = line.trim();
@@ -783,7 +784,12 @@ fn compress_terraform(lines: &[&str]) -> String {
         }
         if result.len() < 40 {
             result.push(line.to_string());
+        } else {
+            dropped += 1;
         }
+    }
+    if dropped > 0 {
+        result.push(format!("[... {dropped} more lines omitted ...]"));
     }
     result.join("\n")
 }
@@ -2831,6 +2837,17 @@ pub fn run_command_and_compress(command_str: &str, shell: &str, cwd: Option<&Pat
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn terraform_cap_says_how_many_lines_it_dropped() {
+        let mut owned: Vec<String> = vec!["  + resource \"x\" \"r\" {".to_string()];
+        owned.extend((0..59).map(|i| format!("      + attr_{i} = \"v\"")));
+        owned.push("Plan: 60 to add, 0 to change, 0 to destroy.".to_string());
+        let lines: Vec<&str> = owned.iter().map(String::as_str).collect();
+        let out = compress_terraform(&lines);
+        assert!(out.contains("Plan: 60 to add"), "{out}");
+        assert!(out.contains("more lines omitted"), "{out}");
+    }
 
     #[test]
     fn run_command_raw_preserves_exit_code() {
