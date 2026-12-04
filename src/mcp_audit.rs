@@ -235,7 +235,17 @@ fn collect_audit(
                     .to_string(),
             ),
             Transport::Stdio { command, args, env } => {
-                let key = format!("{command}\u{0}{}", args.join("\u{0}"));
+                // Env is part of the identity: the same command with another
+                // profile or account can expose a different tool set.
+                let mut env_sorted = env.clone();
+                env_sorted.sort();
+                let env_key: Vec<String> =
+                    env_sorted.iter().map(|(k, v)| format!("{k}={v}")).collect();
+                let key = format!(
+                    "{command}\u{0}{}\u{0}{}",
+                    args.join("\u{0}"),
+                    env_key.join("\u{0}")
+                );
                 cache
                     .entry(key)
                     .or_insert_with(|| introspect_stdio(command, args, env))
