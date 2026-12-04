@@ -384,13 +384,18 @@ impl Shell {
         self.ensure_gain();
 
         // Collect a finished background report capture, if any.
-        let done = self
-            .report_rx
-            .as_ref()
-            .and_then(|(i, rx)| rx.try_recv().ok().map(|body| (*i, body)));
-        if let Some((idx, body)) = done {
-            self.reports.insert(idx, body);
-            self.report_rx = None;
+        let polled = self.report_rx.as_ref().map(|(i, rx)| (*i, rx.try_recv()));
+        match polled {
+            Some((idx, Ok(body))) => {
+                self.reports.insert(idx, body);
+                self.report_rx = None;
+            }
+            // The capture thread died without sending: stop the spinner so the
+            // tab can be requested again.
+            Some((_, Err(std::sync::mpsc::TryRecvError::Disconnected))) => {
+                self.report_rx = None;
+            }
+            _ => {}
         }
 
         // Collect a finished background gain computation, if any.
