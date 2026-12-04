@@ -136,7 +136,9 @@ fn walk_indexable_files(repo_root: &Path) -> Vec<(PathBuf, String)> {
         .build()
         .filter_map(|e| e.ok())
         .filter(|e| e.file_type().is_some_and(|t| t.is_file()))
-        .filter(|e| should_index(e.path()))
+        // Judge the repo-relative path: an absolute one carries ancestor dirs
+        // (e.g. a checkout under `build/`) that would reject every file.
+        .filter(|e| should_index(Path::new(&rel_path(repo_root, e.path()))))
         .map(|e| {
             let abs = e.into_path();
             let rel = rel_path(repo_root, &abs);
@@ -186,7 +188,7 @@ fn git_changed_files(repo_root: &Path) -> Option<FilePlan> {
 
         let abs = repo_root.join(&rel);
         if abs.is_file()
-            && should_index(&abs)
+            && should_index(Path::new(&rel))
             && within_size_cap(&abs, max_bytes)
             && seen.insert(rel.clone())
         {
@@ -234,7 +236,9 @@ fn restored_files(
         .map(|f| String::from_utf8_lossy(f).replace('\\', "/"))
         .filter(|rel| !existing.contains_key(rel.as_str()) && !planned.contains(rel.as_str()))
         .map(|rel| (repo_root.join(&rel), rel))
-        .filter(|(abs, _)| abs.is_file() && should_index(abs) && within_size_cap(abs, max_bytes))
+        .filter(|(abs, rel)| {
+            abs.is_file() && should_index(Path::new(rel)) && within_size_cap(abs, max_bytes)
+        })
         .collect();
     extra.sort_by(|a, b| a.1.cmp(&b.1));
     extra
@@ -664,6 +668,21 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[test]
+    fn walk_indexes_files_under_an_ancestor_named_like_an_ignored_dir() {
+        // A checkout living under `build/` must still index its sources; only
+        // components below the repo root may exclude a file.
+        let dir = scratch_dir("ancestor_build").join("build").join("repo");
+        std::fs::create_dir_all(dir.join("src")).unwrap();
+        std::fs::write(dir.join("src").join("main.rs"), "fn main() {}\n").unwrap();
+
+        let rels: Vec<String> = walk_indexable_files(&dir)
+            .into_iter()
+            .map(|(_, rel)| rel)
+            .collect();
+        assert_eq!(rels, vec!["src/main.rs".to_string()]);
     }
 
     #[test]
