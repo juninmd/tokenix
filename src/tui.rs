@@ -503,8 +503,10 @@ impl Shell {
                 self.index_stats = read_index_stats();
                 self.index_stale = read_index_staleness(&self.repo_root);
                 self.explorer.reload();
-                // Code reports were computed against the old index.
+                // Code reports were computed against the old index, and an
+                // in-flight capture would land in the cache after this clear.
                 self.reports.clear();
+                self.report_rx = None;
                 self.stats_msg = Some("Index updated.".to_string());
             }
 
