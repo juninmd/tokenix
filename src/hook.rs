@@ -606,7 +606,7 @@ pub fn run_hook(antigravity: bool) -> Result<()> {
         // Per-command escape hatch: a TOKENIX_DISABLED=1 env prefix means
         // "give me the raw output this one time" — skip every rewrite. The
         // bypass is logged so `tokenix gain` can flag overuse.
-        if command.contains("TOKENIX_DISABLED=1") {
+        if has_disabled_env_prefix(command) {
             let _ = log_hook_event(
                 &repo_root,
                 &HookEvent {
@@ -979,9 +979,35 @@ pub fn run_hook(antigravity: bool) -> Result<()> {
     std::process::exit(2);
 }
 
+/// True when `command` starts with a `TOKENIX_DISABLED=1` assignment among its
+/// leading `NAME=value` words. A mention inside the command (`grep
+/// TOKENIX_DISABLED=1 src/*.rs`) is not an escape hatch.
+fn has_disabled_env_prefix(command: &str) -> bool {
+    for word in command.split_whitespace() {
+        let is_assignment = word.split_once('=').is_some_and(|(name, _)| {
+            !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+        });
+        if !is_assignment {
+            return false;
+        }
+        if word == "TOKENIX_DISABLED=1" {
+            return true;
+        }
+    }
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn disabled_marker_must_be_an_env_prefix() {
+        assert!(has_disabled_env_prefix("TOKENIX_DISABLED=1 cargo test"));
+        assert!(has_disabled_env_prefix("FOO=1 TOKENIX_DISABLED=1 ls"));
+        assert!(!has_disabled_env_prefix("grep TOKENIX_DISABLED=1 src/*.rs"));
+        assert!(!has_disabled_env_prefix("echo hi TOKENIX_DISABLED=1"));
+    }
 
     #[test]
     fn shell_quote_keeps_command_literal_through_the_outer_shell() {
