@@ -2589,7 +2589,7 @@ pub fn run_command_raw(command_str: &str, shell: &str, cwd: Option<&Path>) -> Re
     cmd.stdout(std::process::Stdio::inherit());
     cmd.stderr(std::process::Stdio::inherit());
     let status = cmd.status()?;
-    Ok(status.code().unwrap_or(0))
+    Ok(exit_code_of(status))
 }
 
 fn holdout_rate_from_str(raw: &str) -> f64 {
@@ -2669,7 +2669,7 @@ pub fn run_command_and_compress(command_str: &str, shell: &str, cwd: Option<&Pat
                 command: command_str.to_string(),
             },
         );
-        return Ok(output.status.code().unwrap_or(0));
+        return Ok(exit_code_of(output.status));
     }
 
     let stdout_raw = String::from_utf8_lossy(&output.stdout);
@@ -2758,7 +2758,7 @@ pub fn run_command_and_compress(command_str: &str, shell: &str, cwd: Option<&Pat
     // only — the failure text above is already complete — and a success ends
     // the streak. See `loopguard` for why this may ignore timings while the
     // dedup above must stay byte-exact.
-    let exit_code = output.status.code().unwrap_or(0);
+    let exit_code = exit_code_of(output.status);
     let mut loop_noted = false;
     if output.status.success() {
         crate::loopguard::on_success(&project, command_str);
@@ -2828,9 +2828,36 @@ pub fn run_command_and_compress(command_str: &str, shell: &str, cwd: Option<&Pat
     Ok(exit_code)
 }
 
+/// Exit status to report for a finished child. A child killed by a signal has
+/// no `code()`; it must not turn into success (`0`). On Unix the shell
+/// convention `128 + signal` is used.
+fn exit_code_of(status: std::process::ExitStatus) -> i32 {
+    if let Some(code) = status.code() {
+        return code;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::ExitStatusExt;
+        if let Some(sig) = status.signal() {
+            return 128 + sig;
+        }
+    }
+    1
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn signal_killed_child_is_not_reported_as_success() {
+        let status = std::process::Command::new("sh")
+            .args(["-c", "kill -9 $$"])
+            .status()
+            .unwrap();
+        assert_ne!(exit_code_of(status), 0);
+    }
 
     #[test]
     fn run_command_raw_preserves_exit_code() {
