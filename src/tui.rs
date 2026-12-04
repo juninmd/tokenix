@@ -2615,13 +2615,32 @@ fn status(name: &'static str, candidates: &[(std::path::PathBuf, &str)]) -> Agen
 
 fn file_has_tokenix(path: &std::path::Path) -> bool {
     std::fs::read_to_string(path)
-        .map(|s| s.contains("tokenix"))
+        .map(|s| text_has_tokenix_hook(&s))
         .unwrap_or(false)
+}
+
+/// True when the text carries a tokenix hook command. A bare `tokenix` word is
+/// not enough: a permission such as `Bash(tokenix *)` would report the agent as
+/// installed after its hook was removed. Matches `tokenix hook`, also as
+/// `tokenix\" hook` inside an escaped JSON string.
+fn text_has_tokenix_hook(text: &str) -> bool {
+    text.contains("tokenix hook") || text.contains("tokenix\\\" hook")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tokenix_permission_is_not_an_installed_hook() {
+        assert!(!text_has_tokenix_hook(
+            r#"{"permissions":{"allow":["Bash(tokenix *)"]}}"#
+        ));
+        assert!(text_has_tokenix_hook(r#"{"command":"tokenix hook"}"#));
+        assert!(text_has_tokenix_hook(
+            r#"{"command":"\"/bin/tokenix\" hook"}"#
+        ));
+    }
 
     #[test]
     fn spinner_frame_cycles_and_never_panics() {
