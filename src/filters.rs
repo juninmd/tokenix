@@ -1354,7 +1354,8 @@ fn strip_leading_env_assignments(argv: &[String]) -> Vec<String> {
                     || arg == "-S"
                     || arg == "--split-string"
                 {
-                    index += 2;
+                    // The option's value may be missing (`env -u` at the end).
+                    index = (index + 2).min(argv.len());
                     continue;
                 }
                 if arg.starts_with("--unset=")
@@ -1411,7 +1412,7 @@ fn strip_leading_wrappers(argv: &[String]) -> Vec<String> {
                 if index < argv.len() {
                     let a = &argv[index];
                     if a == "-n" || a == "--adjustment" {
-                        index += 2;
+                        index = (index + 2).min(argv.len());
                     } else if a.starts_with("--adjustment=") {
                         index += 1;
                     }
@@ -2891,6 +2892,15 @@ mod tests {
     /// the escape hatch (`tokenix doctor`), or an agent facing the raw stderr
     /// has no way to find which of the hundreds of possible filter files it
     /// came from — see `invalid_regex_warning`'s doc comment.
+    #[test]
+    fn wrapper_missing_option_value_does_not_panic() {
+        // Each call used to slice past the end of argv and panic.
+        let _ = get_effective_command("env -u");
+        let _ = get_effective_command("env -C");
+        let _ = get_effective_command("env -S");
+        let _ = get_effective_command("nice -n");
+    }
+
     #[test]
     fn invalid_regex_warning_points_at_doctor() {
         // Built at runtime, not passed as a literal: a literal invalid pattern
