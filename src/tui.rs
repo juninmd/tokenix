@@ -887,9 +887,16 @@ impl Shell {
             }
             KeyCode::Char('s') => {
                 if crate::recordings::is_active(&self.repo_root) {
-                    let _ = crate::recordings::stop(&self.repo_root);
-                    let n = self.studio_recordings().len();
-                    self.studio_msg = Some(format!("Recording stopped — {n} command(s) captured."));
+                    match crate::recordings::stop(&self.repo_root) {
+                        Ok(_) => {
+                            let n = self.studio_recordings().len();
+                            self.studio_msg =
+                                Some(format!("Recording stopped — {n} command(s) captured."));
+                        }
+                        Err(e) => {
+                            self.studio_msg = Some(format!("Could not stop recording: {e}"));
+                        }
+                    }
                 } else {
                     self.studio_msg = Some("No active recording session.".to_string());
                 }
