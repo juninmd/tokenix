@@ -396,6 +396,32 @@ pub fn save_update_cache(latest_version: &str, release_url: &str) {
     let _ = save_cache_struct(&cache);
 }
 
+/// Stamp the time of a check that could not reach the release API. The version
+/// fields keep their previous values (or the running version when there are
+/// none), so no spurious update hint is produced.
+pub fn record_failed_update_check() {
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let cache = match load_update_cache() {
+        Some(c) => UpdateCache {
+            last_checked_epoch: now,
+            ..c
+        },
+        None => UpdateCache {
+            last_checked_epoch: now,
+            current_version: env!("CARGO_PKG_VERSION").to_string(),
+            latest_version: env!("CARGO_PKG_VERSION").to_string(),
+            release_url: String::new(),
+            auto_install: true,
+            auto_install_override: None,
+            just_updated: false,
+        },
+    };
+    let _ = save_cache_struct(&cache);
+}
+
 pub fn set_auto_install(enabled: bool) -> Result<()> {
     let path = cache_path()
         .ok_or_else(|| anyhow!("Cannot determine global directory for update cache"))?;
@@ -842,7 +868,12 @@ pub fn run_background_check_and_auto_update() -> Result<()> {
 
     let release = match fetch_release(&api_client, None) {
         Ok(r) => r,
-        Err(_) => return Ok(()),
+        Err(_) => {
+            // Record the attempt too: offline runs must not respawn the checker
+            // on every interactive start while the cache looks stale.
+            record_failed_update_check();
+            return Ok(());
+        }
     };
 
     let latest_version_str = release.tag_name.trim_start_matches('v');
