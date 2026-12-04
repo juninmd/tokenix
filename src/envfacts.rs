@@ -324,7 +324,9 @@ fn path_form(head: &str, root: &Path) -> Option<String> {
     } else {
         normalized
     };
-    (!relative.is_empty() && safe.is_match(&relative)).then_some(relative)
+    // `../other/bin/x` is relative but names a sibling of the repository.
+    let escapes = relative.split('/').any(|c| c == "..");
+    (!relative.is_empty() && !escapes && safe.is_match(&relative)).then_some(relative)
 }
 
 /// Absolute on *either* platform, whatever this binary was built for. A
@@ -513,6 +515,13 @@ mod tests {
     }
 
     const PYTEST_MISSING: &str = "bash: line 1: pytest: command not found\n";
+
+    #[test]
+    fn path_form_refuses_relative_paths_that_leave_the_repo() {
+        let root = Path::new("/work/repo");
+        assert_eq!(path_form("../other/bin/pytest", root), None);
+        assert_eq!(path_form("bin/pytest", root).as_deref(), Some("bin/pytest"));
+    }
 
     #[test]
     fn a_failure_in_three_sessions_with_a_repair_becomes_a_fact() {
