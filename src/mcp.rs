@@ -123,9 +123,13 @@ pub fn run_mcp_server() -> Result<()> {
     let stdout = io::stdout();
     let mut reader = stdin.lock();
     let mut writer = stdout.lock();
-    let mut line = String::new();
+    let mut raw: Vec<u8> = Vec::new();
 
-    while reader.read_line(&mut line)? > 0 {
+    // Read bytes and decode lossily: one invalid UTF-8 byte in a request must
+    // not end the whole server (`read_line` returns an error for it).
+    while reader.read_until(b'\n', &mut raw)? > 0 {
+        let mut line = String::from_utf8_lossy(&raw).into_owned();
+        raw.clear();
         let request_str = line.trim();
         if request_str.is_empty() {
             line.clear();

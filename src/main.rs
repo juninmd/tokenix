@@ -15,7 +15,6 @@ mod discover;
 mod docshot;
 mod doctor;
 #[cfg(feature = "forensics")]
-#[cfg(feature = "forensics")]
 mod envfacts;
 mod filters;
 mod freshness;
@@ -897,6 +896,15 @@ fn should_check_update_on_start(command: Option<&Commands>) -> bool {
                 | Commands::Retrieve { .. }
         )
     )
+}
+
+/// Escape text placed in HTML element content or attribute values.
+fn html_escape_text(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#39;")
 }
 
 fn main() -> Result<()> {
@@ -1889,7 +1897,12 @@ fn cmd_read(
                 if s == 0 || e == 0 || s > total || e > total || s > e {
                     anyhow::bail!("Invalid line range. File has {} lines (1-{})", total, total);
                 }
-                let slice = file_lines[s - 1..e].join("\n");
+                // Keep the file's own line endings: a CRLF file read back as LF
+                // cannot anchor an exact-match edit.
+                let slice = compress::restore_eol(
+                    file_lines[s - 1..e].join("\n"),
+                    compress::dominant_eol(&content),
+                );
                 if json {
                     println!(
                         "{}",
@@ -1974,21 +1987,34 @@ fn cmd_read(
             let out = std::process::Command::new("git")
                 .arg("-C")
                 .arg(&repo_root)
-                .args(["diff", "--", &rel])
+                // Against HEAD: plain `git diff` misses staged edits (`git add` then
+                // more edits), which are still uncommitted changes.
+                .args(["diff", "HEAD", "--", &rel])
                 .output();
             match out {
-                Ok(o) if !o.stdout.is_empty() => {
+                Ok(o) if o.status.success() && !o.stdout.is_empty() => {
                     println!("\n# changed hunks");
                     println!("{}", String::from_utf8_lossy(&o.stdout));
+                }
+                Ok(o) if !o.status.success() => {
+                    println!(
+                        "\n(git diff failed: {})",
+                        String::from_utf8_lossy(&o.stderr).trim()
+                    );
                 }
                 _ => println!("\n(no uncommitted changes)"),
             }
         } else if m == "density" || m.starts_with("density:") {
-            let frac = m
-                .strip_prefix("density:")
-                .and_then(|x| x.trim().parse::<f64>().ok())
-                .map(|p| (p / 100.0).clamp(0.05, 1.0))
-                .unwrap_or(0.40);
+            // A malformed or missing value is an error, not a silent 40%.
+            let frac = match m.strip_prefix("density:") {
+                None => 0.40,
+                Some(x) => match x.trim().parse::<f64>() {
+                    Ok(p) => (p / 100.0).clamp(0.05, 1.0),
+                    Err(_) => anyhow::bail!(
+                        "invalid --mode {m:?}: density needs a number, e.g. density:40"
+                    ),
+                },
+            };
             println!("{}", density_filter(&file_lines, frac));
         } else {
             anyhow::bail!("unknown --mode: {mode} (use full|outline|signatures|diff|density:X)");
@@ -2952,8 +2978,40 @@ fn remove_tokenix_hook_entries(settings: &mut serde_json::Value, event: &str) ->
         return false;
     };
     let before = arr.len();
-    arr.retain(|h| !h.to_string().contains("tokenix"));
+    arr.retain(|h| !is_tokenix_hook_entry(h));
     arr.len() != before
+}
+
+/// A hook entry belongs to tokenix when one of its `command` strings runs the
+/// tokenix binary. A user hook that merely mentions "tokenix" in a path (say
+/// `/home/me/tokenix/scripts/guard.sh`) is not ours and must survive.
+fn is_tokenix_hook_entry(entry: &serde_json::Value) -> bool {
+    match entry {
+        serde_json::Value::Object(map) => map.iter().any(|(key, value)| {
+            (key == "command" && value.as_str().is_some_and(is_tokenix_command))
+                || is_tokenix_hook_entry(value)
+        }),
+        serde_json::Value::Array(items) => items.iter().any(is_tokenix_hook_entry),
+        _ => false,
+    }
+}
+
+/// True when the executable of `cmd` is the tokenix binary, quoted or not.
+fn is_tokenix_command(cmd: &str) -> bool {
+    let cmd = cmd.trim();
+    let exe = match cmd.strip_prefix('"') {
+        Some(rest) => match rest.split_once('"') {
+            Some((exe, _)) => exe,
+            None => return false,
+        },
+        None => cmd.split_whitespace().next().unwrap_or(""),
+    };
+    let base = exe
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or(exe)
+        .to_ascii_lowercase();
+    matches!(base.as_str(), "tokenix" | "tokenix.exe")
 }
 
 fn ensure_hooks_object(settings: &mut serde_json::Value) {
@@ -3159,7 +3217,14 @@ fn install_codex() -> Result<()> {
     // ~/.codex/instructions.md - compatibility instructions for older setups.
     let instructions_path = codex_dir.join("instructions.md");
     let existing = if instructions_path.exists() {
-        std::fs::read_to_string(&instructions_path).unwrap_or_default()
+        // A file that cannot be read as UTF-8 is user content: rewriting it from
+        // an empty string would delete it. Fail instead.
+        anyhow::Context::with_context(std::fs::read_to_string(&instructions_path), || {
+            format!(
+                "cannot read {}; not overwriting it",
+                instructions_path.display()
+            )
+        })?
     } else {
         String::new()
     };
@@ -3185,16 +3250,10 @@ tokenix binary: `{tokenix_bin}`
 "#
     );
 
-    let new_content = if existing.contains(marker) {
-        // Replace existing tokenix block
-        let start = existing.find(marker).unwrap();
-        let end = existing[start + marker.len()..]
-            .find(marker)
-            .map(|i| start + marker.len() + i + marker.len())
-            .unwrap_or(existing.len());
-        format!("{}{}{}", &existing[..start], block, &existing[end..])
-    } else {
-        format!("{}\n{}", existing.trim_end(), block)
+    let new_content = match codex_marker_span(&existing, marker)? {
+        // Replace the existing tokenix block, and only that block.
+        Some((start, end)) => format!("{}{}{}", &existing[..start], block, &existing[end..]),
+        None => format!("{}\n{}", existing.trim_end(), block),
     };
 
     std::fs::write(&instructions_path, new_content)?;
@@ -3374,13 +3433,20 @@ fn upsert_codex_hook(slot: &mut serde_json::Value, hook: serde_json::Value) {
     }
     let arr = slot.as_array_mut().unwrap();
     // Remove any prior tokenix codex hook (Windows .ps1 path or Unix direct binary)
-    arr.retain(|entry| {
-        let s = entry.to_string();
-        !s.contains("tokenix-codex-hook.ps1")
-            && !s.contains("tokenix hook")
-            && !s.contains("tokenix hook-post")
-    });
+    arr.retain(|entry| !is_codex_tokenix_entry(entry));
     arr.push(hook);
+}
+
+/// A Codex hook entry written by tokenix. The Unix command is built as
+/// `"<bin>" hook`, so the serialized JSON holds `tokenix\" hook` (the quote
+/// sits between the binary name and the subcommand); a plain `tokenix hook`
+/// match missed it and every reinstall stacked a duplicate.
+#[cfg(any(feature = "agents-extra", test))]
+fn is_codex_tokenix_entry(entry: &serde_json::Value) -> bool {
+    let s = entry.to_string();
+    s.contains("tokenix-codex-hook.ps1")
+        || s.contains(r#"tokenix\" hook"#)
+        || s.contains("tokenix hook")
 }
 
 // remove-hook
@@ -3463,17 +3529,30 @@ fn remove_copilot(local: bool) -> Result<()> {
 }
 
 #[cfg(feature = "agents-extra")]
+/// Byte range of the tokenix block in `content`: from the opening marker to the
+/// closing one. An opening marker with no closing one is an error: the range
+/// would otherwise run to the end of the file and delete the user's notes.
+fn codex_marker_span(content: &str, marker: &str) -> Result<Option<(usize, usize)>> {
+    let Some(start) = content.find(marker) else {
+        return Ok(None);
+    };
+    let after = start + marker.len();
+    match content[after..].find(marker) {
+        Some(i) => Ok(Some((start, after + i + marker.len()))),
+        None => anyhow::bail!(
+            "instructions.md has an opening {marker} without a closing one; fix or remove it by hand"
+        ),
+    }
+}
+
+#[cfg(feature = "agents-extra")]
 fn remove_codex() -> Result<()> {
     let home = dirs::home_dir().ok_or_else(|| anyhow::anyhow!("Cannot find home directory"))?;
     let marker = "<!-- tokenix -->";
     let instructions = home.join(".codex/instructions.md");
     if instructions.exists() {
         let content = std::fs::read_to_string(&instructions)?;
-        if let Some(start) = content.find(marker) {
-            let end = content[start + marker.len()..]
-                .find(marker)
-                .map(|i| start + marker.len() + i + marker.len())
-                .unwrap_or(content.len());
+        if let Some((start, end)) = codex_marker_span(&content, marker)? {
             let new = format!("{}{}", &content[..start], &content[end..]);
             std::fs::write(&instructions, new)?;
             println!("{} Codex instructions cleaned", "ok".green());
@@ -3507,10 +3586,7 @@ fn remove_codex_hooks_json(json: &mut serde_json::Value) {
         let Some(arr) = json["hooks"][phase].as_array_mut() else {
             continue;
         };
-        arr.retain(|entry| {
-            let s = entry.to_string();
-            !s.contains("tokenix-codex-hook.ps1") && !s.contains("tokenix hook")
-        });
+        arr.retain(|entry| !is_codex_tokenix_entry(entry));
     }
 }
 
@@ -4288,7 +4364,9 @@ fn is_agent_ignored(
     ignores: &[(String, ignore::gitignore::Gitignore)],
 ) -> Option<String> {
     for (name, gi) in ignores {
-        if gi.matched(rel_path, false).is_ignore() {
+        // `matched` looks only at the path itself: a `secrets/` rule must also hide
+        // `secrets/key.txt`, which needs the parent directories checked.
+        if gi.matched_path_or_any_parents(rel_path, false).is_ignore() {
             return Some(name.clone());
         }
     }
@@ -4405,8 +4483,14 @@ fn cmd_tokenmap(path: &Path, format_opt: &str, output_path: &str) -> Result<()> 
             }
         }
 
-        let chart_data_serialized = serde_json::to_string(&to_echarts_node(&root))?;
-        let project_path_str = repo_root.to_string_lossy().replace('\\', "/");
+        // File names reach this page from the repository. `</script>` in one of
+        // them must not close the script block, so `<`, `>` and `&` are written
+        // as JSON unicode escapes (valid JS, same data).
+        let chart_data_serialized = serde_json::to_string(&to_echarts_node(&root))?
+            .replace('<', "\\u003c")
+            .replace('>', "\\u003e")
+            .replace('&', "\\u0026");
+        let project_path_str = html_escape_text(&repo_root.to_string_lossy().replace('\\', "/"));
 
         let html_template = include_str!("../assets/tokenmap_template.html")
             .replace("{{PROJECT_PATH}}", &project_path_str)
@@ -4733,6 +4817,61 @@ fn format_ts(ts: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "agents-extra")]
+    #[test]
+    fn codex_marker_span_needs_both_markers() {
+        let m = "<!-- tokenix -->";
+        let paired = format!("a\n{m}\nblock\n{m}\nnotes");
+        let (s, e) = codex_marker_span(&paired, m).unwrap().unwrap();
+        assert_eq!(&paired[e..], "\nnotes");
+        assert!(codex_marker_span(&format!("{m}\nnotes only"), m).is_err());
+        assert_eq!(codex_marker_span("no marker", m).unwrap(), None);
+        let _ = s;
+    }
+
+    #[test]
+    fn tokenmap_escapes_hostile_file_names() {
+        assert_eq!(
+            html_escape_text("a</script><b>&\"'"),
+            "a&lt;/script&gt;&lt;b&gt;&amp;&quot;&#39;"
+        );
+        let json = serde_json::to_string(&serde_json::json!({"n": "</script>"})).unwrap();
+        let safe = json.replace('<', "\\u003c").replace('>', "\\u003e");
+        assert!(!safe.contains("</script>"), "{safe}");
+    }
+
+    #[test]
+    fn agent_ignore_applies_directory_rules_to_files_inside() {
+        let mut builder = ignore::gitignore::GitignoreBuilder::new(".");
+        builder.add_line(None, "secrets/").unwrap();
+        let gi = builder.build().unwrap();
+        let ignores = vec![("copilot".to_string(), gi)];
+        assert_eq!(
+            is_agent_ignored("secrets/key.txt", &ignores).as_deref(),
+            Some("copilot")
+        );
+        assert_eq!(is_agent_ignored("src/main.rs", &ignores), None);
+    }
+
+    #[test]
+    fn codex_entry_matches_the_quoted_unix_command() {
+        let entry =
+            serde_json::json!({"hooks": [{"command": "\"/home/u/.local/bin/tokenix\" hook"}]});
+        assert!(is_codex_tokenix_entry(&entry));
+        let other = serde_json::json!({"hooks": [{"command": "/usr/bin/my-linter"}]});
+        assert!(!is_codex_tokenix_entry(&other));
+    }
+
+    #[test]
+    fn tokenix_hook_detection_ignores_user_hooks_that_mention_tokenix() {
+        let user = serde_json::json!({"hooks": [{"type": "command",
+            "command": "/home/me/tokenix/scripts/guard.sh"}]});
+        assert!(!is_tokenix_hook_entry(&user["hooks"][0]));
+        let ours = serde_json::json!({"hooks": [{"type": "command",
+            "command": "\"/home/me/.local/bin/tokenix\" hook"}]});
+        assert!(is_tokenix_hook_entry(&ours["hooks"][0]));
+    }
 
     #[test]
     fn update_check_runs_for_interactive_cli_but_not_agent_or_update_commands() {

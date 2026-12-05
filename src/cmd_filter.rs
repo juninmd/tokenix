@@ -66,6 +66,13 @@ fn validate_command_name(cmd: &str) -> Result<()> {
 }
 
 fn collect_stats(repo_root: &Path) -> Vec<CmdStats> {
+    let mut stats = collect_all_stats(repo_root);
+    stats.truncate(20);
+    stats
+}
+
+/// Every command's stats, biggest waste first, without the top-20 cap.
+fn collect_all_stats(repo_root: &Path) -> Vec<CmdStats> {
     let events = store::read_hook_log(repo_root);
     let mut map: HashMap<String, CmdStats> = HashMap::new();
     for ev in events.iter().filter(|e| is_filter_savings_event(e)) {
@@ -94,7 +101,6 @@ fn collect_stats(repo_root: &Path) -> Vec<CmdStats> {
     }
     let mut stats: Vec<CmdStats> = map.into_values().collect();
     stats.sort_by_key(|s| -(s.total_original - s.total_saved));
-    stats.truncate(20);
     stats
 }
 
@@ -114,8 +120,31 @@ pub struct FilterSuggestion {
 #[cfg_attr(not(feature = "tui"), allow(dead_code))]
 fn base_has_filter(base: &str, active: &[filters::ActiveFilter]) -> bool {
     active.iter().any(|f| {
-        f.name == base || f.filter.match_command.contains(base) || base.starts_with(f.name.as_str())
+        f.name == base
+            || mentions_word(&f.filter.match_command, base)
+            || extends_name(base, &f.name)
     })
+}
+
+/// True when `word` appears in `text` bounded by non-identifier characters, so
+/// `go` matches `^go test` but not `cargo`.
+fn mentions_word(text: &str, word: &str) -> bool {
+    if word.is_empty() {
+        return false;
+    }
+    let is_ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    text.match_indices(word).any(|(i, _)| {
+        let before = text[..i].chars().next_back();
+        let after = text[i + word.len()..].chars().next();
+        !before.is_some_and(is_ident) && !after.is_some_and(is_ident)
+    })
+}
+
+/// True when `base` is `name` followed by a separator, e.g. `cargo-nextest`
+/// extends `cargo`, but `gitleaks` does not extend `git`.
+fn extends_name(base: &str, name: &str) -> bool {
+    base.strip_prefix(name)
+        .is_some_and(|rest| rest.starts_with(['-', '.', '_']))
 }
 
 /// Cross the tokens-wasted ranking with the active filters and recordings to
@@ -126,7 +155,9 @@ pub fn suggest_filters(
     repo_root: &Path,
     active: &[filters::ActiveFilter],
 ) -> Vec<FilterSuggestion> {
-    collect_stats(repo_root)
+    // Filter first, then cap: the top-20 waste list includes commands that
+    // already have a filter, which would otherwise hide unfiltered sinks.
+    collect_all_stats(repo_root)
         .into_iter()
         .filter_map(|s| {
             let wasted = s.total_original - s.total_saved;
@@ -140,6 +171,7 @@ pub fn suggest_filters(
                 has_recording,
             })
         })
+        .take(20)
         .collect()
 }
 
@@ -356,8 +388,19 @@ pub fn cmd_filter_generate(command: Option<String>, repo_root: &Path) -> Result<
         io::stdout().flush()?;
         let mut line = String::new();
         io::stdin().lock().read_line(&mut line)?;
-        let idx: usize = line.trim().parse::<usize>().unwrap_or(1).saturating_sub(1);
-        clis.get(idx).cloned().unwrap_or_else(|| clis[0].clone())
+        // Empty input picks the first CLI; anything else must be a listed number.
+        let choice = line.trim();
+        if choice.is_empty() {
+            clis[0].clone()
+        } else {
+            match choice.parse::<usize>() {
+                Ok(n) if (1..=clis.len()).contains(&n) => clis[n - 1].clone(),
+                _ => bail!(
+                    "invalid choice {choice:?}: expected a number from 1 to {}",
+                    clis.len()
+                ),
+            }
+        }
     };
 
     // Build and send prompt
@@ -387,7 +430,7 @@ pub fn cmd_filter_generate(command: Option<String>, repo_root: &Path) -> Result<
     io::stdout().flush()?;
     let mut ans = String::new();
     io::stdin().lock().read_line(&mut ans)?;
-    if ans.trim().eq_ignore_ascii_case("n") {
+    if matches!(ans.trim().to_ascii_lowercase().as_str(), "n" | "no") {
         println!("Discarded.");
         return Ok(());
     }
@@ -403,7 +446,7 @@ pub fn cmd_filter_generate(command: Option<String>, repo_root: &Path) -> Result<
     io::stdout().flush()?;
     let mut ans = String::new();
     io::stdin().lock().read_line(&mut ans)?;
-    if ans.trim().eq_ignore_ascii_case("y") {
+    if matches!(ans.trim().to_ascii_lowercase().as_str(), "y" | "yes") {
         contribute_filter(&base_cmd, toml_clean.trim());
     }
 
@@ -534,11 +577,13 @@ fn run_command_sample(argv: &[String]) -> String {
         Ok(o) => {
             let stdout = String::from_utf8_lossy(&o.stdout);
             let stderr = String::from_utf8_lossy(&o.stderr);
-            let combined = if stdout.is_empty() {
-                stderr.to_string()
-            } else {
-                stdout.to_string()
-            };
+            // Both streams: a command that prints diagnostics to stderr and some
+            // results to stdout would otherwise show the AI only half of it.
+            let combined = [stdout.as_ref(), stderr.as_ref()]
+                .into_iter()
+                .filter(|part| !part.is_empty())
+                .collect::<Vec<&str>>()
+                .join("\n");
             // Cap at 150 lines
             combined.lines().take(150).collect::<Vec<_>>().join("\n")
         }
@@ -1070,9 +1115,15 @@ pub fn cmd_filter_verify(only: Option<&str>, require_all: bool) -> Result<()> {
     }
 
     let (mut passed, mut failed, mut untested) = (0usize, 0usize, Vec::new());
+    let mut matched = 0usize;
     for (label, path) in sources {
-        let Ok(content) = std::fs::read_to_string(&path) else {
-            continue;
+        let content = match std::fs::read_to_string(&path) {
+            Ok(c) => c,
+            Err(e) => {
+                failed += 1;
+                println!("  {} {} — cannot read: {e}", "✗".red(), path.display());
+                continue;
+            }
         };
         let file: VerifyFile = match toml::from_str(&content) {
             Ok(f) => f,
@@ -1086,6 +1137,7 @@ pub fn cmd_filter_verify(only: Option<&str>, require_all: bool) -> Result<()> {
             if only.is_some_and(|o| o != name) {
                 continue;
             }
+            matched += 1;
             let cases = file.tests.get(name).map(Vec::as_slice).unwrap_or(&[]);
             if cases.is_empty() {
                 untested.push(format!("{name} ({label})"));
@@ -1117,6 +1169,16 @@ pub fn cmd_filter_verify(only: Option<&str>, require_all: bool) -> Result<()> {
                     println!("    actual:   {actual:?}");
                 }
             }
+        }
+    }
+
+    if let Some(o) = only {
+        if matched == 0 {
+            println!(
+                "  {} no filter named {o:?} in the user or project filter files",
+                "✗".red()
+            );
+            std::process::exit(1);
         }
     }
 
@@ -1199,6 +1261,18 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
+    }
+
+    #[cfg(feature = "authoring")]
+    #[test]
+    fn command_sample_keeps_both_stdout_and_stderr() {
+        let argv: Vec<String> = ["sh", "-c", "echo out-line; echo err-line >&2"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let sample = run_command_sample(&argv);
+        assert!(sample.contains("out-line"), "{sample}");
+        assert!(sample.contains("err-line"), "{sample}");
     }
 
     #[cfg(feature = "authoring")]
@@ -1401,6 +1475,12 @@ mod tests {
 
     #[test]
     fn base_has_filter_matches_name_or_command_but_not_strangers() {
+        // a substring of a longer word is not the same command
+        let cargo_only = vec![active("cargo", "^cargo")];
+        let git_only = vec![active("git", "^git status")];
+        assert!(!base_has_filter("go", &cargo_only));
+        assert!(!base_has_filter("gitleaks", &git_only));
+
         let active = vec![active("cargo", "^cargo"), active("x", "^npm test")];
         // exact filter name
         assert!(base_has_filter("cargo", &active));
