@@ -1115,6 +1115,7 @@ pub fn cmd_filter_verify(only: Option<&str>, require_all: bool) -> Result<()> {
     }
 
     let (mut passed, mut failed, mut untested) = (0usize, 0usize, Vec::new());
+    let mut matched = 0usize;
     for (label, path) in sources {
         let Ok(content) = std::fs::read_to_string(&path) else {
             continue;
@@ -1131,6 +1132,7 @@ pub fn cmd_filter_verify(only: Option<&str>, require_all: bool) -> Result<()> {
             if only.is_some_and(|o| o != name) {
                 continue;
             }
+            matched += 1;
             let cases = file.tests.get(name).map(Vec::as_slice).unwrap_or(&[]);
             if cases.is_empty() {
                 untested.push(format!("{name} ({label})"));
@@ -1162,6 +1164,16 @@ pub fn cmd_filter_verify(only: Option<&str>, require_all: bool) -> Result<()> {
                     println!("    actual:   {actual:?}");
                 }
             }
+        }
+    }
+
+    if let Some(o) = only {
+        if matched == 0 {
+            println!(
+                "  {} no filter named {o:?} in the user or project filter files",
+                "✗".red()
+            );
+            std::process::exit(1);
         }
     }
 
