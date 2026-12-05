@@ -2241,7 +2241,11 @@ fn try_fuzzy_group(lines: &[&str], start: usize) -> Option<usize> {
             }
             let mut count = 1;
             for next_line in lines.iter().skip(start + 1) {
-                if next_line.starts_with(prefix) {
+                // A test run only continues through passing lines: a `FAILED`
+                // (or any non-ok) test in the middle must stay visible.
+                let same_kind = next_line.starts_with(prefix)
+                    && (prefix != "test " || next_line.contains(" ... ok"));
+                if same_kind {
                     count += 1;
                 } else {
                     break;
@@ -2937,6 +2941,14 @@ mod tests {
         assert!(looks_like_base64(
             b"Zm9vYmFyQUJDREVGZ2hpamtsbW5vcHFy/dGV4dA"
         ));
+    }
+
+    #[test]
+    fn fuzzy_test_run_stops_at_a_failing_test() {
+        let mut lines = vec!["test a ... ok", "test b ... FAILED", "test c ... ok"];
+        lines.extend(["test d ... ok"; 3]);
+        let out = group_repeated_lines(&lines.join("\n"));
+        assert!(out.contains("test b ... FAILED"), "{out}");
     }
 
     #[test]
