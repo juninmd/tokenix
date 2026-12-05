@@ -292,6 +292,7 @@ fn compress_cargo(lines: &[&str]) -> String {
     // fixed prefix, so the block is captured verbatim instead of line-by-line.
     let mut in_failure_block = false;
     let mut warning_count: u32 = 0;
+    let mut warnings_dropped = false;
     const MAX_WARNINGS: u32 = 5;
 
     for line in lines {
@@ -335,6 +336,10 @@ fn compress_cargo(lines: &[&str]) -> String {
             out.push(line);
             in_diagnostic = true;
             warning_count += 1;
+        } else if is_warning {
+            // Over the cap: this warning is actually dropped.
+            warnings_dropped = true;
+            in_diagnostic = false;
         } else if is_context && in_diagnostic {
             out.push(line);
         } else if is_summary {
@@ -345,7 +350,7 @@ fn compress_cargo(lines: &[&str]) -> String {
         }
     }
 
-    if warning_count >= MAX_WARNINGS {
+    if warnings_dropped {
         out.push("  ... (additional warnings omitted)");
     }
 
@@ -452,6 +457,7 @@ fn compress_git_status(lines: &[&str]) -> String {
             || t.starts_with("Your branch")
             || t.starts_with("no changes")
             || t.starts_with("nothing to commit")
+            || t.starts_with("nothing added to commit")
             || t.contains("working tree clean")
         {
             in_untracked = false;
@@ -661,7 +667,8 @@ fn compress_kubectl(lines: &[&str]) -> String {
             }
             let mut out = vec![header];
             out.extend(data.iter().take(10).map(|s| s.to_string()));
-            out.push(format!("... {} more rows ...", data.len() - 10));
+            // 10 head rows and 5 tail rows are kept; the rest are omitted.
+            out.push(format!("... {} more rows ...", data.len() - 15));
             out.extend(data.iter().rev().take(5).rev().map(|s| s.to_string()));
             return out.join("\n");
         }
@@ -695,6 +702,7 @@ fn is_pkg_manager_command(cmd: &str) -> bool {
 }
 
 fn compress_pkg_manager(lines: &[&str]) -> String {
+    let mut dropped = 0usize;
     // Generic package manager output: progress bars, downloading, extracting
     // Keep errors, summary, final status
     let mut result = Vec::new();
@@ -740,8 +748,13 @@ fn compress_pkg_manager(lines: &[&str]) -> String {
                 || lower.contains("audit");
             if is_important || result.len() < 30 {
                 result.push(line.to_string());
+            } else {
+                dropped += 1;
             }
         }
+    }
+    if dropped > 0 {
+        result.push(format!("[... {dropped} more lines omitted ...]"));
     }
     result.join("\n")
 }
@@ -755,6 +768,7 @@ fn compress_terraform(lines: &[&str]) -> String {
     // Terraform: very verbose, keep plan summary, errors, apply status
     let mut result = Vec::new();
     let mut in_plan = false;
+    let mut dropped = 0usize;
 
     for line in lines {
         let t = line.trim();
@@ -783,7 +797,12 @@ fn compress_terraform(lines: &[&str]) -> String {
         }
         if result.len() < 40 {
             result.push(line.to_string());
+        } else {
+            dropped += 1;
         }
+    }
+    if dropped > 0 {
+        result.push(format!("[... {dropped} more lines omitted ...]"));
     }
     result.join("\n")
 }
@@ -838,6 +857,7 @@ fn is_build_command(cmd: &str) -> bool {
 }
 
 fn compress_build(lines: &[&str]) -> String {
+    let mut dropped = 0usize;
     // Build systems: lots of "Compiling", "Building", "Linking" lines
     // Keep errors, warnings, final status
     let mut result = Vec::new();
@@ -880,8 +900,13 @@ fn compress_build(lines: &[&str]) -> String {
                 || t.contains("test result:");
             if is_important || result.len() < 50 {
                 result.push(line.to_string());
+            } else {
+                dropped += 1;
             }
         }
+    }
+    if dropped > 0 {
+        result.push(format!("[... {dropped} more lines omitted ...]"));
     }
     result.join("\n")
 }
@@ -1277,7 +1302,9 @@ fn looks_like_base64(run: &[u8]) -> bool {
             // own. `-` and `_` are NOT: treating them as proof made the very
             // first hyphen of a lowercase kebab chain end the scan with "base64"
             // before the mixed-case test could spare it.
-            b'+' | b'/' | b'=' => return true,
+            // `/` is not proof: it is the path separator, so a long lowercase path
+            // would look like base64. It only counts with the mixed-case test.
+            b'+' | b'=' => return true,
             b'a'..=b'z' => has_lower = true,
             b'A'..=b'Z' => has_upper = true,
             _ => {}
@@ -1484,11 +1511,18 @@ fn collapse_cr_redraws(s: &str) -> String {
         // bare carriage-return redraws inside the line itself.
         let body = line.strip_suffix('\r').unwrap_or(line);
         if body.contains('\r') {
-            let final_frame = body
-                .rsplit('\r')
-                .find(|seg| !seg.trim().is_empty())
-                .unwrap_or("");
-            out.push_str(final_frame);
+            // Each `\r` returns to column 0 and the next segment overwrites the
+            // characters it covers, so `abcdef\rxy` shows as `xycdef`.
+            let mut frame: Vec<char> = Vec::new();
+            for seg in body.split('\r').filter(|seg| !seg.trim().is_empty()) {
+                let chars: Vec<char> = seg.chars().collect();
+                if chars.len() >= frame.len() {
+                    frame = chars;
+                } else {
+                    frame[..chars.len()].copy_from_slice(&chars);
+                }
+            }
+            out.extend(frame);
         } else {
             out.push_str(body);
         }
@@ -1564,6 +1598,12 @@ mod eol_tests {
     }
 
     #[test]
+    fn cr_redraw_overwrites_the_start_of_the_line() {
+        assert_eq!(collapse_cr_redraws("abcdef\rxy"), "xycdef");
+        assert_eq!(collapse_cr_redraws("10%\r100%"), "100%");
+    }
+
+    #[test]
     fn cr_redraws_collapse_to_final_frame() {
         let raw = "Downloading 10%\rDownloading 50%\rDownloading 100%\ndone\n";
         let out = compress_output(raw);
@@ -1574,6 +1614,17 @@ mod eol_tests {
         // CRLF line endings stay intact.
         let crlf = "line 1\r\nloading 10%\rloading 100%\r\n";
         assert_eq!(compress_output(crlf), "line 1\r\nloading 100%\r\n");
+    }
+
+    #[test]
+    fn generic_compress_keeps_a_verdict_banner_but_drops_a_bar() {
+        let mut lines: Vec<String> = (0..60).map(|i| format!("log line {i}")).collect();
+        lines.push("=========== 1 failed, 3 passed in 0.12s ===========".to_string());
+        lines.push("[====================>          ] 45%".to_string());
+        let input = lines.join("\n");
+        let out = generic_aggressive_compress(&input);
+        assert!(out.contains("1 failed, 3 passed"), "{out}");
+        assert!(!out.contains("45%"), "{out}");
     }
 
     #[test]
@@ -1823,11 +1874,14 @@ fn generic_aggressive_compress(s: &str) -> String {
         if line.contains("█")
             || line.contains("░")
             || line.contains("▓")
-            || line
-                .chars()
-                .filter(|c| *c == '=' || *c == '>' || *c == '#')
-                .count()
-                > 15
+            // A bar is glyphs with no words. A banner such as
+            // `=========== 1 failed, 3 passed ===========` has words and is kept.
+            || (!line.chars().any(char::is_alphabetic)
+                && line
+                    .chars()
+                    .filter(|c| *c == '=' || *c == '>' || *c == '#')
+                    .count()
+                    > 15)
         {
             if result.is_empty() || !result.last().unwrap().contains("progress") {
                 result.push("[progress bar omitted]".to_string());
@@ -2062,8 +2116,10 @@ pub(crate) fn strip_ansi(s: &str) -> String {
                     i += 1;
                 }
             }
-            b if b.is_ascii() => {
-                i += 1; // single-char sequence: ESC + one ASCII byte
+            // single-char sequence: ESC + one ASCII byte. A newline or CR is not
+            // part of the sequence: it is left for the output as it was.
+            b if b.is_ascii() && b != b'\n' && b != b'\r' => {
+                i += 1;
             }
             _ => {
                 // ESC followed by a non-ASCII byte is not an escape sequence.
@@ -2192,7 +2248,11 @@ fn try_fuzzy_group(lines: &[&str], start: usize) -> Option<usize> {
             }
             let mut count = 1;
             for next_line in lines.iter().skip(start + 1) {
-                if next_line.starts_with(prefix) {
+                // A test run only continues through passing lines: a `FAILED`
+                // (or any non-ok) test in the middle must stay visible.
+                let same_kind = next_line.starts_with(prefix)
+                    && (prefix != "test " || next_line.contains(" ... ok"));
+                if same_kind {
                     count += 1;
                 } else {
                     break;
@@ -2589,7 +2649,7 @@ pub fn run_command_raw(command_str: &str, shell: &str, cwd: Option<&Path>) -> Re
     cmd.stdout(std::process::Stdio::inherit());
     cmd.stderr(std::process::Stdio::inherit());
     let status = cmd.status()?;
-    Ok(status.code().unwrap_or(0))
+    Ok(exit_code_of(status))
 }
 
 fn holdout_rate_from_str(raw: &str) -> f64 {
@@ -2669,7 +2729,7 @@ pub fn run_command_and_compress(command_str: &str, shell: &str, cwd: Option<&Pat
                 command: command_str.to_string(),
             },
         );
-        return Ok(output.status.code().unwrap_or(0));
+        return Ok(exit_code_of(output.status));
     }
 
     let stdout_raw = String::from_utf8_lossy(&output.stdout);
@@ -2716,6 +2776,7 @@ pub fn run_command_and_compress(command_str: &str, shell: &str, cwd: Option<&Pat
             &project,
             command_str,
             &stdout_compressed,
+            &stdout_raw,
             stdout_tokens,
             now_ts(),
         ) {
@@ -2758,7 +2819,7 @@ pub fn run_command_and_compress(command_str: &str, shell: &str, cwd: Option<&Pat
     // only — the failure text above is already complete — and a success ends
     // the streak. See `loopguard` for why this may ignore timings while the
     // dedup above must stay byte-exact.
-    let exit_code = output.status.code().unwrap_or(0);
+    let exit_code = exit_code_of(output.status);
     let mut loop_noted = false;
     if output.status.success() {
         crate::loopguard::on_success(&project, command_str);
@@ -2828,9 +2889,113 @@ pub fn run_command_and_compress(command_str: &str, shell: &str, cwd: Option<&Pat
     Ok(exit_code)
 }
 
+/// Exit status to report for a finished child. A child killed by a signal has
+/// no `code()`; it must not turn into success (`0`). On Unix the shell
+/// convention `128 + signal` is used.
+fn exit_code_of(status: std::process::ExitStatus) -> i32 {
+    if let Some(code) = status.code() {
+        return code;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::ExitStatusExt;
+        if let Some(sig) = status.signal() {
+            return 128 + sig;
+        }
+    }
+    1
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn signal_killed_child_is_not_reported_as_success() {
+        let status = std::process::Command::new("sh")
+            .args(["-c", "kill -9 $$"])
+            .status()
+            .unwrap();
+        assert_ne!(exit_code_of(status), 0);
+    }
+
+    #[test]
+    fn build_output_says_how_many_lines_it_dropped() {
+        let mut owned: Vec<String> = (0..80).map(|i| format!("  step output line {i}")).collect();
+        owned.push("error: aborting due to 1 previous error".to_string());
+        let lines: Vec<&str> = owned.iter().map(String::as_str).collect();
+        let out = compress_build(&lines);
+        assert!(out.contains("more lines omitted"), "{out}");
+        assert!(out.contains("error: aborting"), "{out}");
+    }
+
+    #[test]
+    fn terraform_cap_says_how_many_lines_it_dropped() {
+        let mut owned: Vec<String> = vec!["  + resource \"x\" \"r\" {".to_string()];
+        owned.extend((0..59).map(|i| format!("      + attr_{i} = \"v\"")));
+        owned.push("Plan: 60 to add, 0 to change, 0 to destroy.".to_string());
+        let lines: Vec<&str> = owned.iter().map(String::as_str).collect();
+        let out = compress_terraform(&lines);
+        assert!(out.contains("Plan: 60 to add"), "{out}");
+        assert!(out.contains("more lines omitted"), "{out}");
+    }
+
+    #[test]
+    fn long_lowercase_path_is_not_base64() {
+        let path = "/".to_string() + &"usr/local/share/docs/".repeat(30);
+        assert!(!looks_like_base64(path.as_bytes()));
+        assert!(looks_like_base64(
+            b"Zm9vYmFyQUJDREVGZ2hpamtsbW5vcHFy/dGV4dA"
+        ));
+    }
+
+    #[test]
+    fn fuzzy_test_run_stops_at_a_failing_test() {
+        let mut lines = vec!["test a ... ok", "test b ... FAILED", "test c ... ok"];
+        lines.extend(["test d ... ok"; 3]);
+        let out = group_repeated_lines(&lines.join("\n"));
+        assert!(out.contains("test b ... FAILED"), "{out}");
+    }
+
+    #[test]
+    fn kubectl_omitted_row_count_matches_rows_dropped() {
+        let mut owned = vec!["NAME READY STATUS".to_string()];
+        owned.extend((0..25).map(|i| format!("pod-{i} 1/1 Running")));
+        let lines: Vec<&str> = owned.iter().map(String::as_str).collect();
+        let out = compress_kubectl(&lines);
+        // 25 data rows: 10 head + 5 tail kept, so 10 are omitted.
+        assert!(out.contains("... 10 more rows ..."), "{out}");
+    }
+
+    #[test]
+    fn git_status_nothing_added_line_is_not_a_file() {
+        let input = "On branch main\n\
+Untracked files:\n\
+  (use \"git add <file>...\" to include in what will be committed)\n\
+\tnotes.txt\n\n\
+nothing added to commit but untracked files present (use \"git add\" to track)\n";
+        let lines: Vec<&str> = input.lines().collect();
+        let out = compress_git_status(&lines);
+        assert!(out.contains("?? notes.txt"), "{out}");
+        assert!(!out.contains("nothing added"), "{out}");
+    }
+
+    #[test]
+    fn cargo_omitted_marker_only_when_warnings_are_dropped() {
+        let warn = |n: usize| -> Vec<String> {
+            (0..n)
+                .map(|i| format!("warning: unused thing {i}"))
+                .collect()
+        };
+        let run = |n: usize| {
+            let owned = warn(n);
+            let lines: Vec<&str> = owned.iter().map(String::as_str).collect();
+            compress_cargo(&lines)
+        };
+        assert!(!run(5).contains("additional warnings omitted"));
+        assert!(run(6).contains("additional warnings omitted"));
+    }
 
     #[test]
     fn run_command_raw_preserves_exit_code() {
@@ -2874,6 +3039,12 @@ mod tests {
             out, fake_compiler_error,
             "retrieve output must pass through untouched"
         );
+    }
+
+    #[test]
+    fn strip_ansi_keeps_the_newline_after_a_lone_esc() {
+        assert_eq!(strip_ansi("foo\x1b\nbar"), "foo\nbar");
+        assert_eq!(strip_ansi("a\x1b[31mred\x1b[0m\nb"), "ared\nb");
     }
 
     #[test]

@@ -384,13 +384,18 @@ impl Shell {
         self.ensure_gain();
 
         // Collect a finished background report capture, if any.
-        let done = self
-            .report_rx
-            .as_ref()
-            .and_then(|(i, rx)| rx.try_recv().ok().map(|body| (*i, body)));
-        if let Some((idx, body)) = done {
-            self.reports.insert(idx, body);
-            self.report_rx = None;
+        let polled = self.report_rx.as_ref().map(|(i, rx)| (*i, rx.try_recv()));
+        match polled {
+            Some((idx, Ok(body))) => {
+                self.reports.insert(idx, body);
+                self.report_rx = None;
+            }
+            // The capture thread died without sending: stop the spinner so the
+            // tab can be requested again.
+            Some((_, Err(std::sync::mpsc::TryRecvError::Disconnected))) => {
+                self.report_rx = None;
+            }
+            _ => {}
         }
 
         // Collect a finished background gain computation, if any.
@@ -503,8 +508,10 @@ impl Shell {
                 self.index_stats = read_index_stats();
                 self.index_stale = read_index_staleness(&self.repo_root);
                 self.explorer.reload();
-                // Code reports were computed against the old index.
+                // Code reports were computed against the old index, and an
+                // in-flight capture would land in the cache after this clear.
                 self.reports.clear();
+                self.report_rx = None;
                 self.stats_msg = Some("Index updated.".to_string());
             }
 
@@ -887,9 +894,16 @@ impl Shell {
             }
             KeyCode::Char('s') => {
                 if crate::recordings::is_active(&self.repo_root) {
-                    let _ = crate::recordings::stop(&self.repo_root);
-                    let n = self.studio_recordings().len();
-                    self.studio_msg = Some(format!("Recording stopped — {n} command(s) captured."));
+                    match crate::recordings::stop(&self.repo_root) {
+                        Ok(_) => {
+                            let n = self.studio_recordings().len();
+                            self.studio_msg =
+                                Some(format!("Recording stopped — {n} command(s) captured."));
+                        }
+                        Err(e) => {
+                            self.studio_msg = Some(format!("Could not stop recording: {e}"));
+                        }
+                    }
                 } else {
                     self.studio_msg = Some("No active recording session.".to_string());
                 }

@@ -103,7 +103,9 @@ fn volatile() -> &'static Regex {
         Regex::new(concat!(
             r"0x[0-9a-fA-F]+",
             r"|\d{4}-\d{2}-\d{2}",
-            r"|\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d+)?",
+            // Clock times carry seconds. `HH:MM` alone is also `line:col` in a
+            // compiler message (`lib.rs:12:34`), which must stay distinct.
+            r"|\d{1,2}:\d{2}:\d{2}(?:[.,]\d+)?",
             r"|\d+(?:\.\d+)?(?:ns|µs|us|ms|s|m|h)\b",
             r"|\d+(?:\.\d+)?\s(?:secs?|seconds?|mins?|minutes?)\b",
         ))
@@ -251,6 +253,18 @@ mod tests {
 
     fn fail(streaks: &mut Vec<Streak>, cmd: &str, sig: &str, now: f64) -> Option<(u32, f64)> {
         fold_failure(streaks, "proj", cmd, sig, now, 3, TTL)
+    }
+
+    #[test]
+    fn failure_signature_keeps_line_and_column_numbers() {
+        // Same error at a different position is a different failure.
+        let a = failure_signature("src/lib.rs:12:34: error: boom", "", 1);
+        let b = failure_signature("src/lib.rs:57:10: error: boom", "", 1);
+        assert_ne!(a, b);
+        // A timestamp still masks, so reruns at different times match.
+        let t1 = failure_signature("at 10:42:01.5 failed", "", 1);
+        let t2 = failure_signature("at 11:05:44.2 failed", "", 1);
+        assert_eq!(t1, t2);
     }
 
     #[test]

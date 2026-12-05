@@ -271,7 +271,8 @@ fn changed_paths(repo_root: &Path, since: Option<&str>) -> BTreeSet<String> {
     let args: Vec<&str> = if let Some(base) = since {
         vec!["diff", "--name-only", base, "--"]
     } else {
-        vec!["status", "--short"]
+        // `-z` gives unquoted paths; `all` lists files inside untracked dirs.
+        vec!["status", "--porcelain", "-z", "--untracked-files=all"]
     };
     let Ok(output) = std::process::Command::new("git")
         .args(args)
@@ -283,20 +284,36 @@ fn changed_paths(repo_root: &Path, since: Option<&str>) -> BTreeSet<String> {
     if !output.status.success() {
         return BTreeSet::new();
     }
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    stdout
-        .lines()
-        .filter_map(|line| {
-            let path = if since.is_some() {
-                line.trim()
-            } else if line.len() >= 4 {
-                line[3..].trim()
-            } else {
-                ""
-            };
-            (!path.is_empty()).then(|| path.replace('\\', "/"))
-        })
-        .collect()
+    if since.is_some() {
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        return stdout
+            .lines()
+            .map(str::trim)
+            .filter(|p| !p.is_empty())
+            .map(|p| p.replace('\\', "/"))
+            .collect();
+    }
+    parse_status_porcelain_z(&output.stdout)
+}
+
+/// Paths named by `git status --porcelain -z`. Each record is `XY path`; a
+/// rename or copy is followed by one extra record holding the old path, which
+/// is not a current file and is skipped.
+fn parse_status_porcelain_z(stdout: &[u8]) -> BTreeSet<String> {
+    let mut paths = BTreeSet::new();
+    let mut records = stdout.split(|b| *b == 0).filter(|r| !r.is_empty());
+    while let Some(rec) = records.next() {
+        if rec.len() < 4 {
+            continue;
+        }
+        let (x, y) = (rec[0], rec[1]);
+        if matches!(x, b'R' | b'C') || matches!(y, b'R' | b'C') {
+            records.next();
+        }
+        let path = String::from_utf8_lossy(&rec[3..]).replace('\\', "/");
+        paths.insert(path);
+    }
+    paths
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -446,6 +463,14 @@ mod tests {
             .iter()
             .map(|(p, r)| (p.to_string(), r.to_string()))
             .collect()
+    }
+
+    #[test]
+    fn porcelain_z_takes_the_new_name_of_a_rename() {
+        // `git mv src/a.rs src/b.rs` then a new untracked file.
+        let raw = b"R  src/b.rs\0src/a.rs\0?? notes/new.md\0 M src/c.rs\0";
+        let paths: Vec<String> = parse_status_porcelain_z(raw).into_iter().collect();
+        assert_eq!(paths, vec!["notes/new.md", "src/b.rs", "src/c.rs"]);
     }
 
     #[test]
