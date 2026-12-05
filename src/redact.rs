@@ -25,6 +25,9 @@ pub fn redact_credentials(s: &str) -> String {
             // Quotes may wrap the key (JSON `"password": "x"`) or the value
             // (`export TOKEN="x"`).
             r#"(?i)\b[A-Za-z0-9_]*(token|api[_-]?key|secret|password|passwd|pwd)(?:_[A-Za-z0-9_]*)?["']?\s*[=:]\s*["']?[^\s&"']+"#,
+            // Flag form with the value in the next word: `--api-key sk-live-1`,
+            // `--password hunter2`. The value must not itself be a flag.
+            r"(?i)--?(?:token|api[_-]?key|secret|password|passwd)\s+[^\s-][^\s]*",
             // PEM blocks: header, base64 body and footer (or end of input if cut)
             r"(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\z)",
         ]
@@ -52,6 +55,15 @@ mod tests {
         assert!(!env.contains("ghp_abc123"), "{env}");
         let json = redact_credentials("{\"password\": \"hunter2\"}");
         assert!(!json.contains("hunter2"), "{json}");
+    }
+
+    #[test]
+    fn redaction_masks_space_separated_secret_flags() {
+        let out = redact_credentials("mysql --password hunter2 -h db");
+        assert!(!out.contains("hunter2"), "{out}");
+        assert!(out.contains("mysql [REDACTED] -h db"), "{out}");
+        let out = redact_credentials("mytool --api-key sk-live-123");
+        assert!(!out.contains("sk-live-123"), "{out}");
     }
 
     #[test]

@@ -89,6 +89,29 @@ impl PartialOrd for Version {
     }
 }
 
+/// Compare pre-release tags identifier by identifier (semver §11): numeric
+/// identifiers by value, so `rc.10` is after `rc.9`, not before it.
+fn cmp_prerelease(a: &str, b: &str) -> std::cmp::Ordering {
+    let mut left = a.split('.');
+    let mut right = b.split('.');
+    loop {
+        match (left.next(), right.next()) {
+            (None, None) => return std::cmp::Ordering::Equal,
+            (None, Some(_)) => return std::cmp::Ordering::Less,
+            (Some(_), None) => return std::cmp::Ordering::Greater,
+            (Some(x), Some(y)) => {
+                let ord = match (x.parse::<u64>(), y.parse::<u64>()) {
+                    (Ok(nx), Ok(ny)) => nx.cmp(&ny),
+                    _ => x.cmp(y),
+                };
+                if ord != std::cmp::Ordering::Equal {
+                    return ord;
+                }
+            }
+        }
+    }
+}
+
 impl Ord for Version {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         match self.major.cmp(&other.major) {
@@ -98,7 +121,7 @@ impl Ord for Version {
                         (None, None) => std::cmp::Ordering::Equal,
                         (None, Some(_)) => std::cmp::Ordering::Greater,
                         (Some(_), None) => std::cmp::Ordering::Less,
-                        (Some(a), Some(b)) => a.cmp(b),
+                        (Some(a), Some(b)) => cmp_prerelease(a, b),
                     },
                     other => other,
                 },
@@ -393,6 +416,32 @@ pub fn save_update_cache(latest_version: &str, release_url: &str) {
         just_updated: false,
     };
 
+    let _ = save_cache_struct(&cache);
+}
+
+/// Stamp the time of a check that could not reach the release API. The version
+/// fields keep their previous values (or the running version when there are
+/// none), so no spurious update hint is produced.
+pub fn record_failed_update_check() {
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let cache = match load_update_cache() {
+        Some(c) => UpdateCache {
+            last_checked_epoch: now,
+            ..c
+        },
+        None => UpdateCache {
+            last_checked_epoch: now,
+            current_version: env!("CARGO_PKG_VERSION").to_string(),
+            latest_version: env!("CARGO_PKG_VERSION").to_string(),
+            release_url: String::new(),
+            auto_install: true,
+            auto_install_override: None,
+            just_updated: false,
+        },
+    };
     let _ = save_cache_struct(&cache);
 }
 
@@ -842,7 +891,12 @@ pub fn run_background_check_and_auto_update() -> Result<()> {
 
     let release = match fetch_release(&api_client, None) {
         Ok(r) => r,
-        Err(_) => return Ok(()),
+        Err(_) => {
+            // Record the attempt too: offline runs must not respawn the checker
+            // on every interactive start while the cache looks stale.
+            record_failed_update_check();
+            return Ok(());
+        }
     };
 
     let latest_version_str = release.tag_name.trim_start_matches('v');
@@ -1037,6 +1091,13 @@ pub fn run_update(opts: UpdateOptions) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn prerelease_numbers_compare_by_value() {
+        assert!(cmp_prerelease("rc.10", "rc.9") == std::cmp::Ordering::Greater);
+        assert!(cmp_prerelease("alpha", "beta") == std::cmp::Ordering::Less);
+        assert!(cmp_prerelease("rc.1", "rc.1.1") == std::cmp::Ordering::Less);
+    }
 
     #[test]
     fn oversized_checksum_body_is_rejected() {

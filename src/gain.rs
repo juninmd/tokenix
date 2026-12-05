@@ -116,9 +116,22 @@ pub fn price_for(model: &str) -> Option<&'static ModelPrice> {
             // Fall back to family match (e.g. "claude-opus" -> opus entry).
             MODELS.iter().find(|m| {
                 let fam: String = m.name.split('-').take(2).collect::<Vec<_>>().join("-");
-                !fam.is_empty() && model.starts_with(&fam)
+                !fam.is_empty() && model.starts_with(&fam) && same_tier(model, m.name)
             })
         })
+}
+
+/// Family matching must not cross a pricing tier: `gemini-3.1-pro` is not the
+/// `gemini-3.1-flash-lite` row. When both ids name a word tier in the third
+/// segment, the words must agree; a word tier the table does not list (e.g.
+/// `gpt-5.4-nano` against `gpt-5.4`) is not assumed to share the base price.
+#[cfg_attr(not(feature = "forensics"), allow(dead_code))]
+fn same_tier(model: &str, entry: &str) -> bool {
+    let is_word = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphabetic());
+    let Some(tier) = model.split('-').nth(2).filter(|t| is_word(t)) else {
+        return true;
+    };
+    entry.split('-').nth(2).is_some_and(|t| t == tier)
 }
 
 /// Absolute USD cost of a single usage record, per token category.
@@ -291,7 +304,9 @@ pub fn session_stats(events: &[HookEvent]) -> SessionStats {
         } else {
             e.command.clone()
         };
-        if !seen.insert((e.tool.clone(), subject)) {
+        // An event with no subject (no command, no input preview) cannot repeat
+        // another one: two unknown reads are not a re-request.
+        if !subject.is_empty() && !seen.insert((e.tool.clone(), subject)) {
             stats.re_requests += 1;
         }
         prev_ts = Some(e.ts);
@@ -322,8 +337,19 @@ pub struct GlobalGainStats {
 /// `cargo test … | …` variants collapse into one `cargo test` bucket instead of
 /// cluttering the footer with full argument strings.
 pub(crate) fn command_label(cmd: &str) -> String {
+    // `cd dir && cmd` is bucketed by the command that does the work.
+    if let Some((head, tail)) = cmd.split_once("&&") {
+        if head.split_whitespace().next() == Some("cd") {
+            return command_label(tail);
+        }
+    }
+    // Leading `NAME=value` words are environment, not the program.
+    let words: Vec<&str> = cmd
+        .split_whitespace()
+        .skip_while(|t| is_env_assignment_word(t))
+        .collect();
     let mut parts: Vec<&str> = Vec::new();
-    for tok in cmd.split_whitespace() {
+    for tok in &words {
         let stop = tok.starts_with('-') || tok.chars().any(|c| "|&;<>=\"'/\\`$()".contains(c));
         if stop {
             break;
@@ -334,11 +360,17 @@ pub(crate) fn command_label(cmd: &str) -> String {
         }
     }
     if parts.is_empty() {
-        // e.g. `VAR=x cmd` — fall back to the first token so the bucket isn't empty.
-        cmd.split_whitespace().next().unwrap_or(cmd).to_string()
+        // Nothing label-like survived: fall back to the first word so the bucket isn't empty.
+        words.first().copied().unwrap_or(cmd).to_string()
     } else {
         parts.join(" ")
     }
+}
+
+fn is_env_assignment_word(word: &str) -> bool {
+    word.split_once('=').is_some_and(|(name, _)| {
+        !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    })
 }
 
 fn stats_from_events(events: Vec<HookEvent>) -> GainStats {
@@ -514,6 +546,22 @@ mod tests {
         let _ = std::fs::remove_dir_all(&p);
         let _ = std::fs::create_dir_all(&p);
         p
+    }
+
+    #[test]
+    fn command_label_skips_env_prefixes_and_cd() {
+        assert_eq!(command_label("RUST_LOG=debug cargo test"), "cargo test");
+        assert_eq!(command_label("cd /x && cargo test"), "cargo test");
+        assert_eq!(command_label("git status"), "git status");
+    }
+
+    #[test]
+    fn family_fallback_does_not_cross_pricing_tiers() {
+        // Pro id without the -preview suffix must not take the flash-lite row.
+        let price = price_for("gemini-3.1-pro").expect("pro tier is priced");
+        assert_eq!(price.name, "gemini-3.1-pro-preview");
+        let flash = price_for("gemini-3.1-flash-lite").expect("flash-lite is priced");
+        assert_eq!(flash.name, "gemini-3.1-flash-lite");
     }
 
     #[test]
