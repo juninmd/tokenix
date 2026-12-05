@@ -1213,6 +1213,17 @@ fn strip_inline(s: &str) -> String {
                 out.push_str(&strip_inline(&text));
             }
             // Bold/italic markers: ** * __ _ → drop markers, keep text
+            // A marker between two word characters (`max_file_bytes`, `2*3`) is
+            // content, not emphasis, so it is kept.
+            '*' | '_'
+                if chars.get(i + 1) != Some(&chars[i])
+                    && i > 0
+                    && chars[i - 1].is_alphanumeric()
+                    && chars.get(i + 1).is_some_and(|c| c.is_alphanumeric()) =>
+            {
+                out.push(chars[i]);
+                i += 1;
+            }
             '*' => {
                 if chars.get(i + 1) == Some(&'*') {
                     i += 2;
@@ -1799,6 +1810,15 @@ void globalFunc() {
         let symbols: Vec<&str> = chunks.iter().map(|c| c.symbol.as_str()).collect();
         assert!(symbols.contains(&"MyClass"));
         assert!(symbols.contains(&"globalFunc"));
+    }
+
+    #[test]
+    fn strip_inline_keeps_markers_inside_words() {
+        assert_eq!(strip_inline("max_file_bytes = 1"), "max_file_bytes = 1");
+        assert_eq!(strip_inline("2*3"), "2*3");
+        // Emphasis at word edges is still stripped.
+        assert_eq!(strip_inline("*bold* text"), "bold text");
+        assert_eq!(strip_inline("**bold** text"), "bold text");
     }
 
     #[test]
