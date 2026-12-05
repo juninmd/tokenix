@@ -292,6 +292,7 @@ fn compress_cargo(lines: &[&str]) -> String {
     // fixed prefix, so the block is captured verbatim instead of line-by-line.
     let mut in_failure_block = false;
     let mut warning_count: u32 = 0;
+    let mut warnings_dropped = false;
     const MAX_WARNINGS: u32 = 5;
 
     for line in lines {
@@ -335,6 +336,10 @@ fn compress_cargo(lines: &[&str]) -> String {
             out.push(line);
             in_diagnostic = true;
             warning_count += 1;
+        } else if is_warning {
+            // Over the cap: this warning is actually dropped.
+            warnings_dropped = true;
+            in_diagnostic = false;
         } else if is_context && in_diagnostic {
             out.push(line);
         } else if is_summary {
@@ -345,7 +350,7 @@ fn compress_cargo(lines: &[&str]) -> String {
         }
     }
 
-    if warning_count >= MAX_WARNINGS {
+    if warnings_dropped {
         out.push("  ... (additional warnings omitted)");
     }
 
@@ -2974,6 +2979,22 @@ nothing added to commit but untracked files present (use \"git add\" to track)\n
         let out = compress_git_status(&lines);
         assert!(out.contains("?? notes.txt"), "{out}");
         assert!(!out.contains("nothing added"), "{out}");
+    }
+
+    #[test]
+    fn cargo_omitted_marker_only_when_warnings_are_dropped() {
+        let warn = |n: usize| -> Vec<String> {
+            (0..n)
+                .map(|i| format!("warning: unused thing {i}"))
+                .collect()
+        };
+        let run = |n: usize| {
+            let owned = warn(n);
+            let lines: Vec<&str> = owned.iter().map(String::as_str).collect();
+            compress_cargo(&lines)
+        };
+        assert!(!run(5).contains("additional warnings omitted"));
+        assert!(run(6).contains("additional warnings omitted"));
     }
 
     #[test]
