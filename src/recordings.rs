@@ -135,8 +135,9 @@ pub fn capture(repo_root: &Path, command: &str, stdout: &str, stderr: &str) {
     // repo gitignores `.tokenix/`, and `git add -A` after a recording session
     // would commit them.
     let ignore = recordings_dir(repo_root).join(".gitignore");
-    if !ignore.exists() {
-        let _ = std::fs::write(&ignore, "*\n");
+    // Without the ignore file the capture would be committable: do not write it.
+    if !ignore.exists() && std::fs::write(&ignore, "*\n").is_err() {
+        return;
     }
     // Claim the slot atomically. The hook rewrites every in-scope command into
     // its own `tokenix run` process, so two concurrent runs of the same base
