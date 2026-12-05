@@ -1287,7 +1287,13 @@ pub fn unwrap_shell_runner(cmd: &str) -> Option<String> {
                 || arg.eq_ignore_ascii_case("-command")
                 || arg.eq_ignore_ascii_case("--command")
         } else {
-            arg.starts_with('-') && arg.contains('c')
+            // A short-option cluster such as `-c` or `-lc`. A long option like
+            // `--norc` contains a `c` too, but it is not the command flag.
+            let cluster = arg.len() > 1
+                && arg.starts_with('-')
+                && !arg.starts_with("--")
+                && arg[1..].chars().all(|c| c.is_ascii_alphabetic());
+            cluster && arg.contains('c')
         };
 
         if is_command_flag {
@@ -2904,6 +2910,18 @@ mod tests {
     /// the escape hatch (`tokenix doctor`), or an agent facing the raw stderr
     /// has no way to find which of the hundreds of possible filter files it
     /// came from — see `invalid_regex_warning`'s doc comment.
+    #[test]
+    fn shell_runner_finds_the_command_flag_past_long_options() {
+        assert_eq!(
+            unwrap_shell_runner("bash --norc -c 'cargo test'").as_deref(),
+            Some("cargo test")
+        );
+        assert_eq!(
+            unwrap_shell_runner("bash -lc 'cargo test'").as_deref(),
+            Some("cargo test")
+        );
+    }
+
     #[test]
     fn invalid_regex_warning_points_at_doctor() {
         // Built at runtime, not passed as a literal: a literal invalid pattern
