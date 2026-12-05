@@ -3173,7 +3173,14 @@ fn install_codex() -> Result<()> {
     // ~/.codex/instructions.md - compatibility instructions for older setups.
     let instructions_path = codex_dir.join("instructions.md");
     let existing = if instructions_path.exists() {
-        std::fs::read_to_string(&instructions_path).unwrap_or_default()
+        // A file that cannot be read as UTF-8 is user content: rewriting it from
+        // an empty string would delete it. Fail instead.
+        anyhow::Context::with_context(std::fs::read_to_string(&instructions_path), || {
+            format!(
+                "cannot read {}; not overwriting it",
+                instructions_path.display()
+            )
+        })?
     } else {
         String::new()
     };
