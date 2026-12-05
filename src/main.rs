@@ -3190,16 +3190,10 @@ tokenix binary: `{tokenix_bin}`
 "#
     );
 
-    let new_content = if existing.contains(marker) {
-        // Replace existing tokenix block
-        let start = existing.find(marker).unwrap();
-        let end = existing[start + marker.len()..]
-            .find(marker)
-            .map(|i| start + marker.len() + i + marker.len())
-            .unwrap_or(existing.len());
-        format!("{}{}{}", &existing[..start], block, &existing[end..])
-    } else {
-        format!("{}\n{}", existing.trim_end(), block)
+    let new_content = match codex_marker_span(&existing, marker)? {
+        // Replace the existing tokenix block, and only that block.
+        Some((start, end)) => format!("{}{}{}", &existing[..start], block, &existing[end..]),
+        None => format!("{}\n{}", existing.trim_end(), block),
     };
 
     std::fs::write(&instructions_path, new_content)?;
@@ -3468,17 +3462,30 @@ fn remove_copilot(local: bool) -> Result<()> {
 }
 
 #[cfg(feature = "agents-extra")]
+/// Byte range of the tokenix block in `content`: from the opening marker to the
+/// closing one. An opening marker with no closing one is an error: the range
+/// would otherwise run to the end of the file and delete the user's notes.
+fn codex_marker_span(content: &str, marker: &str) -> Result<Option<(usize, usize)>> {
+    let Some(start) = content.find(marker) else {
+        return Ok(None);
+    };
+    let after = start + marker.len();
+    match content[after..].find(marker) {
+        Some(i) => Ok(Some((start, after + i + marker.len()))),
+        None => anyhow::bail!(
+            "instructions.md has an opening {marker} without a closing one; fix or remove it by hand"
+        ),
+    }
+}
+
+#[cfg(feature = "agents-extra")]
 fn remove_codex() -> Result<()> {
     let home = dirs::home_dir().ok_or_else(|| anyhow::anyhow!("Cannot find home directory"))?;
     let marker = "<!-- tokenix -->";
     let instructions = home.join(".codex/instructions.md");
     if instructions.exists() {
         let content = std::fs::read_to_string(&instructions)?;
-        if let Some(start) = content.find(marker) {
-            let end = content[start + marker.len()..]
-                .find(marker)
-                .map(|i| start + marker.len() + i + marker.len())
-                .unwrap_or(content.len());
+        if let Some((start, end)) = codex_marker_span(&content, marker)? {
             let new = format!("{}{}", &content[..start], &content[end..]);
             std::fs::write(&instructions, new)?;
             println!("{} Codex instructions cleaned", "ok".green());
@@ -4738,6 +4745,18 @@ fn format_ts(ts: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "agents-extra")]
+    #[test]
+    fn codex_marker_span_needs_both_markers() {
+        let m = "<!-- tokenix -->";
+        let paired = format!("a\n{m}\nblock\n{m}\nnotes");
+        let (s, e) = codex_marker_span(&paired, m).unwrap().unwrap();
+        assert_eq!(&paired[e..], "\nnotes");
+        assert!(codex_marker_span(&format!("{m}\nnotes only"), m).is_err());
+        assert_eq!(codex_marker_span("no marker", m).unwrap(), None);
+        let _ = s;
+    }
 
     #[test]
     fn update_check_runs_for_interactive_cli_but_not_agent_or_update_commands() {
