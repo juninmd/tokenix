@@ -1201,7 +1201,9 @@ pub fn tokenize_command(command: &str) -> Vec<String> {
             continue;
         }
 
-        if c == '\\' {
+        // Backslash is literal inside single quotes (POSIX shell), so it only
+        // starts an escape outside them.
+        if c == '\\' && quote != Some('\'') {
             escaping = true;
             continue;
         }
@@ -2932,6 +2934,18 @@ mod tests {
     /// the escape hatch (`tokenix doctor`), or an agent facing the raw stderr
     /// has no way to find which of the hundreds of possible filter files it
     /// came from — see `invalid_regex_warning`'s doc comment.
+    #[test]
+    fn tokenize_keeps_backslash_literal_inside_single_quotes() {
+        assert_eq!(
+            tokenize_command("grep 'a\\b' f"),
+            vec!["grep".to_string(), "a\\b".to_string(), "f".to_string()]
+        );
+        assert_eq!(
+            tokenize_command("echo 'a\\' && git status"),
+            vec!["echo", "a\\", "&&", "git", "status"]
+        );
+    }
+
     #[test]
     fn invalid_regex_warning_points_at_doctor() {
         // Built at runtime, not passed as a literal: a literal invalid pattern
