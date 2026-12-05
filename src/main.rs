@@ -15,7 +15,6 @@ mod discover;
 mod docshot;
 mod doctor;
 #[cfg(feature = "forensics")]
-#[cfg(feature = "forensics")]
 mod envfacts;
 mod filters;
 mod freshness;
