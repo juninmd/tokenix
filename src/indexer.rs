@@ -469,6 +469,12 @@ where
         .context("failed to open the index write transaction")?;
     for f in &chunked {
         if f.skipped {
+            // Same content, new mtime (touch, stash/pop): record the new mtime,
+            // or every later run sees the stale one and refreshes it again.
+            if let Err(e) = crate::store::upsert_file(&conn, &f.rel, f.mtime, &f.hash) {
+                errors += 1;
+                progress_cb(&format!("ERR {}: could not record mtime: {e}", f.rel));
+            }
             skipped += 1;
             continue;
         }
