@@ -283,11 +283,12 @@ fn record_from_value(
         }
     }
 
+    // A record without a readable time cannot be placed in a day, month or
+    // 5-hour block. Stamping it "now" billed old usage to today.
     let ts = v
         .get("timestamp")
         .and_then(|x| x.as_str())
-        .and_then(parse_ts)
-        .unwrap_or_else(Timestamp::now);
+        .and_then(parse_ts)?;
 
     let model = message
         .and_then(|m| m.get("model"))
@@ -708,6 +709,17 @@ mod tests {
     }
 
     #[test]
+    fn usage_without_a_timestamp_is_not_billed_to_now() {
+        let v = serde_json::json!({"message": {"usage": {"input_tokens": 5}}});
+        assert!(record_from_value(&v, "s", &mut HashSet::new()).is_none());
+        let dated = serde_json::json!({
+            "timestamp": "2026-08-01T10:00:00Z",
+            "message": {"usage": {"input_tokens": 5}}
+        });
+        assert!(record_from_value(&dated, "s", &mut HashSet::new()).is_some());
+    }
+
+    #[test]
     fn session_group_keys_keep_sessions_with_a_shared_prefix_apart() {
         let rec = |session: &str| Record {
             ts: Timestamp::now(),
@@ -870,6 +882,7 @@ mod tests {
     fn cache_fields_are_read_from_the_usage_block() {
         let mut seen = HashSet::new();
         let v = serde_json::json!({
+            "timestamp": "2026-08-01T10:00:00Z",
             "message": {
                 "model": "claude-sonnet-4-6",
                 "usage": {
@@ -889,6 +902,7 @@ mod tests {
     fn one_hour_cache_writes_are_priced_at_their_own_rate() {
         let mut seen = HashSet::new();
         let v = serde_json::json!({
+            "timestamp": "2026-08-01T10:00:00Z",
             "message": {
                 "model": "claude-sonnet-4-6",
                 "usage": {
@@ -914,6 +928,7 @@ mod tests {
     fn a_one_hour_split_larger_than_the_total_is_clamped() {
         let mut seen = HashSet::new();
         let v = serde_json::json!({
+            "timestamp": "2026-08-01T10:00:00Z",
             "message": {
                 "model": "claude-sonnet-4-6",
                 "usage": {
