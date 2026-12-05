@@ -2006,11 +2006,16 @@ fn cmd_read(
                 _ => println!("\n(no uncommitted changes)"),
             }
         } else if m == "density" || m.starts_with("density:") {
-            let frac = m
-                .strip_prefix("density:")
-                .and_then(|x| x.trim().parse::<f64>().ok())
-                .map(|p| (p / 100.0).clamp(0.05, 1.0))
-                .unwrap_or(0.40);
+            // A malformed or missing value is an error, not a silent 40%.
+            let frac = match m.strip_prefix("density:") {
+                None => 0.40,
+                Some(x) => match x.trim().parse::<f64>() {
+                    Ok(p) => (p / 100.0).clamp(0.05, 1.0),
+                    Err(_) => anyhow::bail!(
+                        "invalid --mode {m:?}: density needs a number, e.g. density:40"
+                    ),
+                },
+            };
             println!("{}", density_filter(&file_lines, frac));
         } else {
             anyhow::bail!("unknown --mode: {mode} (use full|outline|signatures|diff|density:X)");
