@@ -401,7 +401,10 @@ where
     let files = file_plan.files;
 
     let total = files.len();
-    if total == 0 && file_plan.deleted.is_empty() {
+    // A full walk that finds nothing means every indexed file was deleted: the
+    // deletion pass below must still run, so only the git path may return early.
+    let walk_may_delete = !file_plan.git_incremental && !existing.is_empty();
+    if total == 0 && file_plan.deleted.is_empty() && !walk_may_delete {
         if file_plan.git_incremental {
             progress_cb("git incremental: no changed files");
         }
