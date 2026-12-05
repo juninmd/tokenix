@@ -105,10 +105,14 @@ pub fn run(opts: Options) -> Result<()> {
                     continue;
                 }
             }
-            scanned_files += 1;
-            let Ok(raw) = std::fs::read_to_string(&path) else {
+            // Read bytes and decode lossily: one stray non-UTF-8 byte must not
+            // drop a whole transcript without counting it.
+            let Ok(bytes) = std::fs::read(&path) else {
+                skipped_files += 1;
                 continue;
             };
+            scanned_files += 1;
+            let raw = String::from_utf8_lossy(&bytes);
             // tool calls and their outputs can land on different lines, so
             // the id → (tool, command) map spans the whole file.
             let mut tool_map: HashMap<String, (String, Option<String>)> = HashMap::new();
