@@ -452,6 +452,7 @@ fn compress_git_status(lines: &[&str]) -> String {
             || t.starts_with("Your branch")
             || t.starts_with("no changes")
             || t.starts_with("nothing to commit")
+            || t.starts_with("nothing added to commit")
             || t.contains("working tree clean")
         {
             in_untracked = false;
@@ -2960,6 +2961,19 @@ mod tests {
         let out = compress_kubectl(&lines);
         // 25 data rows: 10 head + 5 tail kept, so 10 are omitted.
         assert!(out.contains("... 10 more rows ..."), "{out}");
+    }
+
+    #[test]
+    fn git_status_nothing_added_line_is_not_a_file() {
+        let input = "On branch main\n\
+Untracked files:\n\
+  (use \"git add <file>...\" to include in what will be committed)\n\
+\tnotes.txt\n\n\
+nothing added to commit but untracked files present (use \"git add\" to track)\n";
+        let lines: Vec<&str> = input.lines().collect();
+        let out = compress_git_status(&lines);
+        assert!(out.contains("?? notes.txt"), "{out}");
+        assert!(!out.contains("nothing added"), "{out}");
     }
 
     #[test]
