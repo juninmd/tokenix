@@ -661,7 +661,8 @@ fn compress_kubectl(lines: &[&str]) -> String {
             }
             let mut out = vec![header];
             out.extend(data.iter().take(10).map(|s| s.to_string()));
-            out.push(format!("... {} more rows ...", data.len() - 10));
+            // 10 head rows and 5 tail rows are kept; the rest are omitted.
+            out.push(format!("... {} more rows ...", data.len() - 15));
             out.extend(data.iter().rev().take(5).rev().map(|s| s.to_string()));
             return out.join("\n");
         }
@@ -2949,6 +2950,16 @@ mod tests {
         lines.extend(["test d ... ok"; 3]);
         let out = group_repeated_lines(&lines.join("\n"));
         assert!(out.contains("test b ... FAILED"), "{out}");
+    }
+
+    #[test]
+    fn kubectl_omitted_row_count_matches_rows_dropped() {
+        let mut owned = vec!["NAME READY STATUS".to_string()];
+        owned.extend((0..25).map(|i| format!("pod-{i} 1/1 Running")));
+        let lines: Vec<&str> = owned.iter().map(String::as_str).collect();
+        let out = compress_kubectl(&lines);
+        // 25 data rows: 10 head + 5 tail kept, so 10 are omitted.
+        assert!(out.contains("... 10 more rows ..."), "{out}");
     }
 
     #[test]
