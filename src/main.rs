@@ -2974,8 +2974,40 @@ fn remove_tokenix_hook_entries(settings: &mut serde_json::Value, event: &str) ->
         return false;
     };
     let before = arr.len();
-    arr.retain(|h| !h.to_string().contains("tokenix"));
+    arr.retain(|h| !is_tokenix_hook_entry(h));
     arr.len() != before
+}
+
+/// A hook entry belongs to tokenix when one of its `command` strings runs the
+/// tokenix binary. A user hook that merely mentions "tokenix" in a path (say
+/// `/home/me/tokenix/scripts/guard.sh`) is not ours and must survive.
+fn is_tokenix_hook_entry(entry: &serde_json::Value) -> bool {
+    match entry {
+        serde_json::Value::Object(map) => map.iter().any(|(key, value)| {
+            (key == "command" && value.as_str().is_some_and(is_tokenix_command))
+                || is_tokenix_hook_entry(value)
+        }),
+        serde_json::Value::Array(items) => items.iter().any(is_tokenix_hook_entry),
+        _ => false,
+    }
+}
+
+/// True when the executable of `cmd` is the tokenix binary, quoted or not.
+fn is_tokenix_command(cmd: &str) -> bool {
+    let cmd = cmd.trim();
+    let exe = match cmd.strip_prefix('"') {
+        Some(rest) => match rest.split_once('"') {
+            Some((exe, _)) => exe,
+            None => return false,
+        },
+        None => cmd.split_whitespace().next().unwrap_or(""),
+    };
+    let base = exe
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or(exe)
+        .to_ascii_lowercase();
+    matches!(base.as_str(), "tokenix" | "tokenix.exe")
 }
 
 fn ensure_hooks_object(settings: &mut serde_json::Value) {
@@ -4825,6 +4857,16 @@ mod tests {
         assert!(is_codex_tokenix_entry(&entry));
         let other = serde_json::json!({"hooks": [{"command": "/usr/bin/my-linter"}]});
         assert!(!is_codex_tokenix_entry(&other));
+    }
+
+    #[test]
+    fn tokenix_hook_detection_ignores_user_hooks_that_mention_tokenix() {
+        let user = serde_json::json!({"hooks": [{"type": "command",
+            "command": "/home/me/tokenix/scripts/guard.sh"}]});
+        assert!(!is_tokenix_hook_entry(&user["hooks"][0]));
+        let ours = serde_json::json!({"hooks": [{"type": "command",
+            "command": "\"/home/me/.local/bin/tokenix\" hook"}]});
+        assert!(is_tokenix_hook_entry(&ours["hooks"][0]));
     }
 
     #[test]
