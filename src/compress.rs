@@ -1496,11 +1496,18 @@ fn collapse_cr_redraws(s: &str) -> String {
         // bare carriage-return redraws inside the line itself.
         let body = line.strip_suffix('\r').unwrap_or(line);
         if body.contains('\r') {
-            let final_frame = body
-                .rsplit('\r')
-                .find(|seg| !seg.trim().is_empty())
-                .unwrap_or("");
-            out.push_str(final_frame);
+            // Each `\r` returns to column 0 and the next segment overwrites the
+            // characters it covers, so `abcdef\rxy` shows as `xycdef`.
+            let mut frame: Vec<char> = Vec::new();
+            for seg in body.split('\r').filter(|seg| !seg.trim().is_empty()) {
+                let chars: Vec<char> = seg.chars().collect();
+                if chars.len() >= frame.len() {
+                    frame = chars;
+                } else {
+                    frame[..chars.len()].copy_from_slice(&chars);
+                }
+            }
+            out.extend(frame);
         } else {
             out.push_str(body);
         }
@@ -1573,6 +1580,12 @@ mod eol_tests {
         let once = restore_eol("a\nb\n".to_string(), "\r\n");
         assert_eq!(once, "a\r\nb\r\n");
         assert_eq!(restore_eol(once.clone(), "\r\n"), once);
+    }
+
+    #[test]
+    fn cr_redraw_overwrites_the_start_of_the_line() {
+        assert_eq!(collapse_cr_redraws("abcdef\rxy"), "xycdef");
+        assert_eq!(collapse_cr_redraws("10%\r100%"), "100%");
     }
 
     #[test]
