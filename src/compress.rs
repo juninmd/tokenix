@@ -1295,7 +1295,9 @@ fn looks_like_base64(run: &[u8]) -> bool {
             // own. `-` and `_` are NOT: treating them as proof made the very
             // first hyphen of a lowercase kebab chain end the scan with "base64"
             // before the mixed-case test could spare it.
-            b'+' | b'/' | b'=' => return true,
+            // `/` is not proof: it is the path separator, so a long lowercase path
+            // would look like base64. It only counts with the mixed-case test.
+            b'+' | b'=' => return true,
             b'a'..=b'z' => has_lower = true,
             b'A'..=b'Z' => has_upper = true,
             _ => {}
@@ -2926,6 +2928,15 @@ mod tests {
         let out = compress_terraform(&lines);
         assert!(out.contains("Plan: 60 to add"), "{out}");
         assert!(out.contains("more lines omitted"), "{out}");
+    }
+
+    #[test]
+    fn long_lowercase_path_is_not_base64() {
+        let path = "/".to_string() + &"usr/local/share/docs/".repeat(30);
+        assert!(!looks_like_base64(path.as_bytes()));
+        assert!(looks_like_base64(
+            b"Zm9vYmFyQUJDREVGZ2hpamtsbW5vcHFy/dGV4dA"
+        ));
     }
 
     #[test]
