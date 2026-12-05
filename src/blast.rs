@@ -104,7 +104,8 @@ pub fn parse_diff_ranges(diff: &str) -> FileRanges {
             current = if path == "/dev/null" {
                 None
             } else {
-                Some(path.trim_start_matches("b/").replace('\\', "/"))
+                // Exactly one `b/` prefix: a directory really named `b` must survive.
+                Some(path.strip_prefix("b/").unwrap_or(path).replace('\\', "/"))
             };
             continue;
         }
@@ -405,6 +406,13 @@ pub fn format_report(report: &BlastReport) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn diff_path_strips_only_the_git_prefix() {
+        let diff = "--- a/b/c.rs\n+++ b/b/c.rs\n@@ -2,0 +2,1 @@\n+x\n";
+        let ranges = parse_diff_ranges(diff);
+        assert_eq!(ranges["b/c.rs"], vec![(2, 2)]);
+    }
+
     #[test]
     fn mermaid_report_layers_changed_and_impacted_symbols() {
         let report = BlastReport {

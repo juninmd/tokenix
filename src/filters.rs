@@ -1287,7 +1287,13 @@ pub fn unwrap_shell_runner(cmd: &str) -> Option<String> {
                 || arg.eq_ignore_ascii_case("-command")
                 || arg.eq_ignore_ascii_case("--command")
         } else {
-            arg.starts_with('-') && arg.contains('c')
+            // A short-option cluster such as `-c` or `-lc`. A long option like
+            // `--norc` contains a `c` too, but it is not the command flag.
+            let cluster = arg.len() > 1
+                && arg.starts_with('-')
+                && !arg.starts_with("--")
+                && arg[1..].chars().all(|c| c.is_ascii_alphabetic());
+            cluster && arg.contains('c')
         };
 
         if is_command_flag {
@@ -2378,37 +2384,50 @@ fn apply_deduplicate_blocks(lines: Vec<String>, dedup: &DeduplicateBlocksDef) ->
     // short ones outright — as this did — deletes exactly the lines that are
     // short because they stand alone, e.g. a lone `fatal: bad revision` above
     // an otherwise repetitive log, with no marker to say anything was lost.
-    let mut blocks: Vec<(Vec<String>, bool)> = Vec::new();
+    // Each block carries the delimiter line that opened it. The delimiter is
+    // emitted with a kept block and dropped with a collapsed one, so a header
+    // such as `---` or `== section ==` is not lost, and block comparison stays
+    // on the content lines alone.
+    let mut blocks: Vec<(Vec<String>, bool, Option<String>)> = Vec::new();
     let mut current_block: Vec<String> = Vec::new();
+    let mut pending_sep: Option<String> = None;
 
     for line in &lines {
         if delim_re.is_match(line) && !current_block.is_empty() {
             let eligible = current_block.len() >= dedup.min_block_lines;
-            blocks.push((std::mem::take(&mut current_block), eligible));
+            blocks.push((
+                std::mem::take(&mut current_block),
+                eligible,
+                pending_sep.take(),
+            ));
+            pending_sep = Some(line.clone());
         } else {
             current_block.push(line.clone());
         }
     }
     if !current_block.is_empty() {
         let eligible = current_block.len() >= dedup.min_block_lines;
-        blocks.push((current_block, eligible));
+        blocks.push((current_block, eligible, pending_sep.take()));
     }
 
-    if blocks.iter().filter(|(_, eligible)| *eligible).count() < 2 {
+    if blocks.iter().filter(|(_, eligible, _)| *eligible).count() < 2 {
         return lines;
     }
 
     let mut result = Vec::new();
     let mut i = 0;
     while i < blocks.len() {
-        let (block, eligible) = &blocks[i];
+        let (block, eligible, sep) = &blocks[i];
+        if let Some(sep) = sep {
+            result.push(sep.clone());
+        }
         result.extend(block.iter().cloned());
 
         // Check next blocks for similarity
         let mut j = i + 1;
         let mut similar_count = 0;
         while *eligible && j < blocks.len() {
-            let (candidate, candidate_eligible) = &blocks[j];
+            let (candidate, candidate_eligible, _) = &blocks[j];
             if *candidate_eligible && blocks_similar(block, candidate, dedup.similarity) {
                 similar_count += 1;
                 j += 1;
@@ -2891,6 +2910,18 @@ mod tests {
     /// the escape hatch (`tokenix doctor`), or an agent facing the raw stderr
     /// has no way to find which of the hundreds of possible filter files it
     /// came from — see `invalid_regex_warning`'s doc comment.
+    #[test]
+    fn shell_runner_finds_the_command_flag_past_long_options() {
+        assert_eq!(
+            unwrap_shell_runner("bash --norc -c 'cargo test'").as_deref(),
+            Some("cargo test")
+        );
+        assert_eq!(
+            unwrap_shell_runner("bash -lc 'cargo test'").as_deref(),
+            Some("cargo test")
+        );
+    }
+
     #[test]
     fn invalid_regex_warning_points_at_doctor() {
         // Built at runtime, not passed as a literal: a literal invalid pattern
@@ -4294,6 +4325,21 @@ keep_lines_matchin = ["oops"]
             out.contains("2 similar block(s) omitted"),
             "duplicates collapsed: {out:?}"
         );
+    }
+
+    #[test]
+    fn apply_filter_deduplicate_blocks_keeps_delimiter_headers() {
+        let mut f = base_filter();
+        f.deduplicate_blocks = Some(DeduplicateBlocksDef {
+            min_block_lines: 3,
+            similarity: 0.8,
+            block_delimiter: Some(r"^==".to_string()),
+        });
+        let body = "alpha beta gamma delta\nepsilon zeta eta theta\niota kappa lambda mu";
+        let input = format!("intro\n== run ==\n{body}\n== run ==\n{body}\n== run ==\n{body}\n");
+        let out = apply_filter(&input, &f);
+        assert!(out.contains("== run =="), "header kept: {out:?}");
+        assert!(out.contains("2 similar block(s) omitted"), "{out:?}");
     }
 
     #[test]

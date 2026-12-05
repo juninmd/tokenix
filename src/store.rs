@@ -115,8 +115,16 @@ fn is_pid_alive(pid: u32) -> bool {
         .output()
         .ok()
         .and_then(|out| String::from_utf8(out.stdout).ok())
-        .map(|s| s.contains(&format!("{pid}")))
+        .map(|s| tasklist_lists_pid(&s, pid))
         .unwrap_or(false)
+}
+
+/// True when a `tasklist /NH` row carries `pid` as a whole column. A substring
+/// test made pid 12 match a row for process 123.
+#[cfg(any(target_os = "windows", test))]
+fn tasklist_lists_pid(output: &str, pid: u32) -> bool {
+    let wanted = pid.to_string();
+    output.split_whitespace().any(|token| token == wanted)
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -1334,6 +1342,17 @@ pub fn get_file_graph_ranks(conn: &Connection) -> Result<HashMap<String, f32>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tasklist_pid_must_match_a_whole_column() {
+        let row = "tokenix.exe                  123 Console                    1     12,000 K";
+        assert!(tasklist_lists_pid(row, 123));
+        assert!(!tasklist_lists_pid(row, 12));
+        assert!(!tasklist_lists_pid(
+            "INFO: No tasks are running which match the specified criteria.",
+            1
+        ));
+    }
 
     #[test]
     fn tokenix_home_override_must_be_absolute() {

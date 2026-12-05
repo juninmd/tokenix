@@ -156,6 +156,25 @@ fn git_changed_files(repo_root: &Path) -> Option<FilePlan> {
     if !output.status.success() {
         return None;
     }
+    // Porcelain paths are relative to the repository top level. `--show-prefix`
+    // is the index root's path below that level (e.g. "app/"), always with
+    // forward slashes, so no OS path comparison is needed: Windows temp paths
+    // differ from git's output in separators, case and short names.
+    let prefix = Command::new("git")
+        .args(["rev-parse", "--show-prefix"])
+        .current_dir(repo_root)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim_end().to_string())
+        .unwrap_or_default();
+    // Re-root a top-level-relative path to be relative to `repo_root`.
+    let rebase = |rel: String| -> String {
+        match rel.strip_prefix(prefix.as_str()) {
+            Some(stripped) if !prefix.is_empty() => stripped.to_string(),
+            _ => rel,
+        }
+    };
 
     let max_bytes = index_config()
         .max_file_bytes
@@ -171,13 +190,13 @@ fn git_changed_files(repo_root: &Path) -> Option<FilePlan> {
         }
         let x = field[0] as char;
         let y = field[1] as char;
-        let rel = String::from_utf8_lossy(&field[3..]).replace('\\', "/");
+        let rel = rebase(String::from_utf8_lossy(&field[3..]).replace('\\', "/"));
 
         if x == 'R' || x == 'C' {
             // The next NUL field is the origin: a rename removes it, a copy keeps it.
             let origin = fields.next();
             if let (Some(o), 'R') = (origin, x) {
-                deleted.insert(String::from_utf8_lossy(o).replace('\\', "/"));
+                deleted.insert(rebase(String::from_utf8_lossy(o).replace('\\', "/")));
             }
         }
 
@@ -195,6 +214,10 @@ fn git_changed_files(repo_root: &Path) -> Option<FilePlan> {
             files.push((abs, rel));
         }
     }
+
+    // `git mv a.rs b.rs` followed by a new `a.rs` lists `a.rs` as a rename
+    // origin; the path exists again, so it must not be removed from the index.
+    deleted.retain(|p| !seen.contains(p));
 
     Some(FilePlan {
         files,
@@ -295,6 +318,15 @@ fn decode_text(raw: &[u8]) -> Option<String> {
         return None;
     }
     Some(String::from_utf8_lossy(raw).into_owned())
+}
+
+/// Clear the stored content hash of a file whose chunks did not all land, so
+/// the next run treats it as changed and rebuilds it instead of skipping it.
+fn mark_stale(conn: &rusqlite::Connection, file_id: i64) {
+    let _ = conn.execute(
+        "UPDATE files SET content_hash = '' WHERE id = ?1",
+        [file_id],
+    );
 }
 
 fn chunk_only(
@@ -405,7 +437,10 @@ where
     let files = file_plan.files;
 
     let total = files.len();
-    if total == 0 && file_plan.deleted.is_empty() {
+    // A full walk that finds nothing means every indexed file was deleted: the
+    // deletion pass below must still run, so only the git path may return early.
+    let walk_may_delete = !file_plan.git_incremental && !existing.is_empty();
+    if total == 0 && file_plan.deleted.is_empty() && !walk_may_delete {
         if file_plan.git_incremental {
             progress_cb("git incremental: no changed files");
         }
@@ -470,6 +505,12 @@ where
         .context("failed to open the index write transaction")?;
     for f in &chunked {
         if f.skipped {
+            // Same content, new mtime (touch, stash/pop): record the new mtime,
+            // or every later run sees the stale one and refreshes it again.
+            if let Err(e) = crate::store::upsert_file(&conn, &f.rel, f.mtime, &f.hash) {
+                errors += 1;
+                progress_cb(&format!("ERR {}: could not record mtime: {e}", f.rel));
+            }
             skipped += 1;
             continue;
         }
@@ -508,9 +549,11 @@ where
         if let Err(e) = delete_chunks_for_file(&conn, file_id) {
             errors += 1;
             progress_cb(&format!("ERR {}: could not clear old chunks: {e}", f.rel));
+            mark_stale(&conn, file_id);
             continue;
         }
 
+        let mut insert_failed = false;
         for chunk in &f.chunks {
             if let Err(e) = insert_chunk(
                 &conn,
@@ -526,8 +569,12 @@ where
                 },
             ) {
                 errors += 1;
+                insert_failed = true;
                 progress_cb(&format!("ERR {}: could not insert chunk: {e}", f.rel));
             }
+        }
+        if insert_failed {
+            mark_stale(&conn, file_id);
         }
 
         indexed += 1;
@@ -549,8 +596,13 @@ where
         for rel_path in &file_plan.deleted {
             if let Some((file_id, _, _)) = existing.get(rel_path) {
                 progress_cb(&format!("removing deleted file from index: {}", rel_path));
-                let _ = crate::store::delete_file(&conn, *file_id);
-                removed = true;
+                match crate::store::delete_file(&conn, *file_id) {
+                    Ok(()) => removed = true,
+                    Err(e) => {
+                        errors += 1;
+                        progress_cb(&format!("ERR {rel_path}: could not remove rows: {e}"));
+                    }
+                }
             }
         }
     } else {
@@ -558,8 +610,13 @@ where
         for (rel_path, (file_id, _, _)) in existing.iter() {
             if !walked_files.contains(rel_path.as_str()) {
                 progress_cb(&format!("removing deleted file from index: {}", rel_path));
-                let _ = crate::store::delete_file(&conn, *file_id);
-                removed = true;
+                match crate::store::delete_file(&conn, *file_id) {
+                    Ok(()) => removed = true,
+                    Err(e) => {
+                        errors += 1;
+                        progress_cb(&format!("ERR {rel_path}: could not remove rows: {e}"));
+                    }
+                }
             }
         }
     }
@@ -683,6 +740,29 @@ mod tests {
             .map(|(_, rel)| rel)
             .collect();
         assert_eq!(rels, vec!["src/main.rs".to_string()]);
+    }
+
+    #[test]
+    fn git_paths_are_rebased_when_the_index_root_is_a_sub_crate() {
+        // In a monorepo, `git status` names files from the top level: the index
+        // root `app/` must still resolve `app/src/lib.rs` to `src/lib.rs`.
+        let top = scratch_dir("subcrate_git");
+        let ran = Command::new("git")
+            .args(["init", "-q"])
+            .current_dir(&top)
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        if !ran {
+            return;
+        }
+        let app = top.join("app");
+        std::fs::create_dir_all(app.join("src")).unwrap();
+        std::fs::write(app.join("src").join("lib.rs"), "pub fn f() {}\n").unwrap();
+
+        let plan = git_changed_files(&app).expect("git status works in a sub-crate");
+        let rels: Vec<String> = plan.files.into_iter().map(|(_, r)| r).collect();
+        assert_eq!(rels, vec!["src/lib.rs".to_string()]);
     }
 
     #[test]
