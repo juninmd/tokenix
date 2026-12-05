@@ -181,6 +181,14 @@ fn is_command_scenario(s: Scenario) -> bool {
     )
 }
 
+/// Read a transcript even when a stray invalid UTF-8 byte is present, so one bad
+/// byte does not silently drop the whole file from the audit.
+fn read_transcript(path: &Path) -> Option<String> {
+    std::fs::read(path)
+        .ok()
+        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+}
+
 /// Reduce a full command line to the program name a filter keys on: first token,
 /// path and `.exe` suffix stripped (`/usr/bin/kubectl get pods` -> `kubectl`).
 fn program_name(cmd: &str) -> String {
@@ -264,11 +272,12 @@ fn audit(agent: Agent, min_chars: usize, limit: usize) -> Result<Report> {
     }
 
     findings.sort_by_key(|f| std::cmp::Reverse(f.chars));
+    // Totals and next actions cover every finding; only the printed list is capped.
+    let scenarios = summarize(&findings);
     if findings.len() > limit {
         findings.truncate(limit);
     }
 
-    let scenarios = summarize(&findings);
     Ok(Report {
         min_chars,
         scanned_files,
@@ -304,7 +313,7 @@ fn scan_jsonl_file(
     if std::fs::metadata(path).map(|m| m.len()).unwrap_or(0) > MAX_TRANSCRIPT_BYTES {
         return;
     }
-    let Ok(raw) = std::fs::read_to_string(path) else {
+    let Some(raw) = read_transcript(path) else {
         return;
     };
 
@@ -366,7 +375,7 @@ fn scan_text_file(
     if std::fs::metadata(path).map(|m| m.len()).unwrap_or(0) > MAX_TRANSCRIPT_BYTES {
         return;
     }
-    let Ok(raw) = std::fs::read_to_string(path) else {
+    let Some(raw) = read_transcript(path) else {
         return;
     };
     if raw.len() < min_chars {
@@ -661,17 +670,17 @@ fn classify(path_key: &str, text: &str, command_or_tool: Option<&str>) -> Scenar
     {
         return Scenario::HookMetadata;
     }
-    if lower_text.contains("\"input_schema\"")
-        || lower_text.contains("\"tool\"")
-        || lower_text.contains("mcp")
-    {
-        return Scenario::ToolSchema;
-    }
     if lower_cmd.contains("git diff")
         || lower_text.contains("diff --git ")
         || lower_text.contains("@@")
     {
         return Scenario::DiffDump;
+    }
+    if lower_text.contains("\"input_schema\"")
+        || lower_text.contains("\"tool\"")
+        || lower_text.contains("mcp")
+    {
+        return Scenario::ToolSchema;
     }
     if lower_text.starts_with("grep:") {
         return Scenario::LargeCommandOutput;
@@ -957,6 +966,12 @@ mod tests {
     }
 
     #[test]
+    fn diff_of_an_mcp_file_is_a_diff_dump() {
+        let text = "diff --git a/src/mcp.rs b/src/mcp.rs\n@@ -1,2 +1,2 @@\n-old\n+new";
+        assert_eq!(classify("", text, Some("Bash")), Scenario::DiffDump);
+    }
+
+    #[test]
     fn classifies_bootstrap_prompt() {
         assert_eq!(
             classify("/payload/base_instructions/text", "You are Codex", None),
@@ -968,6 +983,17 @@ mod tests {
     fn program_name_skips_cd_prefix_before_the_program() {
         let cmd = crate::filters::get_effective_command("cd /repo && npm test");
         assert_eq!(program_name(&cmd), "npm");
+    }
+
+    #[test]
+    fn transcript_with_invalid_utf8_is_still_read() {
+        let dir = std::env::temp_dir().join(format!("tokenix-audit-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("t.jsonl");
+        std::fs::write(&path, b"{\"a\":\"ok\xff\"}\n").unwrap();
+        let text = read_transcript(&path).expect("file should be read");
+        assert!(text.contains("ok"), "{text}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

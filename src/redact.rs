@@ -22,7 +22,12 @@ pub fn redact_credentials(s: &str) -> String {
             r#"(?i)(authorization|x-api-key|api-key)\s*:\s*[^\r\n"']+"#,
             r"(?i)\bbearer\s+[A-Za-z0-9._\-]+",
             // token=… / key=… / password=… in query strings or env assignments
-            r#"(?i)\b[A-Za-z0-9_]*(token|api[_-]?key|secret|password|passwd|pwd)(?:_[A-Za-z0-9_]*)?\s*[=:]\s*[^\s&"']+"#,
+            // Quotes may wrap the key (JSON `"password": "x"`) or the value
+            // (`export TOKEN="x"`).
+            r#"(?i)\b[A-Za-z0-9_]*(token|api[_-]?key|secret|password|passwd|pwd)(?:_[A-Za-z0-9_]*)?["']?\s*[=:]\s*["']?[^\s&"']+"#,
+            // Flag form with the value in the next word: `--api-key sk-live-1`,
+            // `--password hunter2`. The value must not itself be a flag.
+            r"(?i)--?(?:token|api[_-]?key|secret|password|passwd)\s+[^\s-][^\s]*",
             // PEM blocks: header, base64 body and footer (or end of input if cut)
             r"(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\z)",
         ]
@@ -43,6 +48,23 @@ pub fn redact_credentials(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn redaction_masks_quoted_env_and_json_secrets() {
+        let env = redact_credentials("export GITHUB_TOKEN=\"ghp_abc123\"");
+        assert!(!env.contains("ghp_abc123"), "{env}");
+        let json = redact_credentials("{\"password\": \"hunter2\"}");
+        assert!(!json.contains("hunter2"), "{json}");
+    }
+
+    #[test]
+    fn redaction_masks_space_separated_secret_flags() {
+        let out = redact_credentials("mysql --password hunter2 -h db");
+        assert!(!out.contains("hunter2"), "{out}");
+        assert!(out.contains("mysql [REDACTED] -h db"), "{out}");
+        let out = redact_credentials("mytool --api-key sk-live-123");
+        assert!(!out.contains("sk-live-123"), "{out}");
+    }
 
     #[test]
     fn redaction_removes_the_whole_authorization_value() {
