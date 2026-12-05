@@ -1117,8 +1117,13 @@ pub fn cmd_filter_verify(only: Option<&str>, require_all: bool) -> Result<()> {
     let (mut passed, mut failed, mut untested) = (0usize, 0usize, Vec::new());
     let mut matched = 0usize;
     for (label, path) in sources {
-        let Ok(content) = std::fs::read_to_string(&path) else {
-            continue;
+        let content = match std::fs::read_to_string(&path) {
+            Ok(c) => c,
+            Err(e) => {
+                failed += 1;
+                println!("  {} {} — cannot read: {e}", "✗".red(), path.display());
+                continue;
+            }
         };
         let file: VerifyFile = match toml::from_str(&content) {
             Ok(f) => f,
