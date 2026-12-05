@@ -255,11 +255,17 @@ fn unscaffold(sample: &str) -> (Option<String>, String) {
         // Strip EVERY `$ ` echo line, not just the first. Callers concatenate
         // several samples before calling this, so later samples' echo lines used
         // to survive into `raw` and inflate the reported raw→filtered savings.
+        // Only the echo of the captured command is metadata. Real output such
+        // as `$ 5.00` is kept, or the measured raw size is understated.
         if let Some(rest) = line.strip_prefix("$ ") {
-            if command.is_none() {
-                command = Some(rest.trim().to_string());
+            match &command {
+                None => {
+                    command = Some(rest.trim().to_string());
+                    continue;
+                }
+                Some(c) if rest.trim() == c => continue,
+                Some(_) => {}
             }
-            continue;
         }
         if line == "--- stderr ---" || line.starts_with("... (truncated at ") {
             continue;
@@ -367,6 +373,15 @@ mod tests {
         let _ = std::fs::remove_dir_all(&p);
         std::fs::create_dir_all(&p).unwrap();
         p
+    }
+
+    #[cfg(feature = "authoring")]
+    #[test]
+    fn unscaffold_keeps_output_lines_that_start_with_a_dollar_sign() {
+        let (command, raw) = unscaffold("$ cargo test\nrunning\n$ 5.00\n");
+        assert_eq!(command.as_deref(), Some("cargo test"));
+        assert!(raw.contains("$ 5.00"), "{raw}");
+        assert!(!raw.contains("$ cargo test"), "{raw}");
     }
 
     #[cfg(feature = "authoring")]
