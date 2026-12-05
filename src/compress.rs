@@ -2074,8 +2074,10 @@ pub(crate) fn strip_ansi(s: &str) -> String {
                     i += 1;
                 }
             }
-            b if b.is_ascii() => {
-                i += 1; // single-char sequence: ESC + one ASCII byte
+            // single-char sequence: ESC + one ASCII byte. A newline or CR is not
+            // part of the sequence: it is left for the output as it was.
+            b if b.is_ascii() && b != b'\n' && b != b'\r' => {
+                i += 1;
             }
             _ => {
                 // ESC followed by a non-ASCII byte is not an escape sequence.
@@ -2897,6 +2899,12 @@ mod tests {
             out, fake_compiler_error,
             "retrieve output must pass through untouched"
         );
+    }
+
+    #[test]
+    fn strip_ansi_keeps_the_newline_after_a_lone_esc() {
+        assert_eq!(strip_ansi("foo\x1b\nbar"), "foo\nbar");
+        assert_eq!(strip_ansi("a\x1b[31mred\x1b[0m\nb"), "ared\nb");
     }
 
     #[test]
