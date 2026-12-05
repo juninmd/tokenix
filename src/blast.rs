@@ -82,17 +82,29 @@ fn git_diff(repo_root: &Path, base: &str) -> Result<String> {
 ///
 /// Only the new-side ranges matter: they are what the index has symbols for. A
 /// pure deletion (`+c,0`) still marks line `c` so the symbol that lost code is
-/// reported.
+/// reported. A deleted file (`+++ /dev/null`) has no new side, so its hunks are
+/// read from the old side and keep the removed symbols reachable by their callers.
 pub fn parse_diff_ranges(diff: &str) -> FileRanges {
     let mut ranges: FileRanges = BTreeMap::new();
     let mut current: Option<String> = None;
+    // Path from the `--- ` header, used when a file is deleted (`+++ /dev/null`).
+    let mut old_path: Option<String> = None;
+    // A deleted file has no new side: its hunks are read from the old side.
+    let mut deleted = false;
     // A `+++ ` line is only a header when the previous line was the matching
     // `--- ` one. Added content can legitimately start with `+++`, and reading
     // that as a header would file the next hunks under a nonexistent path.
     let mut prev_was_old_header = false;
     for line in diff.lines() {
-        if line.starts_with("--- ") {
+        if let Some(rest) = line.strip_prefix("--- ") {
             prev_was_old_header = true;
+            let p = rest.trim();
+            old_path = if p == "/dev/null" {
+                None
+            } else {
+                // Mirror the new side: exactly one `a/` prefix comes off.
+                Some(p.strip_prefix("a/").unwrap_or(p).replace('\\', "/"))
+            };
             continue;
         }
         if let Some(rest) = line.strip_prefix("+++ ") {
@@ -101,11 +113,14 @@ pub fn parse_diff_ranges(diff: &str) -> FileRanges {
             }
             prev_was_old_header = false;
             let path = rest.trim();
-            current = if path == "/dev/null" {
-                None
+            if path == "/dev/null" {
+                current = old_path.clone();
+                deleted = current.is_some();
             } else {
-                Some(path.trim_start_matches("b/").replace('\\', "/"))
-            };
+                // Exactly one `b/` prefix: a directory really named `b` must survive.
+                current = Some(path.strip_prefix("b/").unwrap_or(path).replace('\\', "/"));
+                deleted = false;
+            }
             continue;
         }
         prev_was_old_header = false;
@@ -116,7 +131,8 @@ pub fn parse_diff_ranges(diff: &str) -> FileRanges {
             continue;
         };
         // @@ -old,count +new,count @@ optional context
-        let Some(plus) = line.split('+').nth(1) else {
+        let side = if deleted { '-' } else { '+' };
+        let Some(plus) = line.split(side).nth(1) else {
             continue;
         };
         let spec = plus.split_whitespace().next().unwrap_or("");
@@ -406,6 +422,13 @@ pub fn format_report(report: &BlastReport) -> String {
 #[cfg(test)]
 mod tests {
     #[test]
+    fn diff_path_strips_only_the_git_prefix() {
+        let diff = "--- a/b/c.rs\n+++ b/b/c.rs\n@@ -2,0 +2,1 @@\n+x\n";
+        let ranges = parse_diff_ranges(diff);
+        assert_eq!(ranges["b/c.rs"], vec![(2, 2)]);
+    }
+
+    #[test]
     fn mermaid_report_layers_changed_and_impacted_symbols() {
         let report = BlastReport {
             base: "HEAD".into(),
@@ -496,9 +519,12 @@ diff --git a/README.md b/README.md\n\
     }
 
     #[test]
-    fn deleted_files_are_skipped() {
+    fn deleted_files_map_to_old_side_ranges() {
+        // Removed symbols live at their old line numbers; their callers must
+        // still be reachable from this diff.
         let diff = "--- a/gone.rs\n+++ /dev/null\n@@ -1,5 +0,0 @@\n-x\n";
-        assert!(parse_diff_ranges(diff).is_empty());
+        let ranges = parse_diff_ranges(diff);
+        assert_eq!(ranges["gone.rs"], vec![(1, 5)]);
     }
 
     fn node(id: i64, name: &str, start: usize, end: usize) -> GraphNode {

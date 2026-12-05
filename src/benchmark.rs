@@ -399,7 +399,7 @@ fn symbol_content(path: &str, content: &str, symbol: &str) -> String {
     let needle = symbol.to_lowercase();
     crate::chunker::chunk_file(path, content)
         .into_iter()
-        .filter(|chunk| chunk.symbol.to_lowercase().contains(&needle))
+        .filter(|chunk| chunk.symbol.to_lowercase() == needle)
         .map(|chunk| chunk.content)
         .collect::<Vec<_>>()
         .join("\n")

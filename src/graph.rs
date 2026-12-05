@@ -332,12 +332,14 @@ fn resolve_reference_targets<'a>(
 const MAX_AMBIGUOUS_TARGETS: usize = 8;
 
 fn short_reference_name(reference: &str) -> String {
-    reference
-        .rsplit("::")
-        .next()
-        .or_else(|| reference.rsplit('.').next())
-        .map(normalize_name)
-        .unwrap_or_else(|| normalize_name(reference))
+    // Pick the separator by the reference's own syntax: `a.b.c` (TS/Python)
+    // must reduce to `c`, not stay whole because `rsplit("::")` always yields.
+    let last = if reference.contains("::") {
+        reference.rsplit("::").next()
+    } else {
+        reference.rsplit('.').next()
+    };
+    normalize_name(last.unwrap_or(reference))
 }
 
 fn reference_qualifiers(reference: &str) -> Vec<String> {
@@ -1624,6 +1626,22 @@ mod tests {
         let targets = resolve_reference_targets(&by_name, "store::insert_chunk");
         assert_eq!(targets.len(), 1);
         assert_eq!(targets[0].chunk_id, 2);
+    }
+
+    #[test]
+    fn dotted_reference_resolves_by_its_last_segment() {
+        let mut by_name = HashMap::new();
+        by_name.insert(
+            "insert_chunk".to_string(),
+            vec![SymbolTarget {
+                chunk_id: 9,
+                path: "src/store.rs".to_string(),
+            }],
+        );
+
+        let targets = resolve_reference_targets(&by_name, "store.insert_chunk");
+        assert_eq!(targets.len(), 1);
+        assert_eq!(targets[0].chunk_id, 9);
     }
 
     #[test]
