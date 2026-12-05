@@ -3382,13 +3382,20 @@ fn upsert_codex_hook(slot: &mut serde_json::Value, hook: serde_json::Value) {
     }
     let arr = slot.as_array_mut().unwrap();
     // Remove any prior tokenix codex hook (Windows .ps1 path or Unix direct binary)
-    arr.retain(|entry| {
-        let s = entry.to_string();
-        !s.contains("tokenix-codex-hook.ps1")
-            && !s.contains("tokenix hook")
-            && !s.contains("tokenix hook-post")
-    });
+    arr.retain(|entry| !is_codex_tokenix_entry(entry));
     arr.push(hook);
+}
+
+/// A Codex hook entry written by tokenix. The Unix command is built as
+/// `"<bin>" hook`, so the serialized JSON holds `tokenix\" hook` (the quote
+/// sits between the binary name and the subcommand); a plain `tokenix hook`
+/// match missed it and every reinstall stacked a duplicate.
+#[cfg(any(feature = "agents-extra", test))]
+fn is_codex_tokenix_entry(entry: &serde_json::Value) -> bool {
+    let s = entry.to_string();
+    s.contains("tokenix-codex-hook.ps1")
+        || s.contains(r#"tokenix\" hook"#)
+        || s.contains("tokenix hook")
 }
 
 // remove-hook
@@ -3528,10 +3535,7 @@ fn remove_codex_hooks_json(json: &mut serde_json::Value) {
         let Some(arr) = json["hooks"][phase].as_array_mut() else {
             continue;
         };
-        arr.retain(|entry| {
-            let s = entry.to_string();
-            !s.contains("tokenix-codex-hook.ps1") && !s.contains("tokenix hook")
-        });
+        arr.retain(|entry| !is_codex_tokenix_entry(entry));
     }
 }
 
@@ -4797,6 +4801,15 @@ mod tests {
             Some("copilot")
         );
         assert_eq!(is_agent_ignored("src/main.rs", &ignores), None);
+    }
+
+    #[test]
+    fn codex_entry_matches_the_quoted_unix_command() {
+        let entry =
+            serde_json::json!({"hooks": [{"command": "\"/home/u/.local/bin/tokenix\" hook"}]});
+        assert!(is_codex_tokenix_entry(&entry));
+        let other = serde_json::json!({"hooks": [{"command": "/usr/bin/my-linter"}]});
+        assert!(!is_codex_tokenix_entry(&other));
     }
 
     #[test]
