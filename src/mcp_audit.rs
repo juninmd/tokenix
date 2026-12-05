@@ -182,7 +182,11 @@ pub fn audit_summary(filter: Option<Agent>, cwd: &Path) -> AuditSummary {
     let mut combined_tokens = 0usize;
     let mut warnings = Vec::new();
     for agent in &agents {
-        let (_rows, totals) = aggregate(*agent, &reports, &thresholds, context_weight(*agent, cwd));
+        let (rows, totals) = aggregate(*agent, &reports, &thresholds, context_weight(*agent, cwd));
+        // Same rule as the printed report: an agent with no config is not counted.
+        if rows.is_empty() && totals.context.is_empty() {
+            continue;
+        }
         combined_tokens += totals.native + totals.mcp_tokens + totals.context.always_on();
         for reason in totals.reasons {
             warnings.push(format!("{}: {reason}", agent.label()));
@@ -235,7 +239,17 @@ fn collect_audit(
                     .to_string(),
             ),
             Transport::Stdio { command, args, env } => {
-                let key = format!("{command}\u{0}{}", args.join("\u{0}"));
+                // Env is part of the identity: the same command with another
+                // profile or account can expose a different tool set.
+                let mut env_sorted = env.clone();
+                env_sorted.sort();
+                let env_key: Vec<String> =
+                    env_sorted.iter().map(|(k, v)| format!("{k}={v}")).collect();
+                let key = format!(
+                    "{command}\u{0}{}\u{0}{}",
+                    args.join("\u{0}"),
+                    env_key.join("\u{0}")
+                );
                 cache
                     .entry(key)
                     .or_insert_with(|| introspect_stdio(command, args, env))
@@ -330,16 +344,15 @@ fn read_json(path: &Path) -> Option<Value> {
 fn discover_claude(cwd: &Path) -> Vec<ServerSpec> {
     let mut by_name: HashMap<String, ServerSpec> = HashMap::new();
     let mut disabled: Vec<String> = Vec::new();
+    // `.mcp.json` servers are the only ones `disabledMcpjsonServers` can switch
+    // off; user and project-scoped servers stay active whatever that list says.
+    let mut project_specs: Vec<ServerSpec> = Vec::new();
 
     // Project `.mcp.json`
     let repo_root = crate::find_repo_root(cwd);
     if let Some(v) = read_json(&repo_root.join(".mcp.json")) {
         if let Some(map) = v.get("mcpServers").and_then(Value::as_object) {
-            let mut tmp = Vec::new();
-            parse_json_map(Agent::ClaudeCode, map, true, &mut tmp);
-            for s in tmp {
-                by_name.insert(s.name.clone(), s);
-            }
+            parse_json_map(Agent::ClaudeCode, map, true, &mut project_specs);
         }
     }
 
@@ -373,11 +386,24 @@ fn discover_claude(cwd: &Path) -> Vec<ServerSpec> {
         }
     }
 
-    by_name
-        .into_iter()
-        .filter(|(name, _)| !disabled.contains(name))
-        .map(|(_, spec)| spec)
-        .collect()
+    merge_claude_servers(project_specs, by_name, &disabled)
+}
+
+/// Combine `.mcp.json` servers with user/project-scoped ones. Entries named in
+/// `disabled` drop only the `.mcp.json` copy; user-scoped entries always apply.
+fn merge_claude_servers(
+    project_specs: Vec<ServerSpec>,
+    user_by_name: HashMap<String, ServerSpec>,
+    disabled: &[String],
+) -> Vec<ServerSpec> {
+    let mut merged: HashMap<String, ServerSpec> = HashMap::new();
+    for spec in project_specs {
+        if !disabled.contains(&spec.name) {
+            merged.insert(spec.name.clone(), spec);
+        }
+    }
+    merged.extend(user_by_name);
+    merged.into_values().collect()
 }
 
 fn discover_codex() -> Vec<ServerSpec> {
@@ -637,6 +663,9 @@ fn build_command(command: &str, args: &[String]) -> Command {
     c
 }
 
+/// Upper bound on `tools/list` pages read from one server.
+const MAX_TOOL_PAGES: usize = 100;
+
 /// Spawn an MCP server, run `initialize` + `tools/list`, and tokenize the
 /// returned tool schemas. Failures are captured (never panic) so one bad server
 /// doesn't abort the audit.
@@ -704,6 +733,7 @@ fn introspect_stdio(command: &str, args: &[String], env: &[(String, String)]) ->
         let mut tokens = 0usize;
         let mut cursor: Option<String> = None;
         let mut id = 2i64;
+        let mut pages = 0usize;
         loop {
             let params = match &cursor {
                 Some(c) => json!({ "cursor": c }),
@@ -719,6 +749,12 @@ fn introspect_stdio(command: &str, args: &[String], env: &[(String, String)]) ->
                 for tool in arr {
                     tokens += count_tokens(&tool.to_string());
                 }
+            }
+            pages += 1;
+            // A server that always returns a cursor would keep this loop (and the
+            // audit) running forever; its per-message timeout never fires.
+            if pages >= MAX_TOOL_PAGES {
+                break;
             }
             match result.get("nextCursor").and_then(Value::as_str) {
                 Some(c) => {
@@ -1341,6 +1377,26 @@ TOKEN = "abc"
             }
             _ => panic!("expected stdio"),
         }
+    }
+
+    #[test]
+    fn disabled_mcpjson_only_hides_project_scope_servers() {
+        let spec = |name: &str| ServerSpec {
+            name: name.to_string(),
+            agent: Agent::ClaudeCode,
+            transport: Transport::Stdio {
+                command: "x".to_string(),
+                args: Vec::new(),
+                env: Vec::new(),
+            },
+            repo_local: true,
+        };
+        let mut user = HashMap::new();
+        user.insert("global".to_string(), spec("global"));
+        let project = vec![spec("local"), spec("global")];
+        let out = merge_claude_servers(project, user, &["local".into(), "global".into()]);
+        let names: Vec<&str> = out.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, vec!["global"]);
     }
 
     #[test]

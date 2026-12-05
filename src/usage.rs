@@ -187,8 +187,8 @@ pub fn run(opts: Options) -> Result<()> {
 
 fn collect_records(opts: &Options) -> Result<Vec<Record>> {
     let home = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
-    let since = opts.since.as_deref().and_then(parse_date);
-    let until = opts.until.as_deref().and_then(parse_date);
+    let since = parse_date_flag(opts.since.as_deref(), "--since")?;
+    let until = parse_date_flag(opts.until.as_deref(), "--until")?;
     let scope = if opts.all_projects {
         None
     } else {
@@ -222,9 +222,12 @@ fn collect_records(opts: &Options) -> Result<Vec<Record>> {
 }
 
 fn parse_file(path: &Path, out: &mut Vec<Record>, seen: &mut HashSet<String>) {
-    let Ok(raw) = std::fs::read_to_string(path) else {
+    // Bytes decoded lossily: one non-UTF-8 byte must not drop the whole
+    // transcript's usage (`read_to_string` fails on the entire file).
+    let Ok(bytes) = std::fs::read(path) else {
         return;
     };
+    let raw = String::from_utf8_lossy(&bytes);
     let session_fallback = path
         .file_stem()
         .and_then(|s| s.to_str())
@@ -332,6 +335,18 @@ fn parse_ts(s: &str) -> Option<Timestamp> {
     s.parse().ok()
 }
 
+/// A date flag that was given but cannot be read is an error, not "no bound":
+/// silently dropping it reported all-time totals as if the range applied.
+fn parse_date_flag(raw: Option<&str>, flag: &str) -> Result<Option<Date>> {
+    match raw {
+        None => Ok(None),
+        Some(value) => match parse_date(value) {
+            Some(date) => Ok(Some(date)),
+            None => anyhow::bail!("invalid {flag} {value:?}: expected YYYY-MM-DD"),
+        },
+    }
+}
+
 fn parse_date(s: &str) -> Option<Date> {
     Date::strptime("%Y-%m-%d", s.trim()).ok()
 }
@@ -369,7 +384,9 @@ fn group_key(r: &Record, group: Group) -> String {
             format!("{}-W{:02}", iso.year(), iso.week())
         }
         Group::Monthly => local(r.ts).strftime("%Y-%m").to_string(),
-        Group::Session => short(&r.session),
+        // Full id: `short()` is only for display, and as a key it merged
+        // sessions that share their first 19 characters.
+        Group::Session => r.session.clone(),
         Group::Model => r.model.clone(),
         Group::Project => r.project.clone(),
         Group::Blocks => unreachable!(),
@@ -688,6 +705,35 @@ mod tests {
             cache_write_1h: 0,
             logged_cost: logged,
         }
+    }
+
+    #[test]
+    fn session_group_keys_keep_sessions_with_a_shared_prefix_apart() {
+        let rec = |session: &str| Record {
+            ts: Timestamp::now(),
+            model: String::new(),
+            project: String::new(),
+            session: session.to_string(),
+            input: 0,
+            output: 0,
+            cache_read: 0,
+            cache_write: 0,
+            cache_write_1h: 0,
+            logged_cost: None,
+        };
+        let a = group_key(&rec("session-2026-08-01-run1-x"), Group::Session);
+        let b = group_key(&rec("session-2026-08-01-run2-x"), Group::Session);
+        assert_ne!(a, b);
+    }
+
+    #[test]
+    fn date_flags_reject_unreadable_values() {
+        assert_eq!(parse_date_flag(None, "--since").unwrap(), None);
+        assert!(parse_date_flag(Some("2026-08-01"), "--since")
+            .unwrap()
+            .is_some());
+        assert!(parse_date_flag(Some("yesterday"), "--since").is_err());
+        assert!(parse_date_flag(Some("2026-13-01"), "--until").is_err());
     }
 
     #[test]

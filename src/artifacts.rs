@@ -51,7 +51,22 @@ pub fn read_artifact_content(repo_root: &Path, entry: &ArtifactEntry) -> Result<
         );
     }
     let path = repo_root.join(rel);
-    let content = fs::read_to_string(&path)
+    // A symlink inside the repo can point anywhere (`notes.md -> ~/.ssh/id_rsa`),
+    // so the file that is actually read must still resolve inside the repo.
+    let real = path
+        .canonicalize()
+        .with_context(|| format!("Failed to read artifact file at {}", path.display()))?;
+    let root = repo_root
+        .canonicalize()
+        .with_context(|| format!("Failed to resolve repository root {}", repo_root.display()))?;
+    if !real.starts_with(&root) {
+        anyhow::bail!(
+            "artifact '{}' resolves to {} — outside the repository",
+            entry.name,
+            real.display()
+        );
+    }
+    let content = fs::read_to_string(&real)
         .with_context(|| format!("Failed to read artifact file at {}", path.display()))?;
     Ok(content)
 }
@@ -91,6 +106,27 @@ pub fn show_artifact(repo_root: &Path, name: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn artifact_symlink_outside_the_repo_is_refused() {
+        let base =
+            std::env::temp_dir().join(format!("tokenix_artifact_link_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let repo = base.join("repo");
+        std::fs::create_dir_all(repo.join("docs")).unwrap();
+        let secret = base.join("outside.txt");
+        std::fs::write(&secret, "secret").unwrap();
+        std::os::unix::fs::symlink(&secret, repo.join("docs/notes.md")).unwrap();
+        let entry = ArtifactEntry {
+            name: "notes".into(),
+            path: "docs/notes.md".into(),
+            artifact_type: String::new(),
+            description: None,
+        };
+        assert!(read_artifact_content(&repo, &entry).is_err());
+        let _ = std::fs::remove_dir_all(&base);
+    }
 
     #[test]
     fn load_artifacts_missing_file_returns_empty() {
