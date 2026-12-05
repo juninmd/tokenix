@@ -1602,6 +1602,17 @@ mod eol_tests {
     }
 
     #[test]
+    fn generic_compress_keeps_a_verdict_banner_but_drops_a_bar() {
+        let mut lines: Vec<String> = (0..60).map(|i| format!("log line {i}")).collect();
+        lines.push("=========== 1 failed, 3 passed in 0.12s ===========".to_string());
+        lines.push("[====================>          ] 45%".to_string());
+        let input = lines.join("\n");
+        let out = generic_aggressive_compress(&input);
+        assert!(out.contains("1 failed, 3 passed"), "{out}");
+        assert!(!out.contains("45%"), "{out}");
+    }
+
+    #[test]
     fn middle_range_truncation_keeps_priority_errors() {
         let mut lines: Vec<String> = (1..=140).map(|i| format!("ok line {i}")).collect();
         lines[70] = "ERROR: database connection refused".to_string();
@@ -1848,11 +1859,14 @@ fn generic_aggressive_compress(s: &str) -> String {
         if line.contains("█")
             || line.contains("░")
             || line.contains("▓")
-            || line
-                .chars()
-                .filter(|c| *c == '=' || *c == '>' || *c == '#')
-                .count()
-                > 15
+            // A bar is glyphs with no words. A banner such as
+            // `=========== 1 failed, 3 passed ===========` has words and is kept.
+            || (!line.chars().any(char::is_alphabetic)
+                && line
+                    .chars()
+                    .filter(|c| *c == '=' || *c == '>' || *c == '#')
+                    .count()
+                    > 15)
         {
             if result.is_empty() || !result.last().unwrap().contains("progress") {
                 result.push("[progress bar omitted]".to_string());
