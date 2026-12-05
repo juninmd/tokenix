@@ -1139,6 +1139,31 @@ fn clean_line(s: &str) -> String {
     strip_inline(s)
 }
 
+/// Known HTML element names that outlines may drop when they appear as tags.
+const HTML_TAGS: &[&str] = &[
+    "a", "b", "br", "code", "del", "details", "div", "em", "i", "img", "ins", "kbd", "mark", "p",
+    "pre", "small", "span", "strong", "sub", "summary", "sup", "u",
+];
+
+/// Length in chars of the HTML tag starting at `chars[i] == '<'`, if it is a
+/// closing/comment tag or an opening tag for a known element.
+fn html_tag_len(chars: &[char], i: usize) -> Option<usize> {
+    let close = chars[i..].iter().position(|&c| c == '>')? + i;
+    let inner: String = chars[i + 1..close].iter().collect();
+    let is_closing_or_comment = inner.starts_with('/') || inner.starts_with('!');
+    let name: String = inner
+        .trim_start_matches('/')
+        .chars()
+        .take_while(|c| c.is_ascii_alphanumeric())
+        .collect::<String>()
+        .to_ascii_lowercase();
+    if is_closing_or_comment || HTML_TAGS.contains(&name.as_str()) {
+        Some(close - i + 1)
+    } else {
+        None
+    }
+}
+
 fn strip_inline(s: &str) -> String {
     let chars: Vec<char> = s.chars().collect();
     let n = chars.len();
@@ -1217,14 +1242,10 @@ fn strip_inline(s: &str) -> String {
                     i += 1;
                 }
             }
-            // HTML tag: <...> → drop
-            '<' => {
-                while i < n && chars[i] != '>' {
-                    i += 1;
-                }
-                if i < n {
-                    i += 1;
-                }
+            // HTML tag: <...> → drop. Only a known tag counts; `Vec<u8>` and
+            // `a < b > c` are text and stay.
+            '<' if html_tag_len(&chars, i).is_some() => {
+                i += html_tag_len(&chars, i).unwrap_or(1);
             }
             // Backslash escape: \* → *
             '\\' if i + 1 < n => {
@@ -1305,6 +1326,13 @@ pub fn generate_outline(content: &str, path: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn strip_inline_keeps_angle_brackets_that_are_not_html() {
+        assert_eq!(strip_inline("Use Vec<u8> here"), "Use Vec<u8> here");
+        assert_eq!(strip_inline("a < b and c > d"), "a < b and c > d");
+        assert_eq!(strip_inline("<b>bold</b> text"), "bold text");
+    }
 
     #[test]
     fn hash_lines_above_an_item_are_not_docs_when_they_are_attributes_or_directives() {
