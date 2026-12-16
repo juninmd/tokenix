@@ -1,0 +1,4 @@
+# Imagem efemera do ClusterFuzzLite: o build precisa rodar como root para
+# instalar libFuzzingEngine.a em /usr/lib e escrever em $OUT (ver comentario no
+# .clusterfuzzlite/Dockerfile). Nunca e publicada.
+DS-0002
