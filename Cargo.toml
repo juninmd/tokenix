@@ -45,9 +45,9 @@ clap = { version = "4", features = ["derive"] }
 anyhow = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-rusqlite = { version = "0.42", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 once_cell = "1"
-walkdir = "2"
+walkdir = "3"
 ignore = "0.4"
 sha2 = "0.11"
 hex = "0.4"
@@ -61,7 +61,7 @@ tabled = { version = "0.22", default-features = false, features = ["ansi"] }
 ratatui = { version = "0.30", optional = true }
 dirs = "7"
 rayon = "1"
-toml = "1.1"
+toml = "1.2"
 regex = "1"
 rust-embed = { version = "8", features = ["include-exclude"] }
 libc = "0.2"
@@ -74,10 +74,10 @@ tree-sitter-cpp = "0.23"
 # Release downloads for `tokenix update`. Blocking and small: no async runtime or
 # HTTP/2 stack, and TLS roots come from the OS trust store.
 ureq = { version = "3", default-features = false, features = ["rustls", "platform-verifier"] }
-jiff = "1.0.1"
+jiff = "1.1.1"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_System_Threading"] }
+windows-sys = { version = "0.101", features = ["Win32_System_Threading"] }
 
 # Debug builds overflow the main thread's stack (clap derive over the 33-variant
 # Commands enum builds a huge unoptimized frame). opt-level 1 keeps frames sane.
