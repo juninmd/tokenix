@@ -688,6 +688,55 @@ pub fn clean_stale_old_files(target_dir: &Path) {
     }
 }
 
+/// Swap a running Windows executable with the freshly downloaded one, rolling
+/// back the rename if the new binary cannot be moved into place. Kept separate
+/// from `#[cfg(windows)]` so the failure path is testable on every host.
+#[cfg(any(windows, test))]
+fn swap_with_backup_rename<R>(
+    temp_path: &Path,
+    target_path: &Path,
+    old_path: &Path,
+    mut rename: R,
+) -> Result<()>
+where
+    R: FnMut(&Path, &Path) -> std::io::Result<()>,
+{
+    rename(target_path, old_path).with_context(|| {
+        format!(
+            "Failed to rename current executable {} to temporary .old backup {}",
+            target_path.display(),
+            old_path.display()
+        )
+    })?;
+
+    if let Err(e) = rename(temp_path, target_path) {
+        return match rename(old_path, target_path) {
+            Ok(()) => Err(anyhow!(
+                "Failed to install new binary: {e}; previous binary restored to {}",
+                target_path.display()
+            )),
+            Err(rollback_err) => Err(anyhow!(
+                "Failed to install new binary: {e}; rollback failed: {rollback_err}. \
+                 Original binary remains at {} and {} is missing",
+                old_path.display(),
+                target_path.display()
+            )),
+        };
+    }
+
+    // Succeeds unless another process still holds the old file; stale cleanup
+    // removes it later.
+    let _ = std::fs::remove_file(old_path);
+    Ok(())
+}
+
+#[cfg(any(windows, test))]
+fn swap_with_backup(temp_path: &Path, target_path: &Path, old_path: &Path) -> Result<()> {
+    swap_with_backup_rename(temp_path, target_path, old_path, |src, dst| {
+        std::fs::rename(src, dst)
+    })
+}
+
 fn replace_executable(temp_path: &Path, target_path: &Path) -> Result<()> {
     if let Some(parent) = target_path.parent() {
         std::fs::create_dir_all(parent)?;
@@ -715,23 +764,7 @@ fn replace_executable(temp_path: &Path, target_path: &Path) -> Result<()> {
             let pid = std::process::id();
             let old_path = target_path.with_file_name(format!("tokenix.exe.old.{}", pid));
 
-            // Rename running executable to .old
-            std::fs::rename(target_path, &old_path).with_context(|| {
-                format!(
-                    "Failed to rename current executable {} to temporary .old backup",
-                    target_path.display()
-                )
-            })?;
-
-            // Move new executable into place
-            if let Err(e) = std::fs::rename(temp_path, target_path) {
-                // Try rolling back if moving the new binary fails
-                let _ = std::fs::rename(&old_path, target_path);
-                return Err(anyhow!("Failed to install new binary: {e}"));
-            }
-
-            // Attempt to remove .old file immediately (succeeds if not locked, ignored otherwise)
-            let _ = std::fs::remove_file(&old_path);
+            swap_with_backup(temp_path, target_path, &old_path)?;
         } else {
             std::fs::rename(temp_path, target_path).with_context(|| {
                 format!(
@@ -1297,5 +1330,46 @@ bc0f1a0cb0050f79d6cbc336521d759aaf080fa8095ea2a32e49425d6ce7ddde *tokenix-window
         let interval = check_interval_secs();
         // default is 24 hours = 86400 secs
         assert!(interval >= 3600);
+    }
+
+    #[test]
+    fn windows_swap_reports_backup_path_when_rollback_fails() {
+        let target = Path::new("/install/tokenix.exe");
+        let old = Path::new("/install/tokenix.exe.old.42");
+        let temp = Path::new("/install/tokenix_download_42.tmp");
+        let mut calls = 0;
+        let err = swap_with_backup_rename(temp, target, old, |_, _| {
+            calls += 1;
+            match calls {
+                2 => Err(std::io::Error::other("target locked")),
+                3 => Err(std::io::Error::other("backup locked")),
+                _ => Ok(()),
+            }
+        })
+        .unwrap_err();
+        let msg = format!("{err:#}");
+        assert!(msg.contains("target locked"), "{msg}");
+        assert!(msg.contains("backup locked"), "{msg}");
+        assert!(msg.contains("/install/tokenix.exe.old.42"), "{msg}");
+        assert!(msg.contains("/install/tokenix.exe"), "{msg}");
+    }
+
+    #[test]
+    fn windows_swap_restores_previous_binary_when_move_fails() {
+        let dir = std::env::temp_dir().join(format!("tokenix-swap-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let target = dir.join("tokenix.exe");
+        let old = dir.join("tokenix.exe.old.test");
+        let temp = dir.join("missing-download.tmp");
+        std::fs::write(&target, b"old-binary").unwrap();
+
+        let err = swap_with_backup(&temp, &target, &old).unwrap_err();
+        let msg = format!("{err:#}");
+        assert!(msg.contains("previous binary restored"), "{msg}");
+        assert_eq!(std::fs::read(&target).unwrap(), b"old-binary");
+        assert!(!old.exists());
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
