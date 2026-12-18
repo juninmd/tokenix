@@ -290,7 +290,7 @@ Copilot or OpenCode to install into the current repository instead).
 
 ## 🖥 Dashboard
 
-Run bare `tokenix` (a build with the `tui` feature, which the release binaries have) for a terminal dashboard with fourteen tabs and no flags,
+Run bare `tokenix` (a build with the `tui` feature, which the release binaries have) for a terminal dashboard with thirteen tabs and no flags,
 grouped in four sections: **1·Overview**, **2·Code**, **3·Savings**, **4·Health**.
 `1`–`4` jump to a section, `←`/`→` walk the tabs, `↑`/`↓` move, `?` lists the keys
 of the current tab, `y` copies a report tab's text to the clipboard, `q` quits.
@@ -312,7 +312,6 @@ open a UI.
 | **Usage** | Absolute token spend and ≈USD cost from agent transcripts. `s` cycles daily · model · 5-hour blocks · project · session |
 | **Filters** | All 534 bundled filters by tool, with a live input → output preview and a per-filter token gauge |
 | **Studio** | Record → preview → generate filters. Ranks the biggest unfiltered token sinks first (`⚠`), marks filtered commands (`✓`) and recordings (`●`) |
-| **Graph** | Repo-wide symbol graph: god nodes, bottlenecks, blast-radius leaders |
 | **Tokenmap** | The repository as a tree weighted by token count, heaviest paths first |
 | **Discover** | Replays the current filters over past agent output: savings you could have had, plus commands no filter covers |
 | **Audit** | MCP/tool weight of each agent's effective system prompt, plus always-on instruction files and skills |
@@ -640,8 +639,8 @@ truncated.
 - **Secrets are not indexed.** `.env`, `.pem`, keystores and similar files are
   excluded.
 - **Supply chain:** releases publish `sha256sums.txt` and SLSA provenance.
-  Workflows are SHA-pinned and checked by `cargo-deny`, `zizmor` and OpenSSF
-  Scorecard. See [SECURITY.md](SECURITY.md).
+  Third-party actions are SHA-pinned and workflows are checked by `cargo-deny`,
+  `zizmor` and OpenSSF Scorecard. See [SECURITY.md](SECURITY.md).
 
 ---
 
