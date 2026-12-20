@@ -1,14 +1,17 @@
 name: Security Scan
 on:
   workflow_dispatch:
-  push:
-    branches: [main, master]
+  schedule:
+    - cron: '11 4 * * 1'
 
 # The reusable workflow declares no permissions of its own, so it inherits these.
 # Secret scans need read-only repo and PR metadata access.
 permissions:
   contents: read
   pull-requests: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   gitleaks:
     uses: juninmd/base-actions/.github/workflows/reusable-security-scan.yml@main

@@ -2,20 +2,25 @@ name: OpenSSF Scorecard
 
 # Continuously grades the repo's supply-chain posture (branch protection, pinned
 # deps, token permissions, dangerous workflow patterns, etc.) and surfaces results
-# in the Security tab.
+# in the Security tab. Runs weekly rather than on every main push.
 on:
   workflow_dispatch:
   branch_protection_rule:
-  push:
-    branches: [main]
+  schedule:
+    - cron: '37 5 * * 1'
 
 # Top-level read-only; the analysis job opts into the minimal extra scopes.
 permissions: read-all
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   analysis:
     name: Scorecard analysis
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       security-events: write # upload SARIF to code scanning
       id-token: write # publish results to the public OpenSSF dashboard

@@ -1,25 +1,25 @@
 name: ClusterFuzzLite PR fuzzing
 
+# Fuzzing is a heavy, time-based job. It no longer runs on every pull request:
+# only on version tags, manual dispatch, or a weekly schedule.
 on:
-  pull_request:
-    paths:
-      - ".clusterfuzzlite/**"
-      - "fuzz/**"
-      - "src/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - ".github/workflows/cflite_pr.yml"
+  push:
+    tags:
+      - 'v*'
+  schedule:
+    - cron: '23 3 * * 1'
   workflow_dispatch:
 
 permissions: read-all
 
 concurrency:
-  group: cflite-pr-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   fuzz:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:

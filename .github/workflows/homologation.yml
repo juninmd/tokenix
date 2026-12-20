@@ -1,16 +1,23 @@
 name: Homologation (Linux)
 
 # Validates the full CLI surface on Linux: build, smoke, integration, binary sanity.
-# Runs in addition to the fast unit-test job in rust.yml.
+# Runs on pull requests (fast ubuntu path) and on version tags/manual dispatch.
+# Main pushes are already covered by the PR that merged them, so the full
+# release build is not repeated on every push.
 
 on:
-  push:
-    branches: [main, master]
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:  # allow manual trigger from GitHub UI
 
 concurrency:
-  group: homologation-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -27,6 +34,7 @@ jobs:
   build:
     name: Build (Linux x86_64)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     outputs:
       binary-path: ${{ steps.bin.outputs.path }}
     steps:
@@ -42,14 +50,11 @@ jobs:
         run: rustup update stable && rustup default stable
 
       - name: Cache cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: linux-cargo-homologation-${{ hashFiles('Cargo.lock') }}
-          restore-keys: linux-cargo-homologation-
+          key: homologation
+          # Disable cache on tag releases; keep it on PRs/dispatch.
+          lookup-only: ${{ startsWith(github.ref, 'refs/tags/') }}
 
       - name: Build release
         run: cargo build --release --locked --features full
@@ -70,6 +75,7 @@ jobs:
     name: Homologation suite
     runs-on: ubuntu-latest
     needs: build
+    timeout-minutes: 20
 
     steps:
       - name: Harden runner
@@ -115,12 +121,15 @@ jobs:
           retention-days: 7
 
   # ─── Job 3: Binary sanity on aarch64 (native build) ─────────────────────
+  # Expensive ARM runner: only on version tags or manual dispatch.
   # Built natively on an ARM runner, matching the release workflow. Cross-compiling
   # aarch64/musl from x86 pulls openssl-sys (via hf-hub native-tls), which has no
   # cross OpenSSL available on the runner.
   cross-compile-check:
     name: Binary sanity (aarch64 native)
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
 
     steps:
       - name: Harden runner
@@ -135,14 +144,11 @@ jobs:
         run: rustup update stable && rustup default stable
 
       - name: Cache cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: linux-arm-${{ hashFiles('Cargo.lock') }}
-          restore-keys: linux-arm-
+          key: homologation-arm
+          # Disable cache on tag releases; keep it on dispatch.
+          lookup-only: ${{ startsWith(github.ref, 'refs/tags/') }}
 
       - name: Build release (native aarch64)
         run: cargo build --release --locked --features full
@@ -155,25 +161,30 @@ jobs:
           echo "PASS: aarch64 binary built natively"
 
   # Unit tests + clippy are NOT run here: rust.yml already runs the identical
-  # `cargo test --locked` and `cargo clippy` on the same push/PR events, so a
+  # `cargo test --locked` and `cargo clippy` on the same pull_request event, so a
   # second copy only burned runner minutes without adding coverage.
 
   # ─── Summary gate ────────────────────────────────────────────────────────
   homologation-gate:
     name: Homologation gate (required)
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     needs:
       - homologation
       - cross-compile-check
-    if: always()
+    if: always() && !cancelled()
     steps:
       - name: Check all jobs passed
         run: |
           echo "homologation : ${{ needs.homologation.result }}"
           echo "cross-compile: ${{ needs.cross-compile-check.result }}"
-          if [ "${{ needs.homologation.result }}" != "success" ] || \
-             [ "${{ needs.cross-compile-check.result }}" != "success" ]; then
-            echo "FAIL: one or more jobs did not succeed"
+          if [ "${{ needs.homologation.result }}" != "success" ]; then
+            echo "FAIL: homologation did not succeed"
+            exit 1
+          fi
+          if [ "${{ needs.cross-compile-check.result }}" != "success" ] && \
+             [ "${{ needs.cross-compile-check.result }}" != "skipped" ]; then
+            echo "FAIL: cross-compile-check did not succeed"
             exit 1
           fi
           echo "PASS: all homologation jobs succeeded"

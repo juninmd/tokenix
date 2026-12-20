@@ -2,13 +2,15 @@ name: SAST
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-      - master
+  schedule:
+    - cron: '41 3 * * 1'
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   sast:
