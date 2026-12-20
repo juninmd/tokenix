@@ -53,6 +53,8 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: homologation
+          # Disable cache on tag releases; keep it on PRs/dispatch.
+          lookup-only: ${{ startsWith(github.ref, 'refs/tags/') }}
 
       - name: Build release
         run: cargo build --release --locked --features full
@@ -145,6 +147,8 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: homologation-arm
+          # Disable cache on tag releases; keep it on dispatch.
+          lookup-only: ${{ startsWith(github.ref, 'refs/tags/') }}
 
       - name: Build release (native aarch64)
         run: cargo build --release --locked --features full

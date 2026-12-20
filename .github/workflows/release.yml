@@ -247,7 +247,7 @@ jobs:
     permissions:
       contents: write
     outputs:
-      sha: ${{ steps.commit.outputs.sha }}
+      revision: ${{ steps.commit.outputs.revision }}
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -295,7 +295,7 @@ jobs:
             grep -A1 '^name = "tokenix"$' Cargo.lock | grep -q "version = \"${VERSION}\"" \
               || { echo "::error::Cargo.lock version does not match tag ${TAG}"; exit 1; }
             echo "Verified release version ${VERSION} for tag ${TAG}; no bump commit."
-            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+            echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
@@ -307,7 +307,7 @@ jobs:
             git commit -am "chore(release): ${TAG} [skip ci]"
             git push origin HEAD:main
           fi
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   build:
     needs: [check-version, bump-version]
@@ -347,7 +347,7 @@ jobs:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.bump-version.outputs.sha }}
+          ref: ${{ needs.bump-version.outputs.revision }}
           persist-credentials: false
 
       - name: Install Rust
@@ -417,7 +417,7 @@ jobs:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.bump-version.outputs.sha }}
+          ref: ${{ needs.bump-version.outputs.revision }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -470,7 +470,7 @@ jobs:
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v2 # zizmor: ignore[superfluous-actions]
         with:
           tag_name: ${{ needs.check-version.outputs.tag }}
-          target_commitish: ${{ needs.bump-version.outputs.sha }}
+          target_commitish: ${{ needs.bump-version.outputs.revision }}
           name: tokenix ${{ needs.check-version.outputs.tag }}
           body: ${{ steps.changelog.outputs.notes }}
           draft: false
@@ -505,7 +505,7 @@ jobs:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.bump-version.outputs.sha }}
+          ref: ${{ needs.bump-version.outputs.revision }}
           persist-credentials: false
 
       - name: Install Rust
