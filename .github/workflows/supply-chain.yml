@@ -1,16 +1,22 @@
 name: Supply Chain
 
 # Dependency + workflow supply-chain gates. Complements security.yml (secret
-# scanning) and rust.yml (build/test). Runs on every PR and push, plus weekly so
-# newly-published advisories are caught even without a code change.
+# scanning) and rust.yml (build/test). Runs on pull requests, weekly for
+# newly-published advisories, and manual dispatch. The heavy install-path egress
+# audit (full release build) runs only on version tags / manual dispatch / the
+# weekly schedule, never on every PR/push.
 on:
   workflow_dispatch:
-  push:
-    branches: [main, master]
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
+  schedule:
+    - cron: '53 4 * * 1'
 
 concurrency:
-  group: supply-chain-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 # Default to read-only; jobs opt into the narrow extra scope they need.
@@ -23,6 +29,7 @@ jobs:
   cargo-deny:
     name: cargo-deny
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -40,6 +47,7 @@ jobs:
   zizmor:
     name: zizmor
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       security-events: write # upload SARIF to the Security tab (public repo)
@@ -63,7 +71,9 @@ jobs:
   # github); install must add zero. Any new endpoint here is a red flag.
   install-egress-audit:
     name: install-egress-audit
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       CARGO_TERM_COLOR: always
       CARGO_INCREMENTAL: "0"
@@ -76,15 +86,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Cache cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Build release binary
         run: cargo build --release --locked --features full
       # Run the install commands against a throwaway HOME so the runner is not
@@ -111,6 +113,7 @@ jobs:
     name: dependency-review
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4

@@ -2,11 +2,20 @@ name: Rust
 
 on:
   push:
-    branches: [main, master]
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
+  workflow_dispatch:
 
 concurrency:
-  group: rust-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 # Least privilege: this job only reads the repo.
@@ -19,10 +28,11 @@ env:
 
 jobs:
   # Release build is intentionally NOT compiled here: homologation.yml builds
-  # --release on every push/PR and release.yml builds the shipped binaries, so
-  # repeating it here only added ~5 min of wall clock.
+  # --release on version tags/manual dispatch, and release.yml builds the shipped
+  # binaries, so repeating it here only added ~5 min of wall clock.
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
@@ -34,16 +44,9 @@ jobs:
       - name: Install Rust toolchain
         run: rustup component add rustfmt clippy
       - name: Cache cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-lint-${{ hashFiles('Cargo.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-lint-
-            ${{ runner.os }}-cargo-
+          key: lint
       - name: Format
         run: cargo fmt --all -- --check
       - name: Clippy
@@ -52,29 +55,35 @@ jobs:
           cargo clippy --all-targets --locked -- -D warnings
           cargo clippy --all-targets --all-features --locked -- -D warnings
 
-  # Windows is a first-class target here (the hook rewrites PowerShell, quotes
-  # for cmd, and handles `C:\` paths), and none of that code was ever executed
-  # in CI while every leg ran on ubuntu only.
+  # Linux is the fast PR/push gate. Windows-specific paths (PowerShell/cmd/C:\)
+  # are still exercised, but on version tags or manual dispatch only — Windows
+  # runners are billed at 2x and no longer run on every push/PR.
   test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Harden runner
-        # harden-runner is Linux-only; skip it on the Windows leg.
-        if: runner.os == 'Linux'
         uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # rust-cache keys on the rustc version too and saves a fresh entry when it
-      # changes. The old actions/cache entry was keyed on Cargo.lock only: it
-      # kept hitting, restored a target/ that cargo could not reuse (all ~200
-      # deps were rebuilt on every run) and, being a hit, was never saved again.
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Test
+        run: |
+          cargo test --locked
+          cargo test --all-features --locked
+
+  test-windows:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Cache cargo
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Test
