@@ -16,23 +16,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# gitleaks-action@v3 requires pull-requests: read to scan PR diffs.
 permissions:
   contents: read
-  pull-requests: read
 jobs:
   check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Harden runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
-        with:
-          egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0 # Full history for reliable Gitleaks incremental scans
-          persist-credentials: false
-      - uses: juninmd/base-actions/validate-pr@main
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    permissions:
+      contents: read
+    uses: juninmd/base-actions/.github/workflows/reusable-validate.yml@main

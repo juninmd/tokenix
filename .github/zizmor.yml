@@ -1,0 +1,9 @@
+# zizmor policy for workflow static analysis.
+# Internal juninmd/base-actions workflows are referenced by @main (central
+# updates); every other action must be pinned to a full commit SHA.
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        "juninmd/base-actions/*": ref-pin
+        "*": hash-pin
