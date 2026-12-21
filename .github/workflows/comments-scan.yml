@@ -1,0 +1,29 @@
+name: Comments Scan
+
+# Scans secrets pasted into issues, PRs, comments and reviews.
+# Event-driven only (no schedule/cron) to keep Actions cost low.
+on:
+  issue_comment:
+    types: [created, edited]
+  issues:
+    types: [opened, edited]
+  pull_request_review:
+    types: [submitted, edited]
+  pull_request_review_comment:
+    types: [created, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  comments:
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    uses: juninmd/base-actions/.github/workflows/reusable-comments-scan.yml@main

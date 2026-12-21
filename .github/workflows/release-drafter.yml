@@ -1,9 +1,7 @@
 name: Release Drafter
 
-# Drafts the next release from merged PRs. Runs only on push to the default
-# branch: on `pull_request` events release-drafter cannot resolve its config at
-# the PR ref and falls back to the org `.github` repo, which 404s and fails the
-# check. There is no autolabeler config, so the PR run added nothing but noise.
+# Drafts the next release from merged PRs via the base-actions reusable
+# workflow. Runs only on push to the default branch to keep Actions cost low.
 on:
   push:
     branches: [main]
@@ -16,17 +14,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  update_release_draft:
+  draft:
     permissions:
       contents: write
-      pull-requests: read
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Harden runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
-        with:
-          egress-policy: audit
-      - uses: release-drafter/release-drafter@978bb0b30c5ee8cdd332ced253758157150d43f0 # v7.10.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      pull-requests: write
+      issues: write
+    uses: juninmd/base-actions/.github/workflows/reusable-release-drafter.yml@main
