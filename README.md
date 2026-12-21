@@ -650,7 +650,9 @@ The repository uses the shared [juninmd/base-actions](https://github.com/juninmd
 reusable workflows (`@main`) for the security and quality baseline, alongside the
 project's own Rust CI and release pipeline. Every workflow declares explicit
 least-privilege `permissions`, per-job `timeout-minutes`, and `concurrency` on PR
-paths; third-party actions are pinned to full commit SHAs.
+paths; third-party actions are pinned to full commit SHAs and
+`.github/zizmor.yml` enforces that policy (internal `juninmd/base-actions/*` by
+`@main`, everything else by hash).
 
 | Workflow | Reusable workflow / trigger | What it guards |
 |---|---|---|
