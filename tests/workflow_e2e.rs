@@ -284,3 +284,57 @@ fn facts_reports_a_tool_missing_in_three_sessions_with_its_repair() {
     let two = sb.tokenix_with_env(&["facts", "--md"], &env);
     assert_eq!(two.stdout.trim(), "", "{}", two.stdout);
 }
+
+#[test]
+fn filter_explain_resolves_local_trust_and_previews_without_running() {
+    let sb = Sandbox::new("filter-explain");
+    let run = sb.tokenix(&[
+        "filter",
+        "explain",
+        "cargo test --all",
+        "--json",
+        "--preview",
+    ]);
+    assert_eq!(run.code, 0, "{}", run.stderr);
+    let report: serde_json::Value = serde_json::from_str(&run.stdout).expect("json");
+    assert_eq!(report["effective_command"], "cargo test --all");
+    assert_eq!(report["matched"]["name"], "cargo-test");
+    assert_eq!(report["matched"]["source"], "bundled");
+    let before = report["preview"]["before_tokens"].as_u64().unwrap();
+    let after = report["preview"]["after_tokens"].as_u64().unwrap();
+    assert!(after < before, "filter must shrink its sample: {report}");
+
+    let help = sb.tokenix(&["filter", "explain", "cargo test --help", "--json"]);
+    assert_eq!(help.code, 0, "{}", help.stderr);
+    let help_report: serde_json::Value = serde_json::from_str(&help.stdout).expect("json");
+    assert_eq!(help_report["bypass"], "help flag");
+    assert!(help_report["matched"].is_null());
+
+    sb.write(
+        ".tokenix/filters/local.toml",
+        "[filters.mytool]\ndescription = \"local demo\"\nmatch_command = \"^mytool\\\\b\"\nmax_lines = 2\n",
+    );
+    let untrusted = sb.tokenix(&["filter", "explain", "mytool run", "--json"]);
+    assert_eq!(untrusted.code, 0, "{}", untrusted.stderr);
+    let untrusted_report: serde_json::Value =
+        serde_json::from_str(&untrusted.stdout).expect("json");
+    assert_eq!(untrusted_report["untrusted_repo_filters"], true);
+    assert!(untrusted_report["matched"].is_null());
+
+    assert_eq!(sb.tokenix(&["trust"]).code, 0);
+    let allowed = sb.tokenix(&["filter", "explain", "mytool run", "--json"]);
+    assert_eq!(allowed.code, 0, "{}", allowed.stderr);
+    let allowed_report: serde_json::Value = serde_json::from_str(&allowed.stdout).expect("json");
+    assert_eq!(allowed_report["matched"]["name"], "mytool");
+    assert_eq!(allowed_report["matched"]["source"], "local");
+    assert_eq!(allowed_report["untrusted_repo_filters"], false);
+
+    let text = sb.tokenix(&["filter", "explain", "cargo test --all", "--preview"]);
+    assert_eq!(text.code, 0, "{}", text.stderr);
+    assert!(
+        text.stdout.contains("cargo-test [bundled]"),
+        "{}",
+        text.stdout
+    );
+    assert!(text.stdout.contains("Tokens:"), "{}", text.stdout);
+}

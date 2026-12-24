@@ -665,9 +665,85 @@ pub fn find_filter_ranked<'a>(cmd: &str, groups: &'a [Vec<FilterDef>]) -> Option
     groups.iter().find_map(|g| find_filter(cmd, g))
 }
 
+/// A resolved filter plus the name and source group it came from.
+pub struct FilterMatch {
+    pub name: String,
+    pub source: &'static str,
+    pub filter: FilterDef,
+}
+
+/// Everything `tokenix filter explain` needs to show why a command compresses
+/// (or does not) without running it.
+pub struct FilterExplanation {
+    pub effective_command: String,
+    pub candidates: Vec<String>,
+    pub matched: Option<FilterMatch>,
+    pub bypass: Option<&'static str>,
+    pub untrusted_repo_filters: bool,
+}
+
+fn resolve_named_filters(
+    cmd: &str,
+    local: &[(String, FilterDef)],
+    user: &[(String, FilterDef)],
+    bundled: &[(String, FilterDef)],
+) -> Option<FilterMatch> {
+    for (source, group) in [("local", local), ("user", user), ("bundled", bundled)] {
+        let defs: Vec<FilterDef> = group.iter().map(|(_, f)| f.clone()).collect();
+        if let Some(idx) = find_filter_index(cmd, &defs) {
+            let (name, filter) = &group[idx];
+            return Some(FilterMatch {
+                name: name.clone(),
+                source,
+                filter: filter.clone(),
+            });
+        }
+    }
+    None
+}
+
+/// Resolve `cmd` through the same precedence and bypass rules the hook and
+/// `tokenix run` use, reporting the matched filter's name/source or the reason
+/// it passes through.
+pub fn explain_command(cmd: &str) -> FilterExplanation {
+    let effective_command = get_effective_command(cmd);
+    let candidates = prioritized_candidates(cmd);
+    let bypass = bypass_reason(cmd);
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let root = crate::store::find_project_root(&cwd);
+    let local_dir = root.join(".tokenix").join("filters");
+    let has_local_filters = local_dir.is_dir()
+        && std::fs::read_dir(&local_dir)
+            .map(|entries| {
+                entries
+                    .flatten()
+                    .any(|e| e.path().extension().and_then(|ext| ext.to_str()) == Some("toml"))
+            })
+            .unwrap_or(false);
+    let untrusted_repo_filters = has_local_filters && !repo_inputs_trusted(&root);
+
+    let matched = if bypass.is_some() {
+        None
+    } else {
+        resolve_named_filters(
+            cmd,
+            &load_local_filters_named(),
+            &load_user_filters_named(),
+            &load_bundled_filters_named(),
+        )
+    };
+
+    FilterExplanation {
+        effective_command,
+        candidates,
+        matched,
+        bypass,
+        untrusted_repo_filters,
+    }
+}
+
 /// First embedded `[[tests.<name>]].input` of one filter file, keyed by filter
 /// name.
-#[cfg_attr(not(feature = "tui"), allow(dead_code))]
 fn samples_in(content: &str) -> HashMap<String, String> {
     #[derive(Deserialize)]
     struct SampleCase {
@@ -696,7 +772,6 @@ fn samples_in(content: &str) -> HashMap<String, String> {
 /// user just generated carries its own `[[tests]]` and would otherwise show
 /// "no embedded sample" in the one place built to inspect it. Local overrides
 /// user overrides bundled, matching filter precedence.
-#[cfg_attr(not(feature = "tui"), allow(dead_code))]
 pub fn sample_inputs() -> HashMap<String, String> {
     let mut map = HashMap::new();
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
@@ -1028,7 +1103,10 @@ fn prioritized_candidates(cmd: &str) -> Vec<String> {
     candidates
 }
 
-pub fn find_filter<'a>(cmd: &str, filters: &'a [FilterDef]) -> Option<&'a FilterDef> {
+/// Why a command passes through untouched before any filter is considered:
+/// help/version/debug flags and YAML output are diagnostics the agent needs
+/// verbatim. Shared by `find_filter` and `tokenix filter explain`.
+pub fn bypass_reason(cmd: &str) -> Option<&'static str> {
     let effective = get_effective_command(cmd);
     let tokens = tokenize_command(&effective);
 
@@ -1045,7 +1123,7 @@ pub fn find_filter<'a>(cmd: &str, filters: &'a [FilterDef]) -> Option<&'a Filter
             || t_lower.starts_with("-help-")
     });
     if has_help {
-        return None;
+        return Some("help flag");
     }
 
     // 2. Version flags bypass: version output is short and shouldn't be masked as success.
@@ -1083,7 +1161,7 @@ pub fn find_filter<'a>(cmd: &str, filters: &'a [FilterDef]) -> Option<&'a Filter
     }
 
     if has_version && tokens.len() <= 3 {
-        return None;
+        return Some("version flag");
     }
 
     // 3. Debug/verbose flags bypass: keep troubleshooting logs intact
@@ -1098,7 +1176,7 @@ pub fn find_filter<'a>(cmd: &str, filters: &'a [FilterDef]) -> Option<&'a Filter
             || t_lower.starts_with("--log-level=trace")
     });
     if has_debug_or_verbose {
-        return None;
+        return Some("debug/verbose flag");
     }
 
     // 4. YAML check to prevent breaking YAML outputs
@@ -1109,8 +1187,18 @@ pub fn find_filter<'a>(cmd: &str, filters: &'a [FilterDef]) -> Option<&'a Filter
         || effective.contains("--format yaml")
         || effective.contains("--format=yaml");
     if has_yaml {
+        return Some("yaml output");
+    }
+
+    None
+}
+
+fn find_filter_index(cmd: &str, filters: &[FilterDef]) -> Option<usize> {
+    if bypass_reason(cmd).is_some() {
         return None;
     }
+    let effective = get_effective_command(cmd);
+    let tokens = tokenize_command(&effective);
 
     // 5. JSON check to prevent breaking JSON outputs unless explicitly handled by the filter
     let has_json = tokens.iter().enumerate().any(|(i, t)| {
@@ -1146,10 +1234,10 @@ pub fn find_filter<'a>(cmd: &str, filters: &'a [FilterDef]) -> Option<&'a Filter
     // Find the first filter that matches any prioritized candidate, resolving collisions
     // by picking the one with the longest (most specific) match_command pattern.
     for candidate in &prioritized_candidates {
-        let mut best_match: Option<&'a FilterDef> = None;
+        let mut best_match: Option<usize> = None;
         let mut max_len = 0;
 
-        for f in filters {
+        for (idx, f) in filters.iter().enumerate() {
             // Hot-path prefilter: skip compiling patterns whose mandatory
             // literal can't match this candidate (the common case — one
             // command vs hundreds of tool-anchored patterns).
@@ -1176,16 +1264,20 @@ pub fn find_filter<'a>(cmd: &str, filters: &'a [FilterDef]) -> Option<&'a Filter
                     let pattern_len = f.match_command.len();
                     if pattern_len > max_len {
                         max_len = pattern_len;
-                        best_match = Some(f);
+                        best_match = Some(idx);
                     }
                 }
             }
         }
-        if let Some(f) = best_match {
-            return Some(f);
+        if best_match.is_some() {
+            return best_match;
         }
     }
     None
+}
+
+pub fn find_filter<'a>(cmd: &str, filters: &'a [FilterDef]) -> Option<&'a FilterDef> {
+    find_filter_index(cmd, filters).map(|idx| &filters[idx])
 }
 
 pub fn tokenize_command(command: &str) -> Vec<String> {
@@ -2962,6 +3054,65 @@ mod tests {
             msg.contains("[a-z]{2,3}(?=x)"),
             "warning must still name the offending pattern: {msg:?}"
         );
+    }
+
+    #[test]
+    fn resolve_named_filters_respects_source_precedence_and_specificity() {
+        let local = parse_filter_file_named(
+            "[filters.local-tool]\nmatch_command = \"^mytool\\\\b\"\nmax_lines = 1\n",
+        );
+        let user = parse_filter_file_named(
+            "[filters.user-tool]\nmatch_command = \"^mytool\\\\b\"\nmax_lines = 2\n",
+        );
+        let bundled = parse_filter_file_named(
+            "[filters.bundled-tool]\nmatch_command = \"^mytool\\\\b\"\nmax_lines = 3\n",
+        );
+        let hit = resolve_named_filters("mytool run", &local, &user, &bundled)
+            .expect("local filter must win over user/bundled");
+        assert_eq!(hit.name, "local-tool");
+        assert_eq!(hit.source, "local");
+        assert_eq!(hit.filter.max_lines, Some(1));
+
+        let hit = resolve_named_filters("mytool run", &[], &user, &bundled)
+            .expect("user filter must win over bundled");
+        assert_eq!(hit.source, "user");
+        assert_eq!(hit.filter.max_lines, Some(2));
+
+        let hit =
+            resolve_named_filters("mytool run", &[], &[], &bundled).expect("bundled fallback");
+        assert_eq!(hit.source, "bundled");
+        assert_eq!(hit.filter.max_lines, Some(3));
+    }
+
+    #[test]
+    fn bypass_reason_names_help_version_debug_and_yaml() {
+        assert_eq!(bypass_reason("cargo test --help"), Some("help flag"));
+        assert_eq!(bypass_reason("git --version"), Some("version flag"));
+        assert_eq!(bypass_reason("version"), Some("version flag"));
+        assert_eq!(bypass_reason("pytest --debug"), Some("debug/verbose flag"));
+        assert_eq!(
+            bypass_reason("kubectl get pods -o yaml"),
+            Some("yaml output")
+        );
+        assert_eq!(bypass_reason("cargo test --all"), None);
+    }
+
+    #[test]
+    fn explain_command_matches_bundled_filter_without_running_it() {
+        let explanation = explain_command("cargo test --all");
+        assert_eq!(explanation.effective_command, "cargo test --all");
+        assert!(explanation.bypass.is_none());
+        let matched = explanation.matched.expect("cargo test must match a filter");
+        assert_eq!(matched.name, "cargo-test");
+        assert_eq!(matched.source, "bundled");
+        assert!(explanation
+            .candidates
+            .iter()
+            .any(|c| c == "cargo test --all"));
+
+        let help = explain_command("cargo test --help");
+        assert_eq!(help.bypass, Some("help flag"));
+        assert!(help.matched.is_none());
     }
 
     #[test]

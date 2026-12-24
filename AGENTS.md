@@ -325,6 +325,12 @@ prefilter narrows candidates before any regex compiles; `find_filter` matches vi
 `derive_command_candidates()`. Measured on Windows with 528 bundled + 231 user
 filters, the hook stays in single-digit milliseconds.
 
+`tokenix filter explain "<command>" [--preview] [--json]` resolves a shell
+command through the same bypass rules and local > user > bundled precedence as
+the hook, reporting the effective command, candidates, matched filter/source
+(or untrusted repo-local state), and optionally the before/after token counts
+from the matched filter's embedded sample. It runs nothing.
+
 Engine invariants: `never_worse` (a filtered result never costs more bytes than
 raw) · `head_lines`+`tail_lines` form a first+last window with an inline
 `[... N lines omitted ...]` marker · `priority_lines` survive every sizing cut · a bare `max_lines` (no head/tail/priority) on a failed run

@@ -697,6 +697,17 @@ enum FilterAction {
         #[arg(long)]
         require_all: bool,
     },
+    /// Explain how a shell command resolves through the filter chain (without running it)
+    Explain {
+        /// Shell command to resolve (quote it: "cargo test --all")
+        command: String,
+        /// Emit machine-readable JSON instead of text
+        #[arg(long)]
+        json: bool,
+        /// Show before/after tokens from the matched filter's embedded sample output
+        #[arg(long)]
+        preview: bool,
+    },
 }
 
 #[cfg(feature = "authoring")]
@@ -1163,6 +1174,11 @@ fn main() -> Result<()> {
                 FilterAction::Verify { name, require_all } => {
                     cmd_filter::cmd_filter_verify(name.as_deref(), require_all)
                 }
+                FilterAction::Explain {
+                    command,
+                    json,
+                    preview,
+                } => cmd_filter::cmd_filter_explain(&command, json, preview),
             }
         }
         Commands::Trust { status } => cmd_filter::cmd_trust(status),
