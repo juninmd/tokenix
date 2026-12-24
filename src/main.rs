@@ -2,6 +2,7 @@ mod artifacts;
 #[cfg(feature = "forensics")]
 mod benchmark;
 mod blast;
+mod callpath;
 mod chunker;
 mod cmd_filter;
 mod compress;
@@ -304,6 +305,25 @@ enum Commands {
         depth: usize,
         #[arg(short, long, default_value_t = 50)]
         limit: usize,
+        #[command(flatten)]
+        render: RenderArgs,
+        #[arg(short, long, default_value = ".")]
+        path: PathBuf,
+    },
+    /// Show the shortest call path from one symbol to another
+    Path {
+        /// Symbol or file path to start from
+        from: String,
+        /// Symbol or file path to reach
+        to: String,
+        #[arg(
+            long,
+            default_value_t = 12,
+            help = "Maximum caller-to-callee hops to follow"
+        )]
+        max_depth: usize,
+        #[arg(long, help = "Shorthand for --format json")]
+        json: bool,
         #[command(flatten)]
         render: RenderArgs,
         #[arg(short, long, default_value = ".")]
@@ -1075,6 +1095,14 @@ fn main() -> Result<()> {
             render,
             path,
         } => cmd_flow(&symbol, depth, limit, &render, &path),
+        Commands::Path {
+            from,
+            to,
+            max_depth,
+            json,
+            render,
+            path,
+        } => cmd_path(&from, &to, max_depth, json, &render, &path),
         Commands::Deps {
             file,
             reverse,
@@ -1786,6 +1814,36 @@ fn cmd_flow(
         &graph::render_relations(&relations, &title, format)?,
         render,
         &format!("{} graph", render.format),
+    )
+}
+
+fn cmd_path(
+    from: &str,
+    to: &str,
+    max_depth: usize,
+    json: bool,
+    render: &RenderArgs,
+    path: &Path,
+) -> Result<()> {
+    if max_depth == 0 {
+        anyhow::bail!("--max-depth must be >= 1");
+    }
+    let format = pick_format(
+        render,
+        json,
+        &[
+            graph::Format::Text,
+            graph::Format::Json,
+            graph::Format::Mermaid,
+            graph::Format::Dot,
+        ],
+    )?;
+    let conn = open_existing_index(path)?;
+    let report = callpath::analyze(&conn, from, to, max_depth)?;
+    emit(
+        &callpath::render(&report, format)?,
+        render,
+        &format!("call path {}", render.format),
     )
 }
 
@@ -4751,6 +4809,11 @@ fn help_catalog() -> String {
             "flow",
             "<symbol>",
             "Forward execution flow from an entry point",
+        ),
+        (
+            "path",
+            "<from> <to>",
+            "Shortest call path between two symbols",
         ),
         ("pack", "", "Bundle focused context for hookless tools"),
         ("deps", "<file>", "File-level import dependencies"),
