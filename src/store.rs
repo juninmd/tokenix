@@ -696,12 +696,17 @@ pub fn graph_node_kinds(conn: &Connection) -> Result<Vec<String>> {
     Ok(rows.filter_map(|r| r.ok()).collect())
 }
 
-pub fn graph_callers(conn: &Connection, symbol: &str, limit: usize) -> Result<Vec<GraphRelation>> {
-    graph_relations(conn, symbol, limit, true)
+pub fn graph_callers(
+    conn: &Connection,
+    symbol: &str,
+    depth: usize,
+    limit: usize,
+) -> Result<Vec<GraphRelation>> {
+    graph_relations(conn, symbol, depth, limit, true)
 }
 
 pub fn graph_callees(conn: &Connection, symbol: &str, limit: usize) -> Result<Vec<GraphRelation>> {
-    graph_relations(conn, symbol, limit, false)
+    graph_relations(conn, symbol, 1, limit, false)
 }
 
 #[cfg(feature = "tui")]
@@ -829,24 +834,54 @@ pub fn graph_flow(
     Ok(relations)
 }
 
+/// Direct or transitive relations around `symbol`, walked breadth-first up to
+/// `depth` hops. A node is expanded once, so call cycles terminate and each
+/// edge is emitted once.
 fn graph_relations(
     conn: &Connection,
     symbol: &str,
+    depth: usize,
     limit: usize,
     callers: bool,
 ) -> Result<Vec<GraphRelation>> {
-    let nodes = exact_nodes_if_present(search_graph_nodes(conn, symbol, 20)?, symbol);
+    let start_ids: Vec<i64> = exact_nodes_if_present(search_graph_nodes(conn, symbol, 20)?, symbol)
+        .into_iter()
+        .map(|node| node.chunk_id)
+        .collect();
+    if start_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+
     let mut relations = Vec::new();
-    let mut seen = std::collections::HashSet::new();
-    for node in nodes {
-        for relation in relations_for_node(conn, node.chunk_id, callers)? {
-            if seen.insert(graph_relation_key(&relation)) {
+    let mut seen_edges = std::collections::HashSet::new();
+    let mut seen_nodes: std::collections::HashSet<i64> = start_ids.iter().copied().collect();
+    let mut frontier = start_ids;
+
+    for _ in 0..depth.max(1) {
+        let mut next = Vec::new();
+        for node_id in &frontier {
+            for relation in relations_for_node(conn, *node_id, callers)? {
+                if !seen_edges.insert(graph_relation_key(&relation)) {
+                    continue;
+                }
+                let neighbor = if callers {
+                    relation.from.chunk_id
+                } else {
+                    relation.to.chunk_id
+                };
+                if seen_nodes.insert(neighbor) {
+                    next.push(neighbor);
+                }
                 relations.push(relation);
                 if relations.len() >= limit {
                     return Ok(relations);
                 }
             }
         }
+        if next.is_empty() {
+            break;
+        }
+        frontier = next;
     }
     Ok(relations)
 }
@@ -1765,10 +1800,72 @@ mod tests {
         );
         assert!(nodes.iter().any(|node| node.name == "run_hook_post"));
 
-        let callers = graph_callers(&conn, "run_hook", 10).unwrap();
+        let callers = graph_callers(&conn, "run_hook", 1, 10).unwrap();
         assert_eq!(callers.len(), 1);
         assert_eq!(callers[0].from.name, "main");
     }
+
+    #[test]
+    fn graph_callers_walks_transitive_callers_with_cycle_guard() {
+        let conn = Connection::open_in_memory().unwrap();
+        init_schema(&conn, 4).unwrap();
+        let file_id = upsert_file(&conn, "src/lib.rs", 1.0, "hash").unwrap();
+        let mut ids = Vec::new();
+        for (i, name) in ["leaf", "mid", "top"].into_iter().enumerate() {
+            let id = insert_chunk(
+                &conn,
+                NewChunk {
+                    file_id,
+                    path: "src/lib.rs",
+                    start: 1 + i * 4,
+                    end: 3 + i * 4,
+                    symbol: name,
+                    kind: "function",
+                    content: "fn f() {}",
+                    token_count: 3,
+                },
+            )
+            .unwrap();
+            insert_graph_node(
+                &conn,
+                id,
+                file_id,
+                "src/lib.rs",
+                name,
+                "function",
+                1 + i * 4,
+                3 + i * 4,
+            )
+            .unwrap();
+            ids.push(id);
+        }
+        let (leaf, mid, top) = (ids[0], ids[1], ids[2]);
+        // top -> mid -> leaf, plus leaf -> top closes a cycle.
+        insert_graph_edge(&conn, top, mid, "mid", "references").unwrap();
+        insert_graph_edge(&conn, mid, leaf, "leaf", "references").unwrap();
+        insert_graph_edge(&conn, leaf, top, "top", "references").unwrap();
+
+        let direct = graph_callers(&conn, "leaf", 1, 10).unwrap();
+        assert_eq!(direct.len(), 1);
+        assert_eq!(direct[0].from.name, "mid");
+
+        let two_hops = graph_callers(&conn, "leaf", 2, 10).unwrap();
+        assert_eq!(two_hops.len(), 2);
+        assert!(two_hops.iter().any(|r| r.from.name == "top"));
+
+        // Opening the cycle reaches the edge back to the start exactly once.
+        let deep = graph_callers(&conn, "leaf", 10, 10).unwrap();
+        assert_eq!(deep.len(), 3);
+        assert_eq!(
+            deep.iter()
+                .filter(|r| r.from.name == "mid" && r.to.name == "leaf")
+                .count(),
+            1
+        );
+
+        assert_eq!(graph_callers(&conn, "leaf", 10, 2).unwrap().len(), 2);
+    }
+
     #[test]
     fn test_index_staleness_fingerprint_auto_update() {
         let now = SystemTime::now()

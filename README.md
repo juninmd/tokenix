@@ -399,7 +399,7 @@ has the full evidence review.
 |---|---|
 | `tokenix read FILE` | Smart reader: outline for large files, full text for small ones (`--symbol`, `--lines`, `--mode full\|outline\|signatures\|diff\|density:X`) |
 | `tokenix symbols QUERY` | Find indexed symbols by name or path (`--kind` filters by symbol type) |
-| `tokenix callers SYMBOL` | Symbols that call or reference a symbol (`--format text\|json\|mermaid\|dot\|html`) |
+| `tokenix callers SYMBOL` | Symbols that call or reference a symbol; `--depth N` follows transitive callers breadth-first (`--format text\|json\|mermaid\|dot\|html`) |
 | `tokenix callees SYMBOL` | Symbols a symbol calls or references |
 | `tokenix deps FILE` | File-level import dependencies (`--reverse`, `--transitive`, `--format text\|json\|mermaid\|dot`) |
 | `tokenix flow SYMBOL` | Forward call-flow trace (`--depth`, `--format text\|json\|mermaid\|dot\|html`) |
@@ -494,6 +494,8 @@ cannot draw is an error listing the ones it can. `mermaid` prints a fenced block
 ready for Markdown; `dot` is Graphviz; `html` is a standalone page for call
 graphs. `modules --format mermaid` draws the modules with the number of calls
 between them, and `blast --format mermaid` draws the hop layers of a diff.
+
+**`tokenix callers`:** `--depth/-d` (1 = direct callers), `--limit/-l` (20)
 
 **`tokenix flow`:** `--depth/-d` (3), `--limit/-l` (50)
 

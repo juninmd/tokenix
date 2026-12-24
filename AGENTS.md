@@ -65,7 +65,7 @@ so resolution never silently raises it.
 |---|---|
 | `chunker.rs` | Symbol-aware chunking, `count_tokens`, outline generation, `enforce_token_cap` |
 | `indexer.rs` | Walks + indexes files. `filter_entry` (dirs) vs `should_index` (files) are separate on purpose |
-| `store.rs` | SQLite access, `index_staleness`, graph tables, hook log, `global_dir()`, `find_project_root` |
+| `store.rs` | SQLite access, `index_staleness`, graph tables (incl. depth-bounded BFS in `graph_callers` / `graph_flow`), hook log, `global_dir()`, `find_project_root` |
 | `graph.rs` | Symbol graph, PageRank, import graph, and the shared output formats: `Format` + `render_relations` / `render_imports` (text · json · mermaid · dot · html) |
 | `freshness.rs` | Inline pre-command refresh of dirty files (inline path), fails open |
 | `modules.rs` | Louvain community detection over `graph_edges` — `tokenix modules`; `detect_module_map` also returns the calls between modules (Mermaid/DOT) |
@@ -228,6 +228,11 @@ outlines for big files, `pack`, and output filters. `init_schema` drops the
 would fail every chunk write); the inbound-edge repair in `graph.rs` finds
 candidate callers with an `instr` scan, uncapped. Do not reintroduce a retrieval
 command without an A/B measurement against the agent's native grep.
+
+**`callers --depth N` walks the reverse call graph breadth-first.** Depth 1
+stays the default (direct callers only). Expanded nodes are marked before
+enqueueing, so call cycles terminate and each edge is emitted once; the MCP
+`tokenix_graph` `callers` direction takes the same `depth`.
 
 **Hook exit codes:** `0` = pass through · `2` = block tool (stderr becomes the
 agent's context). Never exit `1`.
