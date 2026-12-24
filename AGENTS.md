@@ -70,6 +70,7 @@ so resolution never silently raises it.
 | `freshness.rs` | Inline pre-command refresh of dirty files (inline path), fails open |
 | `modules.rs` | Louvain community detection over `graph_edges` — `tokenix modules`; `detect_module_map` also returns the calls between modules (Mermaid/DOT) |
 | `blast.rs` | Diff → changed symbols → reverse call graph (`tokenix blast`) |
+| `cycles.rs` | Circular dependency detection over resolved file imports and the symbol reference graph (`tokenix cycles`): iterative Kosaraju SCCs, deterministic closed-walk rendering in text/json/mermaid/dot, `--check` exit 1 for CI |
 | `hook.rs` | `PreToolUse` handler — Grep `head_limit` cap and Bash/PowerShell filter rewrite (incl. OpenCode V1/V2 payloads); `Read` is never intercepted |
 | `compress.rs` | Generic output compression, bare `\r` redraw collapse, priority-preserving head/tail cuts, base64 redaction, token ceiling, `TOKENIX_HOLDOUT` control sampling, EOL preservation |
 | `filters.rs` | `FilterDef` schema, filter resolution, `apply_filter_with_exit` |
@@ -233,6 +234,14 @@ command without an A/B measurement against the agent's native grep.
 stays the default (direct callers only). Expanded nodes are marked before
 enqueueing, so call cycles terminate and each edge is emitted once; the MCP
 `tokenix_graph` `callers` direction takes the same `depth`.
+
+**`cycles` reports strongly connected components, not just back-edges.** Import
+cycles use only resolved repo-internal edges (`resolved_path IS NOT NULL`); call
+cycles use the symbol reference graph. Components smaller than two nodes and
+self-loops are ignored (recursion/self-import is not an architectural cycle).
+Kosaraju runs iteratively so deep chains cannot overflow the stack, results are
+sorted by size then members for deterministic output, and `--check` exits 1
+when any cycle is found without hiding the rendered report.
 
 **Hook exit codes:** `0` = pass through · `2` = block tool (stderr becomes the
 agent's context). Never exit `1`.

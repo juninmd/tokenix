@@ -526,6 +526,25 @@ pub fn file_imports(conn: &Connection, path: &str, reverse: bool) -> Result<Vec<
     Ok(rows.filter_map(|r| r.ok()).collect())
 }
 
+/// Every stored file-level import, ordered deterministically. Used by
+/// `tokenix cycles` to inspect the whole import graph at once.
+pub fn all_import_edges(conn: &Connection) -> Result<Vec<ImportEdge>> {
+    let mut stmt = conn.prepare(
+        "SELECT source_path, target, resolved_path, kind, line FROM graph_imports
+         ORDER BY source_path, line, target",
+    )?;
+    let rows = stmt.query_map([], |row| {
+        Ok(ImportEdge {
+            source_path: row.get(0)?,
+            target: row.get(1)?,
+            resolved_path: row.get(2)?,
+            kind: row.get(3)?,
+            line: row.get::<_, i64>(4)? as usize,
+        })
+    })?;
+    Ok(rows.filter_map(|r| r.ok()).collect())
+}
+
 /// All indexed file paths — the resolution universe for import targets.
 pub fn all_file_paths(conn: &Connection) -> Result<Vec<String>> {
     let mut stmt = conn.prepare("SELECT path FROM files")?;

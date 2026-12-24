@@ -7,6 +7,7 @@ mod cmd_filter;
 mod compress;
 #[cfg(feature = "forensics")]
 mod conversation_audit;
+mod cycles;
 #[cfg(feature = "forensics")]
 mod discover;
 /// Documentation screenshots are a test-time artifact, so this never ships in
@@ -331,6 +332,31 @@ enum Commands {
     Modules {
         #[arg(long, default_value_t = 12, help = "How many modules to show")]
         top: usize,
+        #[arg(long, help = "Shorthand for --format json")]
+        json: bool,
+        #[command(flatten)]
+        render: RenderArgs,
+        #[arg(short, long, default_value = ".")]
+        path: PathBuf,
+    },
+    /// Find circular file imports or symbol call/reference cycles
+    Cycles {
+        #[arg(
+            long,
+            value_enum,
+            default_value = "imports",
+            help = "Which graph to scan: imports | calls | all"
+        )]
+        kind: cycles::CycleKind,
+        #[arg(
+            short,
+            long,
+            default_value_t = 20,
+            help = "Maximum cycles reported per graph"
+        )]
+        limit: usize,
+        #[arg(long, help = "Exit 1 when at least one cycle is found (useful in CI)")]
+        check: bool,
         #[arg(long, help = "Shorthand for --format json")]
         json: bool,
         #[command(flatten)]
@@ -1071,6 +1097,14 @@ fn main() -> Result<()> {
             render,
             path,
         } => cmd_modules(top, json, &render, &path),
+        Commands::Cycles {
+            kind,
+            limit,
+            check,
+            json,
+            render,
+            path,
+        } => cmd_cycles(kind, limit, check, json, &render, &path),
         Commands::Gain {
             path,
             history,
@@ -1818,6 +1852,37 @@ fn cmd_modules(top: usize, json: bool, render: &RenderArgs, path: &Path) -> Resu
         ),
     };
     emit(&body, render, &format!("modules {}", render.format))
+}
+
+fn cmd_cycles(
+    kind: cycles::CycleKind,
+    limit: usize,
+    check: bool,
+    json: bool,
+    render: &RenderArgs,
+    path: &Path,
+) -> Result<()> {
+    if limit == 0 {
+        anyhow::bail!("limit must be >= 1");
+    }
+    let format = pick_format(
+        render,
+        json,
+        &[
+            graph::Format::Text,
+            graph::Format::Json,
+            graph::Format::Mermaid,
+            graph::Format::Dot,
+        ],
+    )?;
+    let conn = open_existing_index(path)?;
+    let report = cycles::analyze(&conn, kind, limit)?;
+    let body = cycles::render(&report, format)?;
+    emit(&body, render, &format!("cycles {}", render.format))?;
+    if check && report.has_cycles() {
+        anyhow::bail!("circular dependencies found");
+    }
+    Ok(())
 }
 
 fn cmd_deps(
@@ -4689,6 +4754,11 @@ fn help_catalog() -> String {
         ),
         ("pack", "", "Bundle focused context for hookless tools"),
         ("deps", "<file>", "File-level import dependencies"),
+        (
+            "cycles",
+            "",
+            "Find circular file imports or symbol call cycles",
+        ),
         ("blast", "", "Symbols that depend on your uncommitted diff"),
         (
             "modules",
