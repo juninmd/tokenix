@@ -322,12 +322,12 @@ fn filter_explain_resolves_local_trust_and_previews_without_running() {
     assert!(untrusted_report["matched"].is_null());
 
     assert_eq!(sb.tokenix(&["trust"]).code, 0);
-    let trusted = sb.tokenix(&["filter", "explain", "mytool run", "--json"]);
-    assert_eq!(trusted.code, 0, "{}", trusted.stderr);
-    let trusted_report: serde_json::Value = serde_json::from_str(&trusted.stdout).expect("json");
-    assert_eq!(trusted_report["matched"]["name"], "mytool");
-    assert_eq!(trusted_report["matched"]["source"], "local");
-    assert_eq!(trusted_report["untrusted_repo_filters"], false);
+    let allowed = sb.tokenix(&["filter", "explain", "mytool run", "--json"]);
+    assert_eq!(allowed.code, 0, "{}", allowed.stderr);
+    let allowed_report: serde_json::Value = serde_json::from_str(&allowed.stdout).expect("json");
+    assert_eq!(allowed_report["matched"]["name"], "mytool");
+    assert_eq!(allowed_report["matched"]["source"], "local");
+    assert_eq!(allowed_report["untrusted_repo_filters"], false);
 
     let text = sb.tokenix(&["filter", "explain", "cargo test --all", "--preview"]);
     assert_eq!(text.code, 0, "{}", text.stderr);
