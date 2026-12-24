@@ -590,15 +590,37 @@ fn compress_status_poll(lines: &[&str]) -> String {
 }
 
 fn is_priority_line(line: &str) -> bool {
+    is_error_line(line) || is_warning_line(line)
+}
+
+fn is_warning_line(line: &str) -> bool {
     let t = line.trim();
-    t.starts_with("error")
-        || t.starts_with("warning")
-        || t.starts_with("FAIL")
-        || t.starts_with("panic")
-        || t.contains("error[")
-        || t.contains("warning[")
-        || t.contains("ERROR")
-        || t.contains("FAILED")
+    t.contains("warning[") || starts_with_ignore_case(t, "warning")
+}
+
+/// Case-insensitive on purpose: `Error:` (Node, Prisma), `Traceback` and
+/// `fatal:` are as common as rustc's lowercase `error`.
+fn is_error_line(line: &str) -> bool {
+    let t = line.trim();
+    ["error", "fail", "fatal", "panic", "traceback", "exception"]
+        .iter()
+        .any(|word| starts_with_ignore_case(t, word))
+        || [
+            "error:",
+            "error[",
+            "Error:",
+            "ERROR",
+            "FAILED",
+            "Exception:",
+            "panicked at",
+        ]
+        .iter()
+        .any(|mark| t.contains(mark))
+}
+
+fn starts_with_ignore_case(s: &str, prefix: &str) -> bool {
+    s.get(..prefix.len())
+        .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
 }
 
 /// Aggressive truncation for very long output - keeps only errors, head, tail
@@ -1216,7 +1238,8 @@ fn truncate_head_tail(lines: &[&str], head: usize, tail: usize) -> String {
 }
 
 /// Like `truncate_head_tail`, but never drops failure/diagnostic priority
-/// lines from the omitted middle slice (up to 30 priority lines).
+/// lines from the omitted middle slice (up to 30 priority lines, errors first:
+/// a run of warnings must not use up the room of the error after it).
 fn truncate_head_tail_preserving_priority(lines: &[&str], head: usize, tail: usize) -> String {
     const MAX_MIDDLE_PRIORITY: usize = 30;
     let total = lines.len();
@@ -1224,12 +1247,12 @@ fn truncate_head_tail_preserving_priority(lines: &[&str], head: usize, tail: usi
         return lines.join("\n");
     }
     let middle = &lines[head..total - tail];
-    let priority: Vec<&str> = middle
-        .iter()
-        .copied()
-        .filter(|l| is_priority_line(l))
-        .take(MAX_MIDDLE_PRIORITY)
-        .collect();
+    let errors = (0..middle.len()).filter(|&i| is_error_line(middle[i]));
+    let warnings =
+        (0..middle.len()).filter(|&i| !is_error_line(middle[i]) && is_warning_line(middle[i]));
+    let mut picked: Vec<usize> = errors.chain(warnings).take(MAX_MIDDLE_PRIORITY).collect();
+    picked.sort_unstable();
+    let priority: Vec<&str> = picked.into_iter().map(|i| middle[i]).collect();
     if priority.is_empty() {
         return truncate_head_tail(lines, head, tail);
     }
@@ -1636,6 +1659,49 @@ mod eol_tests {
         assert!(out.contains("ERROR: database connection refused"), "{out}");
         assert!(out.contains("[... 84 lines omitted ...]"), "{out}");
     }
+
+    #[test]
+    fn long_output_keeps_errors_from_the_omitted_middle() {
+        for error in [
+            "ERROR: record 90 rejected: duplicate key",
+            "Error: connect ECONNREFUSED 127.0.0.1:5432",
+            "error: record 90 rejected",
+            "fatal: unable to access remote",
+            "worker-3 | panicked at src/worker.rs:10:5",
+        ] {
+            let mut lines: Vec<String> = (0..180)
+                .map(|i| {
+                    format!(
+                        "sku-{i:04} name=item{} price={}",
+                        i * 7919 % 1000,
+                        i * 31 % 97
+                    )
+                })
+                .collect();
+            lines[90] = error.to_string();
+            let out = compress_bash_output("./import.sh", &lines.join("\n"));
+            assert!(out.contains(error), "{error} was dropped: {out}");
+            assert!(out.contains("119 lines omitted"), "{out}");
+        }
+    }
+
+    #[test]
+    fn a_run_of_warnings_does_not_push_the_error_out() {
+        let mut lines: Vec<String> = (0..200)
+            .map(|i| {
+                format!(
+                    "warning: field f{} is deprecated in v{}",
+                    i * 7 % 191,
+                    i * 3 % 89
+                )
+            })
+            .collect();
+        lines[150] = "error: schema is invalid".to_string();
+        let refs: Vec<&str> = lines.iter().map(String::as_str).collect();
+        let out = truncate_head_tail_preserving_priority(&refs, 40, 20);
+        assert!(out.contains("error: schema is invalid"), "{out}");
+        assert!(out.contains("[... 110 lines omitted ...]"), "{out}");
+    }
 }
 
 /// Absolute ceiling on how many tokens any single compressed output may cost.
@@ -1934,13 +2000,8 @@ fn generic_aggressive_compress(s: &str) -> String {
     if result.len() > 100 {
         const HEAD: usize = 40;
         const TAIL: usize = 20;
-        if result.len() > HEAD + TAIL {
-            let omitted = result.len() - HEAD - TAIL;
-            let mut truncated = result[..HEAD].to_vec();
-            truncated.push(format!("[... {} lines omitted ...]", omitted));
-            truncated.extend(result[result.len() - TAIL..].to_vec());
-            return truncated.join("\n");
-        }
+        let refs: Vec<&str> = result.iter().map(String::as_str).collect();
+        return truncate_head_tail_preserving_priority(&refs, HEAD, TAIL);
     }
 
     result.join("\n")
