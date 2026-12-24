@@ -93,6 +93,81 @@ fn callers_depth_walks_transitive_callers() {
 }
 
 #[test]
+fn path_finds_shortest_call_chain_and_respects_max_depth() {
+    let sb = Sandbox::indexed("call-path");
+
+    let text = sb.tokenix(&["path", "main", "apply_tax"]);
+    assert_eq!(text.code, 0, "{}", text.stderr);
+    assert!(
+        text.stdout
+            .contains("Call path: `main` -> `apply_tax` (2 hops)"),
+        "{}",
+        text.stdout
+    );
+    let main_pos = text.stdout.find("[function] main").unwrap();
+    let invoice_pos = text.stdout.find("[function] invoice_total").unwrap();
+    let tax_pos = text.stdout.find("[function] apply_tax").unwrap();
+    assert!(
+        main_pos < invoice_pos && invoice_pos < tax_pos,
+        "{}",
+        text.stdout
+    );
+
+    let json_run = sb.tokenix(&["path", "main", "apply_tax", "--json"]);
+    assert_eq!(json_run.code, 0, "{}", json_run.stderr);
+    let report: serde_json::Value = serde_json::from_str(&json_run.stdout).expect("path json");
+    assert_eq!(report["found"], true, "{report}");
+    assert_eq!(report["hops"], 2, "{report}");
+    let names: Vec<&str> = report["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| n["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["main", "invoice_total", "apply_tax"]);
+    assert_eq!(report["steps"][0]["from"]["name"], "main", "{report}");
+    assert_eq!(
+        report["steps"][0]["to"]["name"], "invoice_total",
+        "{report}"
+    );
+    assert_eq!(report["steps"][1]["to"]["name"], "apply_tax", "{report}");
+    assert!(
+        report["steps"][0]["reference"]
+            .as_str()
+            .unwrap()
+            .contains("invoice_total"),
+        "{report}"
+    );
+
+    let shallow = sb.tokenix(&["path", "main", "apply_tax", "--max-depth", "1"]);
+    assert_eq!(shallow.code, 0, "{}", shallow.stderr);
+    assert!(
+        shallow.stdout.contains("No call path") && shallow.stdout.contains("within 1 hop(s)"),
+        "{}",
+        shallow.stdout
+    );
+
+    let missing = sb.tokenix(&["path", "main", "no_such_symbol", "--json"]);
+    assert_eq!(missing.code, 0, "{}", missing.stderr);
+    let missing: serde_json::Value = serde_json::from_str(&missing.stdout).expect("missing json");
+    assert_eq!(missing["found"], false, "{missing}");
+
+    let mermaid = sb.tokenix(&["path", "main", "apply_tax", "--format", "mermaid"]);
+    assert_eq!(mermaid.code, 0, "{}", mermaid.stderr);
+    assert!(
+        mermaid.stdout.starts_with("```mermaid"),
+        "{}",
+        mermaid.stdout
+    );
+    let dot = sb.tokenix(&["path", "main", "apply_tax", "--format", "dot"]);
+    assert_eq!(dot.code, 0, "{}", dot.stderr);
+    assert!(dot.stdout.starts_with("digraph callpath"), "{}", dot.stdout);
+
+    let zero = sb.tokenix(&["path", "main", "apply_tax", "--max-depth", "0"]);
+    assert_ne!(zero.code, 0, "{}", zero.stdout);
+}
+
+#[test]
 fn read_outlines_a_large_file_and_extracts_one_symbol_exactly() {
     let sb = Sandbox::indexed("read");
     let file = sb.path("src/billing.rs");

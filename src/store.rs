@@ -915,6 +915,24 @@ fn exact_nodes_if_present(mut nodes: Vec<GraphNode>, symbol: &str) -> Vec<GraphN
     nodes
 }
 
+/// Every graph relation with both endpoints resolved, in a deterministic order.
+/// One query for whole-graph walks (shortest call path) instead of one per node.
+pub fn all_graph_relations(conn: &Connection) -> Result<Vec<GraphRelation>> {
+    let mut stmt = conn.prepare(
+        "SELECT
+            from_node.chunk_id, from_node.path, from_node.name, from_node.kind, from_node.start_line, from_node.end_line,
+            to_node.chunk_id, to_node.path, to_node.name, to_node.kind, to_node.start_line, to_node.end_line,
+            e.reference, e.edge_kind
+         FROM graph_edges e
+         JOIN graph_nodes from_node ON from_node.chunk_id = e.caller_chunk_id
+         JOIN graph_nodes to_node ON to_node.chunk_id = e.callee_chunk_id
+         ORDER BY from_node.chunk_id, to_node.path, to_node.start_line, to_node.name,
+                  to_node.chunk_id, e.reference",
+    )?;
+    let rows = stmt.query_map([], graph_relation_from_row)?;
+    Ok(rows.filter_map(|row| row.ok()).collect())
+}
+
 pub fn relations_for_node(
     conn: &Connection,
     chunk_id: i64,
