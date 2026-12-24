@@ -32,11 +32,11 @@ Test the hook manually:
 ```bash
 tokenix index .
 
-# Should intercept (exit 2) — large file
-echo '{"tool_name":"Read","tool_input":{"file_path":"src/main.rs"}}' | cargo run -- hook; echo $?
+# Passes through (no output, exit 0): Read is never intercepted
+echo '{"tool_name":"Read","tool_input":{"file_path":"src/main.rs"}}' | cargo run -q -- hook; echo $?
 
-# Should pass through (exit 0) — small file
-echo '{"tool_name":"Read","tool_input":{"file_path":"Cargo.toml"}}' | cargo run -- hook; echo $?
+# Rewritten to `tokenix run ...` (exit 0): cargo test has a filter
+echo '{"tool_name":"Bash","tool_input":{"command":"cargo test"}}' | cargo run -q -- hook; echo $?
 ```
 
 ## Project structure
@@ -62,9 +62,9 @@ Each `chunk_*` function returns a `Vec<Chunk>`. A chunk has a `symbol`, `kind`, 
 
 ## Critical rules
 
-**Never break hook fallback.** `hook.rs::run_hook()` must always `exit(0)` on any error — including missing index, stale index, parse failures, and Ollama errors. A non-zero exit breaks the user's AI session.
+**Never break hook fallback.** `hook.rs::run_hook()` must always `exit(0)` on any error — including a missing index, a stale index, parse failures and panics. A non-zero exit breaks the user's AI session.
 
-**Hook exit codes:** `0` = pass through · `2` = intercept. Never exit `1`.
+**Hook exit codes:** `0` = pass through · `2` = block the tool. Never exit `1`.
 
 **Directory filtering:** `filter_entry` for directories uses ONLY `IGNORED_DIRS`. Do NOT call `should_index()` on directories — it returns `false` for dirs without extensions and breaks traversal.
 

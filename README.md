@@ -277,7 +277,7 @@ format.
 
 | Agent | Install | Integration | Guide |
 |---|---|---|---|
-| **Claude Code** | `tokenix install-hook --tool claude-code` | `PreToolUse` + `PostToolUse` hooks in `settings.json` | [docs/agents/claude-code.md](docs/agents/claude-code.md) |
+| **Claude Code** | `tokenix install-hook --tool claude-code` | `PreToolUse` hook in `settings.json` | [docs/agents/claude-code.md](docs/agents/claude-code.md) |
 | **OpenAI Codex CLI** | `tokenix install-hook --tool codex` | `PreToolUse` + `PostToolUse` hooks + `tx-read`/`tx-symbols` helpers | [docs/agents/codex.md](docs/agents/codex.md) |
 | **GitHub Copilot** | `tokenix install-hook --tool copilot` | `PreToolUse` + `PostToolUse` hooks; `--local` commits them to `.github/` | [docs/agents/copilot.md](docs/agents/copilot.md) |
 | **Antigravity** | `tokenix install-hook --tool antigravity` | Native plugin | [docs/agents/antigravity.md](docs/agents/antigravity.md) |
@@ -333,6 +333,8 @@ open a UI.
 <td><img src=".github/prints/pack.png" alt="Pack tab" /></td>
 </tr>
 </table>
+
+<sub>Drawn by the real dashboard over this repository. <code>./scripts/readme-prints.sh</code> redraws all of them.</sub>
 
 ---
 
@@ -429,7 +431,6 @@ has the full evidence review.
 | `tokenix tokenmap` | Directory tree weighted by token count, heaviest paths first (`--format html`) |
 | `tokenix benchmark` | Reproducible token-reduction benchmark, vanilla vs tokenix (`--json`) |
 | `tokenix filter list\|active\|generate\|record\|verify\|explain` | Browse, generate, record, golden-test, and explain (filter resolution + optional sample preview) output filters |
-
 | `tokenix prompt-audit` | Audit MCP/tool token weight across agents (`--agent`, `--recommend`, `--profile-impact`, `--json`) |
 | `tokenix session-audit` | Health check: index, hook events, MCP/tool weight, cache hygiene |
 | `tokenix conversation-audit` | Scan local conversation histories for token-waste patterns (`--generate` prints ready-to-run filter commands) |
@@ -698,7 +699,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). `./scripts/verify.sh` runs every CI gate
 locally, in CI order: fmt, clippy, unit, golden and end-to-end tests, release build
 and the homologation scripts. It never
 touches your real `~/.tokenix`. New filters need at least two golden cases, and
-[`AGENTS.md`](AGENTS.md) lists the engine rules a change must not break.
+[`AGENTS.md`](AGENTS.md) lists the engine rules a change must not break;
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) explains them.
 
 ## 📄 License
 

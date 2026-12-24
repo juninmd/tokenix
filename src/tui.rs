@@ -2739,11 +2739,10 @@ mod tests {
     /// `cargo test --bin tokenix render_docs_svg -- --ignored --nocapture`
     ///
     /// Only tabs whose content is public by construction are rendered here —
-    /// bundled filters, this repo's own symbols and files, and build info. Tabs
-    /// backed by transcripts (Usage, Gain) are deliberately
-    /// excluded until they are seeded with synthetic fixtures: rendering them
-    /// from a real machine is exactly the leak this whole approach exists to
-    /// avoid.
+    /// bundled filters, this repo's own symbols and files, and build info. Usage
+    /// reads the agents' transcripts and is deliberately excluded. Gain reads the
+    /// hook log, so it is drawn only from an explicit `TOKENIX_HOME`:
+    /// `scripts/readme-prints.sh` fills a throwaway one by running real commands.
     // The doc comment has to precede the attributes: between `#[test]` and
     // `#[ignore]` it makes rustc re-apply `#[test]` in the expansion
     // (`duplicate_macro_attributes`), which fails the `-D warnings` gate.
@@ -2783,7 +2782,12 @@ mod tests {
         let out = std::path::Path::new(".github/prints");
         std::fs::create_dir_all(out).expect("prints dir");
 
-        for (tab, name) in SAFE_TABS {
+        let mut tabs = SAFE_TABS.to_vec();
+        if std::env::var_os("TOKENIX_HOME").is_some() {
+            tabs.push((Cmd::Gain, "gain"));
+        }
+
+        for (tab, name) in &tabs {
             let mut shell = new_shell(Entry {
                 tab: *tab,
                 usage_group: 0,
