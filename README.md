@@ -419,7 +419,7 @@ has the full evidence review.
 | `tokenix install-hook` / `remove-hook` | Install or remove agent hooks and instructions (default `--tool all`) |
 | `tokenix install-binary` | Copy the running executable to a per-user bin dir and put it on PATH |
 | `tokenix update` | Check for, install, or toggle automatic updates from GitHub releases (`--check`, `--auto`, `--enable-auto`, `--disable-auto`) |
-| `tokenix doctor` | Diagnose the install: filter inventory, filter config and recording state |
+| `tokenix doctor` | Diagnose the install: filter inventory, filter config and recording state. `--fix` sets aside (`.toml.bak`) your copies of bundled filters whose rules cannot compile, so the bundled version applies again |
 | `tokenix gain` | Tokens removed, split by source (command filters vs Grep cap), holdout control counts, and session shape. Dollar estimates only with `--cost-estimate` / `--economics` |
 | `tokenix discover` | Replay current filters over past agent output: recoverable savings plus uncovered commands (`--agent`, `--top`, `--json`) |
 | `tokenix facts [PATH]` | Environment facts this repo's sessions keep rediscovering by failing at them (`pytest` not on PATH, `python -m pytest` works). Needs the failure in 3 sessions; retires when the bare tool works again. Report only: `--md` prints lines to paste into `AGENTS.md` / `CLAUDE.md` (`--min-sessions`, `--since-days`, `--agent`, `--all-projects`, `--json`) |
@@ -563,7 +563,7 @@ embedded golden cases**, and CI also enforces the rules below.
   final frame while CRLF (`\r\n`) line endings are left intact.
 - **Never worse.** A filtered result never costs more bytes than the raw output.
 - **Every regex compiles.** An invalid pattern would silently disable its rule;
-  CI fails on one in a bundled filter, and `tokenix doctor` lists them in yours.
+  CI fails on one in a bundled filter, and `tokenix doctor` lists them in yours (`--fix` sets aside a broken copy of a bundled one).
 - **stderr is opt-in per filter** (`filter_stderr = true`). The cargo filters set it,
   because rustc writes every diagnostic there. `block_caps` then keeps each
   warning's message and location and drops its snippet; errors keep theirs.
