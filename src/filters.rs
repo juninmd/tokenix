@@ -2703,10 +2703,11 @@ fn apply_category_caps(lines: Vec<String>, caps: &[CategoryCap]) -> Vec<String> 
     out
 }
 
-/// Line-level failure hint for the bare-`max_lines` rescue. Looser than
-/// `output_has_failure_signal` on purpose: it only runs once the run is already
-/// known to have failed, where `upload failed: ... AccessDenied` must survive.
-fn is_failure_line(line: &str) -> bool {
+/// Line-level failure hint for the bare-`max_lines` rescue and for lines of other
+/// programs inside cargo output. Looser than `output_has_failure_signal` on
+/// purpose: a false hit only keeps one extra line, while
+/// `upload failed: ... AccessDenied` must survive.
+pub(crate) fn is_failure_line(line: &str) -> bool {
     use std::sync::OnceLock;
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
