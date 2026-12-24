@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1008 612" width="1008" height="612" font-family="ui-monospace,'SF Mono','Cascadia Mono',Consolas,'DejaVu Sans Mono',monospace" font-size="14">
+<rect width="100%" height="100%" rx="6" fill="#0d1117"/>
+<text xml:space="preserve" x="0.00" y="13.60" fill="#e6edf3">┌ tokenix  1·Overview  2·Code </text>
+<text xml:space="preserve" x="252.00" y="13.60" fill="#39c5cf" font-weight="bold"> 3·Savings </text>
+<text xml:space="preserve" x="344.40" y="13.60" fill="#e6edf3"> 4·Health ──────────────────────────────────────────────────────────── ? help ┐</text>
+<text xml:space="preserve" x="0.00" y="31.60" fill="#e6edf3">│ </text>
+<text xml:space="preserve" x="16.80" y="31.60" fill="#39c5cf" font-weight="bold">Gain</text>
+<text xml:space="preserve" x="50.40" y="31.60" fill="#e6edf3"> │ Usage │ Filters │ Studio │ Discover                                                                           │</text>
+<text xml:space="preserve" x="0.00" y="49.60" fill="#e6edf3">└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘</text>
+<text xml:space="preserve" x="0.00" y="67.60" fill="#e6edf3">┌ gain ────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐</text>
+<text xml:space="preserve" x="0.00" y="85.60" fill="#e6edf3">│scope  </text>
+<text xml:space="preserve" x="67.20" y="85.60" fill="#39c5cf" font-weight="bold">this repo</text>
+<text xml:space="preserve" x="142.80" y="85.60" fill="#e6edf3">   ·   10 hook calls                                                                                  │</text>
+<text xml:space="preserve" x="0.00" y="103.60" fill="#e6edf3">│                                                                                                                      │</text>
+<text xml:space="preserve" x="0.00" y="121.60" fill="#e6edf3">│</text>
+<text xml:space="preserve" x="8.40" y="121.60" fill="#3fb950" font-weight="bold"> ✦ TOKENS SAVED  20,548</text>
+<text xml:space="preserve" x="201.60" y="121.60" fill="#e6edf3">  ·  81.5% less than without tokenix                                                           │</text>
+<text xml:space="preserve" x="0.00" y="139.60" fill="#e6edf3">│   </text>
+<text xml:space="preserve" x="33.60" y="139.60" fill="#3fb950">███████████████████████░░░░░</text>
+<text xml:space="preserve" x="268.80" y="139.60" fill="#e6edf3">                                                                                       │</text>
+<text xml:space="preserve" x="0.00" y="157.60" fill="#e6edf3">│                                                                                                                      │</text>
+<text xml:space="preserve" x="0.00" y="175.60" fill="#e6edf3">│</text>
+<text xml:space="preserve" x="8.40" y="175.60" fill="#e6edf3" font-weight="bold">token summary</text>
+<text xml:space="preserve" x="117.60" y="175.60" fill="#e6edf3">                                                                                                         │</text>
+<text xml:space="preserve" x="0.00" y="193.60" fill="#e6edf3">│  original   </text>
+<text xml:space="preserve" x="117.60" y="193.60" fill="#d29922">25,212</text>
+<text xml:space="preserve" x="168.00" y="193.60" fill="#e6edf3">                                                                                                   │</text>
+<text xml:space="preserve" x="0.00" y="211.60" fill="#e6edf3">│  optimized  </text>
+<text xml:space="preserve" x="117.60" y="211.60" fill="#39c5cf">4,664</text>
+<text xml:space="preserve" x="159.60" y="211.60" fill="#e6edf3">                                                                                                    │</text>
+<text xml:space="preserve" x="0.00" y="229.60" fill="#e6edf3">│  saved      </text>
+<text xml:space="preserve" x="117.60" y="229.60" fill="#3fb950" font-weight="bold">20,548</text>
+<text xml:space="preserve" x="168.00" y="229.60" fill="#e6edf3">                                                                                                   │</text>
+<text xml:space="preserve" x="0.00" y="247.60" fill="#e6edf3">│  calls      8 intercepted (80%) · 2 passed                                                                           │</text>
+<text xml:space="preserve" x="0.00" y="265.60" fill="#e6edf3">│                                                                                                                      │</text>
+<text xml:space="preserve" x="0.00" y="283.60" fill="#e6edf3">│</text>
+<text xml:space="preserve" x="8.40" y="283.60" fill="#e6edf3" font-weight="bold">index</text>
+<text xml:space="preserve" x="50.40" y="283.60" fill="#e6edf3">                                                                                                                 │</text>
+<text xml:space="preserve" x="0.00" y="301.60" fill="#e6edf3">│</text>
+<text xml:space="preserve" x="8.40" y="301.60" fill="#39c5cf" font-weight="bold">       696,526  </text>
+<text xml:space="preserve" x="142.80" y="301.60" fill="#e6edf3">tokens indexed                                                                                        │</text>
+<text xml:space="preserve" x="0.00" y="319.60" fill="#e6edf3">│</text>
+<text xml:space="preserve" x="8.40" y="319.60" fill="#39c5cf">           613  </text>
+<text xml:space="preserve" x="142.80" y="319.60" fill="#e6edf3">files  ·  </text>
+<text xml:space="preserve" x="226.80" y="319.60" fill="#39c5cf">4446</text>
+<text xml:space="preserve" x="260.40" y="319.60" fill="#e6edf3"> chunks                                                                                 │</text>
+<text xml:space="preserve" x="0.00" y="337.60" fill="#e6edf3">│                                                                                                                      │</text>
+<text xml:space="preserve" x="0.00" y="355.60" fill="#e6edf3">│</text>
+<text xml:space="preserve" x="8.40" y="355.60" fill="#e6edf3" font-weight="bold">by tool</text>
+<text xml:space="preserve" x="67.20" y="355.60" fill="#e6edf3">                                                                                                               │</text>
+<text xml:space="preserve" x="0.00" y="373.60" fill="#e6edf3">│  Bash                8 </text>
+<text xml:space="preserve" x="210.00" y="373.60" fill="#3fb950">   20,548  </text>
+<text xml:space="preserve" x="302.40" y="373.60" fill="#e6edf3">██████████████                                                                     │</text>
+<text xml:space="preserve" x="0.00" y="391.60" fill="#e6edf3">│                                                                                                                      │</text>
+<text xml:space="preserve" x="0.00" y="409.60" fill="#e6edf3">│</text>
+<text xml:space="preserve" x="8.40" y="409.60" fill="#e6edf3" font-weight="bold">by command</text>
+<text xml:space="preserve" x="92.40" y="409.60" fill="#e6edf3">  · filter savings                                                                                          │</text>
+<text xml:space="preserve" x="0.00" y="427.60" fill="#e6edf3">│   #  command            calls      saved   share                                                                     │</text>
+<text xml:space="preserve" x="0.00" y="445.60" fill="#e6edf3">│   1  git show HEAD          1 </text>
+<text xml:space="preserve" x="268.80" y="445.60" fill="#3fb950">     6,698  </text>
+<text xml:space="preserve" x="369.60" y="445.60" fill="#e6edf3"> 32.6%  ████████████                                                       │</text>
+<text xml:space="preserve" x="0.00" y="463.60" fill="#e6edf3">│   2  git diff HEAD~3        1 </text>
+<text xml:space="preserve" x="268.80" y="463.60" fill="#3fb950">     6,417  </text>
+<text xml:space="preserve" x="369.60" y="463.60" fill="#e6edf3"> 31.2%  ███████████░                                                       │</text>
+<text xml:space="preserve" x="0.00" y="481.60" fill="#e6edf3">│   3  git log                3 </text>
+<text xml:space="preserve" x="268.80" y="481.60" fill="#3fb950">     4,237  </text>
+<text xml:space="preserve" x="369.60" y="481.60" fill="#e6edf3"> 20.6%  ████████░░░░                                                       │</text>
+<text xml:space="preserve" x="0.00" y="499.60" fill="#e6edf3">│   4  cargo metadata         1 </text>
+<text xml:space="preserve" x="268.80" y="499.60" fill="#3fb950">     2,097  </text>
+<text xml:space="preserve" x="369.60" y="499.60" fill="#e6edf3"> 10.2%  ████░░░░░░░░                                                       │</text>
+<text xml:space="preserve" x="0.00" y="517.60" fill="#e6edf3">│   5  cargo tree             1 </text>
+<text xml:space="preserve" x="268.80" y="517.60" fill="#3fb950">     1,090  </text>
+<text xml:space="preserve" x="369.60" y="517.60" fill="#e6edf3">  5.3%  ██░░░░░░░░░░                                                       │</text>
+<text xml:space="preserve" x="0.00" y="535.60" fill="#e6edf3">│   6  git status             1 </text>
+<text xml:space="preserve" x="268.80" y="535.60" fill="#3fb950">         9  </text>
+<text xml:space="preserve" x="369.60" y="535.60" fill="#e6edf3">  0.0%  ░░░░░░░░░░░░                                                       │</text>
+<text xml:space="preserve" x="0.00" y="553.60" fill="#e6edf3">│                                                                                                                      │</text>
+<text xml:space="preserve" x="0.00" y="571.60" fill="#e6edf3">│press c for the per-model cost estimate                                                                               │</text>
+<text xml:space="preserve" x="0.00" y="589.60" fill="#e6edf3">└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘</text>
+<text xml:space="preserve" x="0.00" y="607.60" fill="#e6edf3">←→: tab · ↑↓: scroll · c: cost · a: all-projects · r: refresh · q: quit                                                 </text>
+</svg>

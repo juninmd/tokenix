@@ -3,39 +3,39 @@
 <text xml:space="preserve" x="0.00" y="13.60" fill="#e6edf3">┌ tokenix  1·Overview </text>
 <text xml:space="preserve" x="184.80" y="13.60" fill="#39c5cf" font-weight="bold"> 2·Code </text>
 <text xml:space="preserve" x="252.00" y="13.60" fill="#e6edf3"> 3·Savings  4·Health ──────────────────────────────────────────────────────────── ? help ┐</text>
-<text xml:space="preserve" x="0.00" y="31.60" fill="#e6edf3">│ Symbols │ Graph │ Modules │ </text>
-<text xml:space="preserve" x="252.00" y="31.60" fill="#39c5cf" font-weight="bold">Blast</text>
-<text xml:space="preserve" x="294.00" y="31.60" fill="#e6edf3"> │ Pack │ Tokenmap                                                                  │</text>
+<text xml:space="preserve" x="0.00" y="31.60" fill="#e6edf3">│ Symbols │ Modules │ </text>
+<text xml:space="preserve" x="184.80" y="31.60" fill="#39c5cf" font-weight="bold">Blast</text>
+<text xml:space="preserve" x="226.80" y="31.60" fill="#e6edf3"> │ Pack │ Tokenmap                                                                          │</text>
 <text xml:space="preserve" x="0.00" y="49.60" fill="#e6edf3">└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘</text>
 <text xml:space="preserve" x="0.00" y="67.60" fill="#e6edf3">┌ blast ───────────────────────────────────────────────────────────────────────────────────────────────────────────────┐</text>
-<text xml:space="preserve" x="0.00" y="85.60" fill="#e6edf3">│# Blast radius vs HEAD~1 — 29 changed file(s), 105 changed symbol(s)                                                  │</text>
+<text xml:space="preserve" x="0.00" y="85.60" fill="#e6edf3">│# Blast radius vs HEAD~1 — 12 changed file(s), 35 changed symbol(s)                                                   │</text>
 <text xml:space="preserve" x="0.00" y="103.60" fill="#e6edf3">│                                                                                                                      │</text>
 <text xml:space="preserve" x="0.00" y="121.60" fill="#e6edf3">│## Changed symbols                                                                                                    │</text>
-<text xml:space="preserve" x="0.00" y="139.60" fill="#e6edf3">│- sample_git_status (function)  src/benchmark.rs:144                                                                  │</text>
-<text xml:space="preserve" x="0.00" y="157.60" fill="#e6edf3">│- sample_git_log (function)  src/benchmark.rs:155                                                                     │</text>
-<text xml:space="preserve" x="0.00" y="175.60" fill="#e6edf3">│- sample_cargo_check (function)  src/benchmark.rs:175                                                                 │</text>
-<text xml:space="preserve" x="0.00" y="193.60" fill="#e6edf3">│- sample_file_listing (function)  src/benchmark.rs:219                                                                │</text>
-<text xml:space="preserve" x="0.00" y="211.60" fill="#e6edf3">│- print_internal_graph_stats (function)  src/benchmark.rs:264                                                         │</text>
-<text xml:space="preserve" x="0.00" y="229.60" fill="#e6edf3">│- measure_targeted_workflows (function)  src/benchmark.rs:336                                                         │</text>
-<text xml:space="preserve" x="0.00" y="247.60" fill="#e6edf3">│- cmd_trust (function)  src/cmd_filter.rs:1140                                                                        │</text>
-<text xml:space="preserve" x="0.00" y="265.60" fill="#e6edf3">│- compress_bash_output_for_stream (function)  src/compress.rs:221                                                     │</text>
-<text xml:space="preserve" x="0.00" y="283.60" fill="#e6edf3">│- is_priority_line (function)  src/compress.rs:586                                                                    │</text>
-<text xml:space="preserve" x="0.00" y="301.60" fill="#e6edf3">│- aggressive_truncate (function)  src/compress.rs:599                                                                 │</text>
-<text xml:space="preserve" x="0.00" y="319.60" fill="#e6edf3">│- truncate_head_tail_preserving_priority (function)  src/compress.rs:1195                                             │</text>
-<text xml:space="preserve" x="0.00" y="337.60" fill="#e6edf3">│- compress_output_inner (function)  src/compress.rs:1445                                                              │</text>
-<text xml:space="preserve" x="0.00" y="355.60" fill="#e6edf3">│- collapse_cr_redraws (function)  src/compress.rs:1472                                                                │</text>
-<text xml:space="preserve" x="0.00" y="373.60" fill="#e6edf3">│- cr_redraws_collapse_to_final_frame (function)  src/compress.rs:1567                                                 │</text>
-<text xml:space="preserve" x="0.00" y="391.60" fill="#e6edf3">│- middle_range_truncation_keeps_priority_errors (function)  src/compress.rs:1580                                      │</text>
-<text xml:space="preserve" x="0.00" y="409.60" fill="#e6edf3">│- PostDialect (enum)  src/compress.rs:2264                                                                            │</text>
-<text xml:space="preserve" x="0.00" y="427.60" fill="#e6edf3">│- parse_post_input (function)  src/compress.rs:2320                                                                   │</text>
-<text xml:space="preserve" x="0.00" y="445.60" fill="#e6edf3">│- run_hook_post (function)  src/compress.rs:2356                                                                      │</text>
-<text xml:space="preserve" x="0.00" y="463.60" fill="#e6edf3">│- run_hook_post (function)  src/compress.rs:2385                                                                      │</text>
-<text xml:space="preserve" x="0.00" y="481.60" fill="#e6edf3">│- run_hook_post (function)  src/compress.rs:2424                                                                      │</text>
-<text xml:space="preserve" x="0.00" y="499.60" fill="#e6edf3">│- holdout_rate_from_str (function)  src/compress.rs:2626                                                              │</text>
-<text xml:space="preserve" x="0.00" y="517.60" fill="#e6edf3">│- should_holdout_with (function)  src/compress.rs:2640                                                                │</text>
-<text xml:space="preserve" x="0.00" y="535.60" fill="#e6edf3">│- should_holdout (function)  src/compress.rs:2659                                                                     │</text>
-<text xml:space="preserve" x="0.00" y="553.60" fill="#e6edf3">│- run_command_and_compress (function)  src/compress.rs:2675                                                           │</text>
-<text xml:space="preserve" x="0.00" y="571.60" fill="#e6edf3">│- run_command_and_compress (function)  src/compress.rs:2703                                                           │</text>
+<text xml:space="preserve" x="0.00" y="139.60" fill="#e6edf3">│- CycleKind (enum)  src/cycles.rs:19                                                                                  │</text>
+<text xml:space="preserve" x="0.00" y="157.60" fill="#e6edf3">│- Cycle (struct)  src/cycles.rs:26                                                                                    │</text>
+<text xml:space="preserve" x="0.00" y="175.60" fill="#e6edf3">│- CycleReport (struct)  src/cycles.rs:38                                                                              │</text>
+<text xml:space="preserve" x="0.00" y="193.60" fill="#e6edf3">│- CycleReport (impl)  src/cycles.rs:47                                                                                │</text>
+<text xml:space="preserve" x="0.00" y="211.60" fill="#e6edf3">│- has_cycles (function)  src/cycles.rs:48                                                                             │</text>
+<text xml:space="preserve" x="0.00" y="229.60" fill="#e6edf3">│- Graph (struct)  src/cycles.rs:54                                                                                    │</text>
+<text xml:space="preserve" x="0.00" y="247.60" fill="#e6edf3">│- build_graph (function)  src/cycles.rs:63                                                                            │</text>
+<text xml:space="preserve" x="0.00" y="265.60" fill="#e6edf3">│- strongly_connected (function)  src/cycles.rs:97                                                                     │</text>
+<text xml:space="preserve" x="0.00" y="283.60" fill="#e6edf3">│- closed_walk (function)  src/cycles.rs:146                                                                           │</text>
+<text xml:space="preserve" x="0.00" y="301.60" fill="#e6edf3">│- detect_cycles (function)  src/cycles.rs:180                                                                         │</text>
+<text xml:space="preserve" x="0.00" y="319.60" fill="#e6edf3">│- import_edges (function)  src/cycles.rs:216                                                                          │</text>
+<text xml:space="preserve" x="0.00" y="337.60" fill="#e6edf3">│- call_edges (function)  src/cycles.rs:223                                                                            │</text>
+<text xml:space="preserve" x="0.00" y="355.60" fill="#e6edf3">│- analyze (function)  src/cycles.rs:235                                                                               │</text>
+<text xml:space="preserve" x="0.00" y="373.60" fill="#e6edf3">│- append_section (function)  src/cycles/render.rs:8                                                                   │</text>
+<text xml:space="preserve" x="0.00" y="391.60" fill="#e6edf3">│- format_text (function)  src/cycles/render.rs:30                                                                     │</text>
+<text xml:space="preserve" x="0.00" y="409.60" fill="#e6edf3">│- node_id (function)  src/cycles/render.rs:40                                                                         │</text>
+<text xml:space="preserve" x="0.00" y="427.60" fill="#e6edf3">│- escaped_label (function)  src/cycles/render.rs:49                                                                   │</text>
+<text xml:space="preserve" x="0.00" y="445.60" fill="#e6edf3">│- format_mermaid (function)  src/cycles/render.rs:53                                                                  │</text>
+<text xml:space="preserve" x="0.00" y="463.60" fill="#e6edf3">│- format_dot (function)  src/cycles/render.rs:87                                                                      │</text>
+<text xml:space="preserve" x="0.00" y="481.60" fill="#e6edf3">│- render (function)  src/cycles/render.rs:118                                                                         │</text>
+<text xml:space="preserve" x="0.00" y="499.60" fill="#e6edf3">│- report_with (function)  src/cycles/render.rs:133                                                                    │</text>
+<text xml:space="preserve" x="0.00" y="517.60" fill="#e6edf3">│- one_cycle (function)  src/cycles/render.rs:142                                                                      │</text>
+<text xml:space="preserve" x="0.00" y="535.60" fill="#e6edf3">│- renders_text_json_mermaid_and_dot (function)  src/cycles/render.rs:152                                              │</text>
+<text xml:space="preserve" x="0.00" y="553.60" fill="#e6edf3">│- empty_report_says_no_cycles_in_every_format (function)  src/cycles/render.rs:175                                    │</text>
+<text xml:space="preserve" x="0.00" y="571.60" fill="#e6edf3">│- edges (function)  src/cycles/tests.rs:3                                                                             │</text>
 <text xml:space="preserve" x="0.00" y="589.60" fill="#e6edf3">└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘</text>
 <text xml:space="preserve" x="0.00" y="607.60" fill="#e6edf3">←→: tab · ↑↓: scroll · s: base (HEAD~1) · d: hops (2) · y: copy · ?: help · q                                           </text>
 </svg>
