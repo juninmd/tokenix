@@ -217,6 +217,66 @@ fn graph_commands_export_mermaid_dot_and_html() {
     assert_ne!(blast.code, 0);
 }
 
+#[test]
+fn cycles_finds_import_and_call_cycles_and_checks_ci_exit_code() {
+    let sb = Sandbox::new("cycles");
+    sb.write("src/a.rs", "mod b;\npub fn a() {}\n");
+    sb.write("src/b.rs", "mod c;\npub fn b() {}\n");
+    sb.write("src/c.rs", "mod a;\npub fn c() {}\n");
+    sb.write(
+        "src/calls.rs",
+        "pub fn alpha() { beta(); }\npub fn beta() { alpha(); }\npub fn solo() {}\n",
+    );
+    let index = sb.tokenix(&["index", ".", "--no-embed"]);
+    assert_eq!(index.code, 0, "{}", index.stderr);
+
+    let imports = sb.tokenix(&["cycles", "--json"]);
+    assert_eq!(imports.code, 0, "{}", imports.stderr);
+    let report: serde_json::Value = serde_json::from_str(&imports.stdout).expect("cycles json");
+    let cycles = report["imports"].as_array().expect("imports array");
+    assert_eq!(cycles.len(), 1, "{report}");
+    assert_eq!(cycles[0]["size"], 3, "{report}");
+    assert_eq!(
+        cycles[0]["nodes"],
+        json!(["src/a.rs", "src/b.rs", "src/c.rs"])
+    );
+    let path = cycles[0]["path"].as_array().expect("path");
+    assert_eq!(path.first(), path.last());
+    assert!(report.get("calls").is_none(), "{report}");
+
+    let all = sb.tokenix(&["cycles", "--kind", "all", "--json"]);
+    assert_eq!(all.code, 0, "{}", all.stderr);
+    let report: serde_json::Value = serde_json::from_str(&all.stdout).expect("all json");
+    let calls = report["calls"].as_array().expect("calls array");
+    assert_eq!(calls.len(), 1, "{report}");
+    let nodes = calls[0]["nodes"].to_string();
+    assert!(
+        nodes.contains("alpha") && nodes.contains("beta"),
+        "{report}"
+    );
+    assert!(!nodes.contains("solo"), "{report}");
+
+    let mermaid = sb.tokenix(&["cycles", "--format", "mermaid"]).stdout;
+    assert!(mermaid.starts_with("```mermaid"), "{mermaid}");
+    assert!(mermaid.contains("src/a.rs"), "{mermaid}");
+    let dot = sb.tokenix(&["cycles", "--format", "dot"]).stdout;
+    assert!(dot.starts_with("digraph cycles"), "{dot}");
+
+    let check = sb.tokenix(&["cycles", "--check"]);
+    assert_eq!(check.code, 1, "{}", check.stdout);
+    assert!(check
+        .stdout
+        .contains("src/a.rs -> src/b.rs -> src/c.rs -> src/a.rs"));
+    assert!(check.stderr.contains("circular dependencies found"));
+
+    let clean = Sandbox::new("cycles-clean");
+    clean.write("src/main.rs", "pub fn only() {}\n");
+    assert_eq!(clean.tokenix(&["index", ".", "--no-embed"]).code, 0);
+    let ok = clean.tokenix(&["cycles", "--check"]);
+    assert_eq!(ok.code, 0, "{}", ok.stderr);
+    assert!(ok.stdout.contains("no cycles found"), "{}", ok.stdout);
+}
+
 /// The MCP server answers the same questions with the same formats.
 #[test]
 fn mcp_graph_tool_answers_with_locations_and_diagrams() {
