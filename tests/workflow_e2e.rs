@@ -57,6 +57,42 @@ fn symbol_graph_answers_where_and_who_calls() {
 }
 
 #[test]
+fn callers_depth_walks_transitive_callers() {
+    let sb = Sandbox::indexed("callers-depth");
+
+    let direct: serde_json::Value =
+        serde_json::from_str(&sb.tokenix(&["callers", "apply_tax", "--json"]).stdout)
+            .expect("callers json");
+    let direct = direct.as_array().expect("array");
+    assert!(direct
+        .iter()
+        .any(|r| r["from"]["name"] == "invoice_total" && r["to"]["name"] == "apply_tax"));
+    assert!(
+        !direct.iter().any(|r| r["from"]["name"] == "main"),
+        "depth 1 must stay direct: {direct:?}"
+    );
+
+    let deep = sb.tokenix(&["callers", "apply_tax", "--depth", "2"]);
+    assert_eq!(deep.code, 0, "{}", deep.stderr);
+    assert!(deep.stdout.contains("depth 2"), "{}", deep.stdout);
+    let deep_json: serde_json::Value = serde_json::from_str(
+        &sb.tokenix(&["callers", "apply_tax", "--depth", "2", "--json"])
+            .stdout,
+    )
+    .expect("deep json");
+    let deep_json = deep_json.as_array().expect("array");
+    assert!(deep_json
+        .iter()
+        .any(|r| r["from"]["name"] == "invoice_total" && r["to"]["name"] == "apply_tax"));
+    assert!(
+        deep_json
+            .iter()
+            .any(|r| r["from"]["name"] == "main" && r["to"]["name"] == "invoice_total"),
+        "depth 2 must include main: {deep_json:?}"
+    );
+}
+
+#[test]
 fn read_outlines_a_large_file_and_extracts_one_symbol_exactly() {
     let sb = Sandbox::indexed("read");
     let file = sb.path("src/billing.rs");
@@ -208,6 +244,12 @@ fn mcp_graph_tool_answers_with_locations_and_diagrams() {
         !callers.contains("items.iter()"),
         "locations, never code: {callers}"
     );
+
+    let transitive = call(
+        "tokenix_graph",
+        json!({"symbol": "apply_tax", "direction": "callers", "depth": 2}),
+    );
+    assert!(transitive.contains("main"), "{transitive}");
 
     let mermaid = call(
         "tokenix_graph",

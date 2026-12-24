@@ -1596,7 +1596,7 @@ mod tests {
 
         rebuild_symbol_graph(&conn).unwrap();
 
-        let callers = store::graph_callers(&conn, "callee", 10).unwrap();
+        let callers = store::graph_callers(&conn, "callee", 1, 10).unwrap();
         assert_eq!(callers.len(), 1);
         assert_eq!(callers[0].from.name, "caller");
         assert_eq!(callers[0].to.name, "callee");

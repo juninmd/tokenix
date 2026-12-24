@@ -61,7 +61,7 @@ fn tool_list() -> Vec<Value> {
                         "enum": ["callers", "callees", "flow"],
                         "description": "callers: who calls it (default). callees: what it calls. flow: forward from an entry point."
                     },
-                    "depth": {"type": "integer", "description": "Hops for flow (default 3)"},
+                    "depth": {"type": "integer", "description": "Hops for callers (default 1, minimum 1) or flow (default 3)"},
                     "limit": {"type": "integer", "description": "Maximum relationships (default 20 for callers/callees, 50 for flow)"},
                     "format": format(&diagram)
                 },
@@ -300,10 +300,23 @@ fn handle_tool_call(name: &str, args: Value) -> Result<String> {
             let format = arg_format(&args, DIAGRAM_FORMATS)?;
             let conn = open_existing_index(&repo_root)?;
             let (relations, title) = match direction {
-                "callers" => (
-                    crate::store::graph_callers(&conn, symbol, arg_usize(&args, "limit", 20))?,
-                    format!("Callers of `{symbol}`"),
-                ),
+                "callers" => {
+                    let depth = arg_usize(&args, "depth", 1).max(1);
+                    let title = if depth > 1 {
+                        format!("Callers of `{symbol}` (depth {depth})")
+                    } else {
+                        format!("Callers of `{symbol}`")
+                    };
+                    (
+                        crate::store::graph_callers(
+                            &conn,
+                            symbol,
+                            depth,
+                            arg_usize(&args, "limit", 20),
+                        )?,
+                        title,
+                    )
+                }
                 "callees" => (
                     crate::store::graph_callees(&conn, symbol, arg_usize(&args, "limit", 20))?,
                     format!("Callees of `{symbol}`"),

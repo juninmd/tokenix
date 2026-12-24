@@ -254,6 +254,13 @@ enum Commands {
     /// Show symbols that call a target symbol
     Callers {
         symbol: String,
+        #[arg(
+            short,
+            long,
+            default_value_t = 1,
+            help = "Caller hops to follow (1 = direct callers)"
+        )]
+        depth: usize,
         #[arg(short, long, default_value_t = 20)]
         limit: usize,
         #[arg(long, help = "Shorthand for --format json")]
@@ -1022,18 +1029,19 @@ fn main() -> Result<()> {
         } => cmd_symbols(&query, limit, kind.as_deref(), json, &path),
         Commands::Callers {
             symbol,
+            depth,
             limit,
             json,
             render,
             path,
-        } => cmd_graph_relations(&symbol, limit, json, &render, &path, true),
+        } => cmd_graph_relations(&symbol, depth, limit, json, &render, &path, true),
         Commands::Callees {
             symbol,
             limit,
             json,
             render,
             path,
-        } => cmd_graph_relations(&symbol, limit, json, &render, &path, false),
+        } => cmd_graph_relations(&symbol, 1, limit, json, &render, &path, false),
         Commands::Flow {
             symbol,
             depth,
@@ -1697,6 +1705,7 @@ fn emit(body: &str, render: &RenderArgs, what: &str) -> Result<()> {
 
 fn cmd_graph_relations(
     symbol: &str,
+    depth: usize,
     limit: usize,
     json: bool,
     render: &RenderArgs,
@@ -1708,12 +1717,15 @@ fn cmd_graph_relations(
     }
     let format = pick_format(render, json, RELATION_FORMATS)?;
     let conn = open_existing_index(path)?;
+    let depth = depth.max(1);
     let relations = if callers {
-        store::graph_callers(&conn, symbol, limit)?
+        store::graph_callers(&conn, symbol, depth, limit)?
     } else {
         store::graph_callees(&conn, symbol, limit)?
     };
-    let title = if callers {
+    let title = if callers && depth > 1 {
+        format!("Callers of `{symbol}` (depth {depth})")
+    } else if callers {
         format!("Callers of `{symbol}`")
     } else {
         format!("Callees of `{symbol}`")
