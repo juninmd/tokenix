@@ -262,6 +262,7 @@ tokenix discover                     # which commands in your history cost the m
 tokenix filter record "npm test"     # capture real output (redacted, git-ignored)
 tokenix filter generate npm          # draft a filter with an AI CLI you have installed
 tokenix filter verify                # run its golden tests through the real pipeline
+tokenix filter explain "npm test" --preview  # why it matches, and the sample savings
 ```
 
 User filters go in `~/.tokenix/filters/`. Filters committed to a repo in
@@ -425,7 +426,7 @@ has the full evidence review.
 | `tokenix stats` | Index statistics (files, chunks, tokens, age) |
 | `tokenix tokenmap` | Directory tree weighted by token count, heaviest paths first (`--format html`) |
 | `tokenix benchmark` | Reproducible token-reduction benchmark, vanilla vs tokenix (`--json`) |
-| `tokenix filter list\|active\|generate\|record\|verify` | Browse, generate, record and golden-test output filters |
+| `tokenix filter list\|active\|generate\|record\|verify\|explain` | Browse, generate, record, golden-test, and explain (filter resolution + optional sample preview) output filters |
 
 | `tokenix prompt-audit` | Audit MCP/tool token weight across agents (`--agent`, `--recommend`, `--profile-impact`, `--json`) |
 | `tokenix session-audit` | Health check: index, hook events, MCP/tool weight, cache hygiene |

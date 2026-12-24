@@ -256,6 +256,113 @@ pub fn cmd_filter_active() -> Result<()> {
     Ok(())
 }
 
+/// Explain why a shell command will (or will not) be compressed: resolution
+/// through the local/user/bundled groups, the effective command and candidates,
+/// bypass reasons, and an optional before/after preview from the filter's own
+/// embedded sample. Runs nothing.
+pub fn cmd_filter_explain(command: &str, json: bool, preview: bool) -> Result<()> {
+    let explanation = filters::explain_command(command);
+    let preview_sample = if preview {
+        explanation.matched.as_ref().and_then(|m| {
+            filters::sample_inputs().remove(&m.name).map(|input| {
+                let output = filters::apply_filter(&input, &m.filter);
+                let before = crate::chunker::count_tokens(&input);
+                let after = crate::chunker::count_tokens(&output);
+                (before, after, output)
+            })
+        })
+    } else {
+        None
+    };
+
+    if json {
+        let matched = explanation.matched.as_ref().map(|m| {
+            serde_json::json!({
+                "name": m.name,
+                "source": m.source,
+                "match_command": m.filter.match_command,
+                "description": m.filter.description,
+            })
+        });
+        let mut value = serde_json::json!({
+            "command": command,
+            "effective_command": explanation.effective_command,
+            "candidates": explanation.candidates,
+            "bypass": explanation.bypass,
+            "untrusted_repo_filters": explanation.untrusted_repo_filters,
+            "matched": matched,
+        });
+        if let Some((before, after, output)) = preview_sample {
+            value["preview"] = serde_json::json!({
+                "before_tokens": before,
+                "after_tokens": after,
+                "output": output,
+            });
+        }
+        println!("{}", serde_json::to_string_pretty(&value)?);
+        return Ok(());
+    }
+
+    ui::box_header("filter · explain");
+    ui::kv("Command", command);
+    ui::kv("Effective", &explanation.effective_command);
+    if let Some(reason) = explanation.bypass {
+        ui::kv(
+            "Result",
+            &format!("pass through ({reason})").yellow().to_string(),
+        );
+    } else if let Some(m) = &explanation.matched {
+        ui::kv("Result", &"matched".green().to_string());
+        ui::kv("Filter", &format!("{} [{}]", m.name, m.source));
+        ui::kv("Match", &m.filter.match_command);
+        if let Some(desc) = &m.filter.description {
+            if !desc.is_empty() {
+                ui::kv("About", desc);
+            }
+        }
+    } else {
+        ui::kv("Result", &"no filter match".yellow().to_string());
+    }
+    if explanation.untrusted_repo_filters {
+        println!(
+            "  {} repo-local filters are present but NOT trusted — run `tokenix trust`",
+            "!".yellow()
+        );
+    }
+    println!("\n  {} (most specific first)", "Candidates".bold());
+    for candidate in &explanation.candidates {
+        println!("    {candidate}");
+    }
+    match (&explanation.matched, preview_sample) {
+        (Some(m), Some((before, after, output))) => {
+            let pct = if before > 0 {
+                (1.0 - after as f64 / before as f64) * 100.0
+            } else {
+                0.0
+            };
+            println!("\n  {} (embedded sample for {})", "Preview".bold(), m.name);
+            ui::kv(
+                "Tokens",
+                &format!(
+                    "{} → {} ({pct:.1}% saved)",
+                    format_num(before as i64),
+                    format_num(after as i64)
+                ),
+            );
+            println!("\n{output}");
+        }
+        (Some(m), None) if preview => {
+            println!(
+                "\n  Preview: no embedded sample output for filter {}",
+                m.name
+            );
+        }
+        _ => {}
+    }
+    println!();
+    Ok(())
+}
+
 fn print_stats_table(stats: &[CmdStats]) {
     if stats.is_empty() {
         println!("No Bash hook events found. Run some commands to populate the log.");
