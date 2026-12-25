@@ -182,6 +182,9 @@ pub fn run_mcp_server() -> Result<()> {
                     line.clear();
                     continue;
                 }
+                // Keep-alive: the spec requires a prompt empty result, and a
+                // client may close the connection when it gets anything else.
+                "ping" => json!({"jsonrpc": "2.0", "id": id, "result": {}}),
                 "tools/list" => {
                     json!({
                         "jsonrpc": "2.0",
