@@ -354,6 +354,20 @@ fn cycles_finds_import_and_call_cycles_and_checks_ci_exit_code() {
 
 /// The MCP server answers the same questions with the same formats.
 #[test]
+fn mcp_server_answers_ping_with_an_empty_result() {
+    let sb = Sandbox::new("mcp-ping");
+    let run = sb.tokenix_with_stdin(
+        &["mcp"],
+        "{\"jsonrpc\":\"2.0\",\"id\":\"a1\",\"method\":\"ping\"}\n",
+    );
+    let reply: serde_json::Value = serde_json::from_str(run.stdout.trim()).expect("one reply");
+    assert_eq!(
+        reply,
+        serde_json::json!({"jsonrpc": "2.0", "id": "a1", "result": {}})
+    );
+}
+
+#[test]
 fn mcp_graph_tool_answers_with_locations_and_diagrams() {
     let sb = Sandbox::indexed("mcp-graph");
     let call = |name: &str, arguments: serde_json::Value| -> String {
