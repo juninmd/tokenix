@@ -83,21 +83,6 @@ pub fn rebuild_symbol_graph(conn: &Connection) -> Result<()> {
     Ok(())
 }
 
-/// Extract a chunk's references and insert resolved edges. When
-/// `only_targets_in` is set, edges are inserted only toward those paths —
-/// used by the incremental path to restore inbound edges without duplicating
-/// untouched ones.
-fn insert_reference_edges(
-    conn: &Connection,
-    chunk: &ChunkSymbol,
-    by_name: &HashMap<String, Vec<SymbolTarget>>,
-    inserted: &mut HashSet<(i64, i64)>,
-    only_targets_in: Option<&HashSet<&str>>,
-) -> Result<()> {
-    let refs = chunk_references(chunk);
-    insert_extracted_edges(conn, chunk, &refs, by_name, inserted, only_targets_in)
-}
-
 /// `(reference, alias-resolved reference)` pairs for one chunk. Pure over the
 /// chunk's text (a tree-sitter parse plus regexes), so a full rebuild runs it
 /// on every core and keeps only the SQLite writes serial.
@@ -116,6 +101,9 @@ fn chunk_references(chunk: &ChunkSymbol) -> Vec<(String, String)> {
         .collect()
 }
 
+/// Insert the resolved edges of one chunk. When `only_targets_in` is set, edges
+/// are inserted only toward those paths — used by the incremental path to
+/// restore inbound edges without duplicating untouched ones.
 fn insert_extracted_edges(
     conn: &Connection,
     chunk: &ChunkSymbol,
@@ -190,37 +178,39 @@ pub fn update_symbol_graph_incremental(conn: &Connection, changed_paths: &[Strin
 
     // (1) Outgoing edges from the changed files' chunks.
     for chunk in &chunks {
-        insert_reference_edges(conn, chunk, &by_name, &mut inserted, None)?;
+        let refs = chunk_references(chunk);
+        insert_extracted_edges(conn, chunk, &refs, &by_name, &mut inserted, None)?;
     }
 
-    // (2) Inbound edges: a substring scan narrows unchanged chunks that mention
-    // the changed files' symbol names; only their edges INTO changed files are
-    // re-inserted. No cap: a capped lookup left a hot symbol's callers with
-    // stale edges forever, and each candidate is re-extracted at most once.
-    let mut candidate_ids: HashSet<i64> = HashSet::new();
-    let mut names: Vec<&str> = chunks.iter().map(|c| c.name.as_str()).collect();
-    names.sort_unstable();
-    names.dedup();
-    let mut mention = conn.prepare(
-        "SELECT id FROM chunks WHERE symbol IS NOT NULL AND symbol != '' AND instr(content, ?1) > 0",
-    )?;
-    for name in names {
-        for id in mention.query_map([name], |row| row.get::<_, i64>(0))? {
-            candidate_ids.insert(id?);
-        }
-    }
-    let changed_ids: HashSet<i64> = chunks.iter().map(|c| c.chunk_id).collect();
-    for cand_id in candidate_ids {
-        if changed_ids.contains(&cand_id) {
-            continue;
-        }
-        let Some(cand) = load_symbol_chunk_by_id(conn, cand_id)? else {
-            continue;
-        };
-        if changed_set.contains(cand.path.as_str()) {
-            continue;
-        }
-        insert_reference_edges(conn, &cand, &by_name, &mut inserted, Some(&changed_set))?;
+    // (2) Inbound edges: only unchanged chunks that mention a changed file's
+    // symbol can point into it, and only those edges are re-inserted. No cap: a
+    // capped lookup left a hot symbol's callers with stale edges forever. One
+    // pass looks for every name at once (a query per name read the whole index
+    // each time), and candidates are parsed across cores like the full rebuild.
+    let mentions = mentions_any(chunks.iter().map(|c| c.name.as_str()));
+    let candidates = if chunks.is_empty() {
+        Vec::new()
+    } else {
+        load_symbol_chunks(conn)?
+    };
+    let callers: Vec<(ChunkSymbol, Vec<(String, String)>)> = candidates
+        .into_par_iter()
+        .filter(|c| !changed_set.contains(c.path.as_str()))
+        .filter(|c| mentions.as_ref().is_none_or(|re| re.is_match(&c.content)))
+        .map(|c| {
+            let refs = chunk_references(&c);
+            (c, refs)
+        })
+        .collect();
+    for (caller, refs) in &callers {
+        insert_extracted_edges(
+            conn,
+            caller,
+            refs,
+            &by_name,
+            &mut inserted,
+            Some(&changed_set),
+        )?;
     }
 
     // Ranks shift globally with the new edge set: recompute over the full graph.
@@ -231,9 +221,31 @@ pub fn update_symbol_graph_incremental(conn: &Connection, changed_paths: &[Strin
     let edges = store::all_graph_edge_pairs(conn)?;
     let ranks = pagerank(&node_ids, &edges);
     store::set_node_ranks(conn, &ranks)?;
-    drop(mention);
     tx.commit()?;
     Ok(())
+}
+
+/// Matcher for text that mentions any of `names` as a whole word, ignoring ASCII
+/// case like `normalize_name`. `None` when no matcher could be built: the caller
+/// must then assume every text does.
+fn mentions_any<'a>(names: impl Iterator<Item = &'a str>) -> Option<Regex> {
+    let names: std::collections::BTreeSet<&str> = names.map(str::trim).collect();
+    let word = |c: Option<char>| c.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_');
+    let alternatives: Vec<String> = names
+        .into_iter()
+        .map(|name| {
+            // `\b` only fits next to a word character: `~Foo` has none in front.
+            let before = if word(name.chars().next()) { r"\b" } else { "" };
+            let after = if word(name.chars().last()) { r"\b" } else { "" };
+            format!("{before}{}{after}", regex::escape(name))
+        })
+        .collect();
+    regex::RegexBuilder::new(&alternatives.join("|"))
+        .case_insensitive(true)
+        .unicode(false)
+        .size_limit(64 << 20)
+        .build()
+        .ok()
 }
 
 /// Classic PageRank over the reference graph. An edge `caller -> callee` lets a
@@ -601,16 +613,6 @@ fn load_symbol_chunks_for_paths(conn: &Connection, paths: &[String]) -> Result<V
         chunk_symbol_from_row,
     )?;
     Ok(rows.filter_map(|row| row.ok()).collect())
-}
-
-fn load_symbol_chunk_by_id(conn: &Connection, chunk_id: i64) -> Result<Option<ChunkSymbol>> {
-    let mut stmt = conn.prepare(
-        "SELECT id, file_id, path, symbol, kind, start_line, end_line, content
-         FROM chunks
-         WHERE id = ?1 AND symbol IS NOT NULL AND symbol != '' AND symbol != 'anonymous'",
-    )?;
-    let mut rows = stmt.query_map([chunk_id], chunk_symbol_from_row)?;
-    Ok(rows.next().and_then(|r| r.ok()))
 }
 
 fn chunk_symbol_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<ChunkSymbol> {
@@ -1047,38 +1049,50 @@ pub fn rebuild_import_graph(conn: &Connection, repo_root: &std::path::Path) -> R
     let paths = store::all_file_paths(conn)?;
     let known: HashSet<&str> = paths.iter().map(String::as_str).collect();
 
-    store::clear_import_graph(conn)?;
-    let mut count = 0usize;
-    conn.execute_batch("BEGIN IMMEDIATE")?;
-    for path in &paths {
-        let Ok(content) = std::fs::read_to_string(repo_root.join(path)) else {
-            continue;
-        };
-        for (target, kind, line) in extract_file_imports(path, &content) {
-            let resolved = resolve_import_target(path, &target, &kind, &known);
-            store::insert_import(
-                conn,
-                &store::ImportEdge {
+    // This also runs after every one-file edit, and it reads the whole repo:
+    // files are read and scanned across cores, only the writes are serial.
+    let edges: Vec<store::ImportEdge> = paths
+        .par_iter()
+        .flat_map_iter(|path| {
+            let content = std::fs::read_to_string(repo_root.join(path)).unwrap_or_default();
+            let known = &known;
+            extract_file_imports(path, &content)
+                .into_iter()
+                .map(move |(target, kind, line)| store::ImportEdge {
                     source_path: path.clone(),
+                    resolved_path: resolve_import_target(path, &target, &kind, known),
                     target,
-                    resolved_path: resolved,
                     kind,
                     line,
-                },
-            )?;
-            count += 1;
-        }
+                })
+        })
+        .collect();
+
+    // One transaction, so a reader never sees the table empty in between.
+    let tx = conn.unchecked_transaction()?;
+    store::clear_import_graph(&tx)?;
+    for edge in &edges {
+        store::insert_import(&tx, edge)?;
     }
-    conn.execute_batch("COMMIT")?;
-    Ok(count)
+    tx.commit()?;
+    Ok(edges.len())
 }
 
-/// Extract (target, kind, 1-based line) import statements for the file's language.
-fn extract_file_imports(path: &str, content: &str) -> Vec<(String, String, usize)> {
-    let lang = crate::chunker::detect_lang(std::path::Path::new(path));
+type ImportPatterns = Lazy<Vec<(Regex, &'static str)>>;
+
+fn compile_imports(patterns: &[(&str, &'static str)]) -> Vec<(Regex, &'static str)> {
+    patterns
+        .iter()
+        .filter_map(|(p, kind)| Regex::new(p).ok().map(|re| (re, *kind)))
+        .collect()
+}
+
+/// Import statement patterns per language, compiled once per process: compiling
+/// them for every file cost more than reading and scanning it.
+fn import_patterns(path: &str) -> &'static [(Regex, &'static str)] {
     use crate::chunker::Lang;
-    let patterns: &[(&str, &str)] = match lang {
-        Lang::Rust => &[
+    static RUST: ImportPatterns = Lazy::new(|| {
+        compile_imports(&[
             (
                 r"^\s*(?:pub(?:\([^)]*\))?\s+)?use\s+([A-Za-z_][A-Za-z0-9_:]*)",
                 "use",
@@ -1087,45 +1101,60 @@ fn extract_file_imports(path: &str, content: &str) -> Vec<(String, String, usize
                 r"^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+([a-z_][a-z0-9_]*)\s*;",
                 "mod",
             ),
-        ],
-        Lang::Python => &[
+        ])
+    });
+    static PYTHON: ImportPatterns = Lazy::new(|| {
+        compile_imports(&[
             (r"^\s*from\s+([.\w]+)\s+import\b", "import"),
             (r"^\s*import\s+([.\w]+)", "import"),
-        ],
-        Lang::TypeScript | Lang::JavaScript => &[
+        ])
+    });
+    static JS: ImportPatterns = Lazy::new(|| {
+        compile_imports(&[
             (
                 r#"^\s*(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]"#,
                 "import",
             ),
             (r#"\brequire\(\s*['"]([^'"]+)['"]\s*\)"#, "require"),
-        ],
-        Lang::Go => &[(r#"^\s*(?:import\s+)?(?:\w+\s+)?"([^"]+)""#, "import")],
-        Lang::Cpp => &[
+        ])
+    });
+    static GO: ImportPatterns =
+        Lazy::new(|| compile_imports(&[(r#"^\s*(?:import\s+)?(?:\w+\s+)?"([^"]+)""#, "import")]));
+    static CPP: ImportPatterns = Lazy::new(|| {
+        compile_imports(&[
             (r#"^\s*#\s*include\s+"([^"]+)""#, "include"),
             (r"^\s*#\s*include\s+<([^>]+)>", "include"),
-        ],
-        // VB6/SQL have no file-level import statements worth graphing.
-        Lang::Vb | Lang::Sql => return Vec::new(),
-        Lang::Generic => {
-            if path.ends_with(".sh") || path.ends_with(".bash") {
-                &[(r"^\s*(?:source|\.)\s+(\S+)", "source")]
-            } else {
-                return Vec::new();
-            }
-        }
-    };
+        ])
+    });
+    static SHELL: ImportPatterns =
+        Lazy::new(|| compile_imports(&[(r"^\s*(?:source|\.)\s+(\S+)", "source")]));
 
-    let compiled: Vec<(Regex, &str)> = patterns
-        .iter()
-        .filter_map(|(p, k)| Regex::new(p).ok().map(|re| (re, *k)))
-        .collect();
+    match crate::chunker::detect_lang(std::path::Path::new(path)) {
+        Lang::Rust => &RUST,
+        Lang::Python => &PYTHON,
+        Lang::TypeScript | Lang::JavaScript => &JS,
+        Lang::Go => &GO,
+        Lang::Cpp => &CPP,
+        Lang::Generic if path.ends_with(".sh") || path.ends_with(".bash") => &SHELL,
+        // VB6/SQL have no file-level import statements worth graphing.
+        Lang::Generic | Lang::Vb | Lang::Sql => &[],
+    }
+}
+
+/// Extract (target, kind, 1-based line) import statements for the file's language.
+fn extract_file_imports(path: &str, content: &str) -> Vec<(String, String, usize)> {
+    let patterns = import_patterns(path);
+    if patterns.is_empty() {
+        return Vec::new();
+    }
 
     // Go `import "x"` lines outside import blocks would false-positive on any
     // string literal; restrict Go matching to import statements/blocks.
+    let is_go = crate::chunker::detect_lang(std::path::Path::new(path)) == crate::chunker::Lang::Go;
     let mut in_go_import_block = false;
     let mut out = Vec::new();
     for (idx, line) in content.lines().enumerate() {
-        if lang == Lang::Go {
+        if is_go {
             let trimmed = line.trim_start();
             if trimmed.starts_with("import (") {
                 in_go_import_block = true;
@@ -1139,7 +1168,7 @@ fn extract_file_imports(path: &str, content: &str) -> Vec<(String, String, usize
                 continue;
             }
         }
-        for (re, kind) in &compiled {
+        for (re, kind) in patterns {
             if let Some(cap) = re.captures(line) {
                 if let Some(m) = cap.get(1) {
                     out.push((m.as_str().to_string(), kind.to_string(), idx + 1));
@@ -1392,6 +1421,15 @@ mod tests {
             "fn beta_helper() { gamma_util(); }",
         );
         mk(&conn, fc, "src/c.rs", "gamma_util", "fn gamma_util() {}");
+        // Names resolve without case (VB, SQL), so this caller must come back too.
+        let fd = upsert_file(&conn, "src/d.bas", 1.0, "hd").unwrap();
+        mk(
+            &conn,
+            fd,
+            "src/d.bas",
+            "delta",
+            "Sub delta()\n  Beta_Helper(1)\nEnd Sub",
+        );
 
         // Snapshot of the full rebuild's edges as name pairs.
         let edge_names = |conn: &Connection| -> std::collections::BTreeSet<(String, String)> {
@@ -1405,6 +1443,7 @@ mod tests {
         let full = edge_names(&conn);
         assert!(full.contains(&("alpha".into(), "beta_helper".into())));
         assert!(full.contains(&("beta_helper".into(), "gamma_util".into())));
+        assert!(full.contains(&("delta".into(), "beta_helper".into())));
 
         // Simulate a re-index of src/b.rs: cascade delete + re-chunk.
         delete_chunks_for_file(&conn, fb).unwrap();
@@ -1423,6 +1462,17 @@ mod tests {
             full, incremental,
             "incremental repair must reproduce the full rebuild's edge set"
         );
+    }
+
+    #[test]
+    fn mentions_any_matches_whole_names_only() {
+        let re = mentions_any(["run", "~Foo", "a+b"].into_iter()).unwrap();
+        for hit in ["x.run()", "RUN", "delete ~Foo", "f(a+b)"] {
+            assert!(re.is_match(hit), "{hit}");
+        }
+        for miss in ["runner()", "rerun", "Foo", "aab"] {
+            assert!(!re.is_match(miss), "{miss}");
+        }
     }
 
     #[test]
