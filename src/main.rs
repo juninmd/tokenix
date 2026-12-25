@@ -537,7 +537,12 @@ enum Commands {
         output: String,
     },
     /// Diagnose the install: bundled/user filters and recording sessions
-    Doctor,
+    Doctor {
+        /// Set aside (as `.toml.bak`) filter files whose rules cannot compile and
+        /// that only replace bundled filters, so the bundled version applies again
+        #[arg(long)]
+        fix: bool,
+    },
     /// Trust this repo's .tokenix/filters so they are applied (SHA-256 pinned)
     Trust {
         /// Show trust state without changing it
@@ -799,7 +804,7 @@ fn tui_target(command: &Commands) -> Option<(bool, tui::Entry)> {
     // (this invocation needs plain output, where it would open)
     let (machine, entry) = match command {
         Commands::Stats { path } => (elsewhere(path), tui::Entry::tab(tui::Cmd::Stats)),
-        Commands::Doctor => (false, tui::Entry::tab(tui::Cmd::Doctor)),
+        Commands::Doctor { fix } => (*fix, tui::Entry::tab(tui::Cmd::Doctor)),
         // Exhaustive on purpose: destructuring every field means a new flag
         // cannot be added without the compiler forcing a decision here, which
         // is how flags stopped being silently dropped by the redirect.
@@ -1218,7 +1223,7 @@ fn main() -> Result<()> {
             format,
             output,
         } => cmd_tokenmap(&path, &format, &output),
-        Commands::Doctor => doctor::run_doctor(),
+        Commands::Doctor { fix } => doctor::run_doctor(fix),
         Commands::Filter { action } => {
             let repo_root = find_repo_root(&PathBuf::from("."));
             // A TTY already went to the Filters tab in `tui_entry_for`; getting

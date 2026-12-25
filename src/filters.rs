@@ -311,15 +311,17 @@ fn parse_filter_file_named(content: &str) -> Vec<(String, FilterDef)> {
             }
         }
     }
-    match toml::from_str::<FilterFile>(content) {
-        Ok(f) => f.filters.into_iter().collect(),
-        Err(e) => {
-            // Fail loudly: FilterDef rejects unknown fields, so a typo'd key
-            // must surface instead of silently disabling the whole file.
-            eprintln!("tokenix: skipping invalid filter file: {e}");
-            Vec::new()
-        }
-    }
+    parse_filter_file(content).unwrap_or_else(|e| {
+        // Fail loudly: FilterDef rejects unknown fields, so a typo'd key
+        // must surface instead of silently disabling the whole file.
+        eprintln!("tokenix: skipping invalid filter file: {e}");
+        Vec::new()
+    })
+}
+
+/// Every filter a file defines, or why the file is skipped as a whole.
+pub fn parse_filter_file(content: &str) -> Result<Vec<(String, FilterDef)>, toml::de::Error> {
+    toml::from_str::<FilterFile>(content).map(|f| f.filters.into_iter().collect())
 }
 
 #[cfg_attr(not(feature = "tui"), allow(dead_code))]

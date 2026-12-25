@@ -225,3 +225,80 @@ fn files_that_never_get_indexed_do_not_refresh_on_every_query() {
         second.stderr
     );
 }
+
+/// A copy of a bundled filter taken before it was fixed keeps its broken rule and
+/// hides the fixed one. `doctor --fix` moves it out of the way and touches nothing else.
+#[test]
+fn doctor_fix_restores_the_bundled_filter_behind_a_broken_copy() {
+    let sb = Sandbox::new("doctor-fix");
+    let dir = sb.home.join("filters");
+    std::fs::create_dir_all(&dir).unwrap();
+    let broken = |name: &str| {
+        format!(
+            "[filters.{name}]\nmatch_command = \"^{name}\\\\b\"\nreplace_patterns = [[\"[a-f0-9]{{7,12}}(?= )\", \"<hash>\"]]\n"
+        )
+    };
+    std::fs::write(dir.join("git-log.toml"), broken("git-log")).unwrap();
+    std::fs::write(dir.join("mine.toml"), broken("my-own-tool")).unwrap();
+    std::fs::write(
+        dir.join("typo.toml"),
+        "[filters.x]\nmatch_comand = \"^x\"\n",
+    )
+    .unwrap();
+
+    let report = sb.tokenix(&["doctor"]);
+    assert_eq!(report.code, 0, "{}", report.stderr);
+    assert!(report.stdout.contains("tokenix doctor --fix"));
+    assert!(
+        report.stdout.contains("typo.toml:"),
+        "a skipped file is named: {}",
+        report.stdout
+    );
+    assert!(
+        dir.join("git-log.toml").exists(),
+        "plain doctor is read-only"
+    );
+
+    let fixed = sb.tokenix(&["doctor", "--fix"]);
+    assert_eq!(fixed.code, 0, "{}", fixed.stderr);
+    assert!(!dir.join("git-log.toml").exists());
+    assert_eq!(
+        std::fs::read_to_string(dir.join("git-log.toml.bak")).unwrap(),
+        broken("git-log"),
+        "the copy is kept"
+    );
+    assert!(
+        dir.join("mine.toml").exists(),
+        "a filter with no bundled version is the user's to fix"
+    );
+    assert!(dir.join("typo.toml").exists());
+
+    let after = sb.tokenix(&["doctor"]).stdout;
+    assert!(!after.contains("git-log"), "{after}");
+    assert!(after.contains("my-own-tool"), "{after}");
+}
+
+/// Repo filters are reported only as pending until approved, and a fix there
+/// never renews the approval by itself.
+#[test]
+fn doctor_fix_leaves_repo_trust_to_the_user() {
+    let sb = Sandbox::new("doctor-trust");
+    sb.write(
+        ".tokenix/filters/git-log.toml",
+        "[filters.git-log]\nmatch_command = \"^git log(\"\n",
+    );
+    let pending = sb.tokenix(&["doctor", "--fix"]).stdout;
+    assert!(pending.contains("1 file(s) not in use"), "{pending}");
+    assert!(sb.path(".tokenix/filters/git-log.toml").exists());
+
+    sb.write(
+        ".tokenix/filters/keep.toml",
+        "[filters.keep]\nmatch_command = \"^keep\"\n",
+    );
+    assert_eq!(sb.tokenix(&["trust"]).code, 0);
+    let fixed = sb.tokenix(&["doctor", "--fix"]).stdout;
+    assert!(fixed.contains("tokenix trust"), "{fixed}");
+    assert!(sb.path(".tokenix/filters/git-log.toml.bak").exists());
+    let after = sb.tokenix(&["doctor"]).stdout;
+    assert!(after.contains("1 file(s) not in use"), "{after}");
+}
