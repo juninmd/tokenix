@@ -421,6 +421,68 @@ fn find_first_identifier<'a>(node: tree_sitter::Node<'a>, source: &'a [u8]) -> O
     None
 }
 
+/// Name of a definition node. Grammars label it with a field; the first
+/// identifier in source order is only the fallback, because it is often something
+/// else: the receiver of a Go method (`func (s *Server) Close()`), the return
+/// type of a C++ function, a type parameter (`impl<T> Bar<T>`) or the first
+/// argument of an arrow function.
+fn symbol_name(node: tree_sitter::Node<'_>, source: &[u8]) -> Option<String> {
+    if let Some(name) = node.child_by_field_name("name") {
+        return name.utf8_text(source).ok().map(str::to_string);
+    }
+    match node.kind() {
+        "function_definition" => node
+            .child_by_field_name("declarator")
+            .and_then(|d| declared_name(d, source)),
+        "impl_item" => node
+            .child_by_field_name("trait")
+            .or_else(|| node.child_by_field_name("type"))
+            .and_then(|target| find_first_identifier(target, source)),
+        "arrow_function" | "function_expression" => bound_name(node, source),
+        _ => find_first_identifier(node, source),
+    }
+}
+
+/// Name inside a C++ declarator, past the pointers, references and parameter
+/// lists around it: `*Foo::build(Ctx c)` is `build`.
+fn declared_name(node: tree_sitter::Node<'_>, source: &[u8]) -> Option<String> {
+    match node.kind() {
+        // These two hold the inner declarator without a field name for it.
+        "reference_declarator" | "parenthesized_declarator" => {
+            let inner = node.named_child_count().checked_sub(1)?;
+            declared_name(node.named_child(inner as u32)?, source)
+        }
+        "destructor_name" | "operator_name" => node.utf8_text(source).ok().map(str::to_string),
+        _ => match node
+            .child_by_field_name("declarator")
+            .or_else(|| node.child_by_field_name("name"))
+        {
+            Some(inner) => declared_name(inner, source),
+            None => find_first_identifier(node, source),
+        },
+    }
+}
+
+/// A JS function expression is named by what it is assigned to. A callback
+/// (`xs.map(x => …)`) has no name.
+fn bound_name(node: tree_sitter::Node<'_>, source: &[u8]) -> Option<String> {
+    let parent = node.parent()?;
+    let target = match parent.kind() {
+        "variable_declarator" => parent.child_by_field_name("name")?,
+        "pair" => parent.child_by_field_name("key")?,
+        "field_definition" => parent.child_by_field_name("property")?,
+        "assignment_expression" => {
+            let left = parent.child_by_field_name("left")?;
+            left.child_by_field_name("property").unwrap_or(left)
+        }
+        _ => return None,
+    };
+    let name = target.utf8_text(source).ok()?.trim_matches(['"', '\'']);
+    // Not a name: a destructuring pattern, a computed key.
+    let plain = |c: char| c.is_alphanumeric() || matches!(c, '_' | '$' | '#' | '-');
+    (!name.is_empty() && name.chars().all(plain)).then(|| name.to_string())
+}
+
 fn chunk_with_parser(
     language: impl Into<tree_sitter::Language>,
     content: &str,
@@ -453,8 +515,7 @@ fn chunk_with_parser(
         if let Some(kind) = is_symbol_node(kind_str) {
             let start_line = node.start_position().row;
             let end_line = node.end_position().row;
-            let symbol =
-                find_first_identifier(node, source).unwrap_or_else(|| "anonymous".to_string());
+            let symbol = symbol_name(node, source).unwrap_or_else(|| "anonymous".to_string());
             symbols.push(SymbolNode {
                 start_line,
                 end_line,
@@ -668,7 +729,8 @@ fn is_go_symbol(kind: &str) -> Option<&'static str> {
     match kind {
         "function_declaration" => Some("function"),
         "method_declaration" => Some("method"),
-        "type_declaration" => Some("type"),
+        // Not `type_declaration`: a `type ( A …; B … )` group declares several.
+        "type_spec" | "type_alias" => Some("type"),
         _ => None,
     }
 }
@@ -1781,6 +1843,81 @@ custompy = "python"
         let chunks = chunk_file("session.js", code);
         let symbols: Vec<&str> = chunks.iter().map(|c| c.symbol.as_str()).collect();
         assert!(symbols.contains(&"SessionStore"), "symbols: {:?}", symbols);
+    }
+
+    /// `name:start_line` of every named chunk, in file order.
+    fn names(chunks: &[Chunk]) -> Vec<String> {
+        chunks
+            .iter()
+            .filter(|c| !matches!(c.kind.as_str(), "module" | "block"))
+            .map(|c| format!("{}:{}", c.symbol, c.start_line))
+            .collect()
+    }
+
+    #[test]
+    fn go_method_is_named_after_itself_not_its_receiver() {
+        let src = "package a\n\nfunc (s *Server) Close() error { return nil }\n\n\
+                   func (l *List[T]) Push(v T) { l.x = v }\n\n\
+                   type (\n\tA struct{}\n\tB interface{ Do() }\n)\n\n\
+                   func Map[T any](in []T) []T { return in }\n";
+        assert_eq!(
+            names(&chunk_go(src, "a.go")),
+            ["Close:3", "Push:5", "A:8", "B:9", "Map:12"]
+        );
+    }
+
+    #[test]
+    fn cpp_function_is_named_after_itself_not_its_return_type() {
+        let src = "MyType make_it(int a) { return MyType(); }\n\
+                   static Status* build(Ctx c) { return 0; }\n\
+                   std::vector<int>& items() { return v; }\n\
+                   Ret Foo::bar(int x) { return x; }\n\
+                   Foo::~Foo() { }\n\
+                   Vec& Vec::operator+=(const Vec& o) { return *this; }\n\
+                   template <typename T> T maxv(T a, T b) { return a; }\n";
+        assert_eq!(
+            names(&chunk_cpp(src, "a.cpp")),
+            [
+                "make_it:1",
+                "build:2",
+                "items:3",
+                "bar:4",
+                "~Foo:5",
+                "operator+=:6",
+                "maxv:7"
+            ]
+        );
+    }
+
+    #[test]
+    fn js_function_is_named_after_its_binding_not_its_first_argument() {
+        let src = "const handler = async (req) => { return req; };\n\
+                   module.exports = { list: (page) => page };\n\
+                   exports.save = function (row) { return row; };\n\
+                   class Q {\n  onClick = (ev) => { this.go(ev); };\n  go(ev) {}\n}\n\
+                   xs.map(item => item.id);\n";
+        assert_eq!(
+            names(&chunk_ts_js(src, "a.js")),
+            [
+                "handler:1",
+                "list:2",
+                "save:3",
+                "Q:4",
+                "onClick:5",
+                "go:6",
+                "anonymous:8"
+            ]
+        );
+    }
+
+    #[test]
+    fn rust_generic_impl_is_named_after_its_type() {
+        let src = "impl<T: Clone> Bar<T> {\n    fn go(&self) {}\n}\n\
+                   impl<T> Display for Bar<T> {\n    fn fmt(&self) {}\n}\n";
+        assert_eq!(
+            names(&chunk_rust(src, "a.rs")),
+            ["Bar:1", "go:2", "Display:4", "fmt:5"]
+        );
     }
 
     #[test]
