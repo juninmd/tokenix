@@ -30,6 +30,8 @@ struct ChunkSymbol {
 struct SymbolTarget {
     chunk_id: i64,
     path: String,
+    start_line: usize,
+    end_line: usize,
 }
 
 pub fn rebuild_symbol_graph(conn: &Connection) -> Result<()> {
@@ -66,6 +68,8 @@ pub fn rebuild_symbol_graph(conn: &Connection) -> Result<()> {
             .push(SymbolTarget {
                 chunk_id: chunk.chunk_id,
                 path: chunk.path.clone(),
+                start_line: chunk.start_line,
+                end_line: chunk.end_line,
             });
     }
 
@@ -125,7 +129,7 @@ fn insert_extracted_edges(
     only_targets_in: Option<&HashSet<&str>>,
 ) -> Result<()> {
     for (reference, resolved_reference) in refs {
-        let targets = resolve_reference_targets(by_name, resolved_reference);
+        let targets = resolve_reference_targets(by_name, resolved_reference, &chunk.path);
         for target in targets {
             if target.chunk_id == chunk.chunk_id {
                 continue;
@@ -178,11 +182,16 @@ pub fn update_symbol_graph_incremental(conn: &Connection, changed_paths: &[Strin
 
     // Resolution map over the whole graph, table-backed (no chunk re-extract).
     let mut by_name: HashMap<String, Vec<SymbolTarget>> = HashMap::new();
-    for (chunk_id, name, path) in store::all_graph_node_names(conn)? {
+    for node in store::all_graph_nodes(conn)? {
         by_name
-            .entry(normalize_name(&name))
+            .entry(normalize_name(&node.name))
             .or_default()
-            .push(SymbolTarget { chunk_id, path });
+            .push(SymbolTarget {
+                chunk_id: node.chunk_id,
+                path: node.path,
+                start_line: node.start_line,
+                end_line: node.end_line,
+            });
     }
 
     let changed_set: HashSet<&str> = changed_paths.iter().map(String::as_str).collect();
@@ -283,13 +292,20 @@ fn pagerank(node_ids: &[i64], edges: &[(i64, i64)]) -> Vec<(i64, f32)> {
     node_ids.iter().copied().zip(rank).collect()
 }
 
-/// Format detected cycles for CLI output.
+/// Definitions a reference written in `caller_path` may point to.
 fn resolve_reference_targets<'a>(
     by_name: &'a HashMap<String, Vec<SymbolTarget>>,
     reference: &str,
+    caller_path: &str,
 ) -> Vec<&'a SymbolTarget> {
     let key = normalize_name(reference);
+    let qualifiers = reference_qualifiers(reference);
     if let Some(targets) = by_name.get(&key) {
+        // A bare name is its own key, so it always lands here: the ambiguity cap
+        // has to be applied here too, or it never is.
+        if qualifiers.is_empty() {
+            return unambiguous_targets(targets, caller_path);
+        }
         return targets.iter().collect();
     }
 
@@ -302,17 +318,8 @@ fn resolve_reference_targets<'a>(
         return Vec::new();
     };
 
-    let qualifiers = reference_qualifiers(reference);
     if qualifiers.is_empty() {
-        // Linking a bare `render()` to all 20 same-named definitions in the repo
-        // invents caller/callee relations and fabricates cycles between files
-        // that only share a name. Below the threshold the guess is usually
-        // right and useful; above it there is no evidence at all, so record
-        // nothing rather than something false.
-        if targets.len() > MAX_AMBIGUOUS_TARGETS {
-            return Vec::new();
-        }
-        return targets.iter().collect();
+        return unambiguous_targets(targets, caller_path);
     }
 
     // Qualifiers are positive evidence: when none of the candidates match them,
@@ -328,8 +335,52 @@ fn resolve_reference_targets<'a>(
 }
 
 /// How many same-named definitions an unqualified reference may resolve to
-/// before it is treated as ambiguous and dropped.
+/// before it is treated as ambiguous.
 const MAX_AMBIGUOUS_TARGETS: usize = 8;
+
+/// Linking a bare `render()` to all 20 same-named definitions in the repo invents
+/// caller/callee relations and fabricates cycles between files that only share a
+/// name. Below the threshold the guess is usually right and useful. Above it, the
+/// only evidence is proximity: keep the definitions in the caller's own file, or
+/// else in its directory; with none there, record nothing rather than something false.
+fn unambiguous_targets<'a>(
+    targets: &'a [SymbolTarget],
+    caller_path: &str,
+) -> Vec<&'a SymbolTarget> {
+    let all: Vec<_> = targets.iter().collect();
+    if definition_count(&all) <= MAX_AMBIGUOUS_TARGETS {
+        return all;
+    }
+    let mut near: Vec<_> = targets.iter().filter(|t| t.path == caller_path).collect();
+    if near.is_empty() {
+        near = targets
+            .iter()
+            .filter(|t| parent_dir(&t.path) == parent_dir(caller_path))
+            .collect();
+    }
+    if definition_count(&near) > MAX_AMBIGUOUS_TARGETS {
+        near.clear();
+    }
+    near
+}
+
+/// Definitions behind `targets`, which come in index order. A long function is
+/// stored as several consecutive chunks with its name: they are one definition,
+/// or its own length would make it ambiguous.
+fn definition_count(targets: &[&SymbolTarget]) -> usize {
+    let continues = |a: &SymbolTarget, b: &SymbolTarget| {
+        a.path == b.path && b.start_line >= a.start_line && b.start_line <= a.end_line + 1
+    };
+    let pieces = targets
+        .windows(2)
+        .filter(|pair| continues(pair[0], pair[1]))
+        .count();
+    targets.len() - pieces
+}
+
+fn parent_dir(path: &str) -> Option<&str> {
+    path.rsplit_once('/').map(|(dir, _)| dir)
+}
 
 fn short_reference_name(reference: &str) -> String {
     // Pick the separator by the reference's own syntax: `a.b.c` (TS/Python)
@@ -1615,17 +1666,72 @@ mod tests {
                 SymbolTarget {
                     chunk_id: 1,
                     path: "src/other.rs".to_string(),
+                    start_line: 1,
+                    end_line: 9,
                 },
                 SymbolTarget {
                     chunk_id: 2,
                     path: "src/store.rs".to_string(),
+                    start_line: 1,
+                    end_line: 9,
                 },
             ],
         );
 
-        let targets = resolve_reference_targets(&by_name, "store::insert_chunk");
+        let targets = resolve_reference_targets(&by_name, "store::insert_chunk", "src/main.rs");
         assert_eq!(targets.len(), 1);
         assert_eq!(targets[0].chunk_id, 2);
+    }
+
+    #[test]
+    fn bare_name_with_many_definitions_links_only_the_near_ones() {
+        // One `render` per file in 20 directories, plus one more next to `app/b/x.rs`.
+        let mut defs: Vec<SymbolTarget> = (0..20)
+            .map(|i| SymbolTarget {
+                chunk_id: i,
+                path: format!("ui/w{i}/view.rs"),
+                start_line: 1,
+                end_line: 9,
+            })
+            .collect();
+        defs.push(SymbolTarget {
+            chunk_id: 100,
+            path: "app/b/y.rs".to_string(),
+            start_line: 1,
+            end_line: 9,
+        });
+        let mut by_name = HashMap::new();
+        by_name.insert("render".to_string(), defs);
+        let ids = |by_name: &HashMap<String, Vec<SymbolTarget>>, caller: &str| -> Vec<i64> {
+            resolve_reference_targets(by_name, "render", caller)
+                .iter()
+                .map(|t| t.chunk_id)
+                .collect()
+        };
+
+        assert!(ids(&by_name, "src/main.rs").is_empty(), "no evidence");
+        assert_eq!(ids(&by_name, "ui/w3/view.rs"), [3], "own file");
+        assert_eq!(ids(&by_name, "app/b/x.rs"), [100], "own directory");
+
+        // A long function is several chunks but one definition.
+        let long = (0..12).map(|i| SymbolTarget {
+            chunk_id: i,
+            path: "src/long.rs".to_string(),
+            start_line: 1 + i as usize * 30,
+            end_line: 33 + i as usize * 30,
+        });
+        by_name.insert("long".to_string(), long.collect());
+        assert_eq!(
+            resolve_reference_targets(&by_name, "long", "src/main.rs").len(),
+            12
+        );
+
+        // At the threshold every definition is still offered.
+        by_name
+            .get_mut("render")
+            .unwrap()
+            .truncate(MAX_AMBIGUOUS_TARGETS);
+        assert_eq!(ids(&by_name, "src/main.rs").len(), MAX_AMBIGUOUS_TARGETS);
     }
 
     #[test]
@@ -1636,10 +1742,12 @@ mod tests {
             vec![SymbolTarget {
                 chunk_id: 9,
                 path: "src/store.rs".to_string(),
+                start_line: 1,
+                end_line: 9,
             }],
         );
 
-        let targets = resolve_reference_targets(&by_name, "store.insert_chunk");
+        let targets = resolve_reference_targets(&by_name, "store.insert_chunk", "src/main.rs");
         assert_eq!(targets.len(), 1);
         assert_eq!(targets[0].chunk_id, 9);
     }
@@ -1652,10 +1760,16 @@ mod tests {
             vec![SymbolTarget {
                 chunk_id: 7,
                 path: "src/graph.rs".to_string(),
+                start_line: 1,
+                end_line: 9,
             }],
         );
 
-        let targets = resolve_reference_targets(&by_name, "crate::graph::rebuild_symbol_graph");
+        let targets = resolve_reference_targets(
+            &by_name,
+            "crate::graph::rebuild_symbol_graph",
+            "src/main.rs",
+        );
         assert_eq!(targets.len(), 1);
         assert_eq!(targets[0].chunk_id, 7);
     }

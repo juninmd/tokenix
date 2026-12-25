@@ -672,30 +672,17 @@ pub fn graph_nodes_for_path(conn: &Connection, path: &str) -> Result<Vec<GraphNo
         "SELECT chunk_id,path,name,kind,start_line,end_line
          FROM graph_nodes WHERE path = ?1 ORDER BY start_line",
     )?;
-    let rows = stmt.query_map(params![path], |row| {
-        Ok(GraphNode {
-            chunk_id: row.get(0)?,
-            path: row.get(1)?,
-            name: row.get(2)?,
-            kind: row.get(3)?,
-            start_line: row.get::<_, i64>(4)? as usize,
-            end_line: row.get::<_, i64>(5)? as usize,
-        })
-    })?;
+    let rows = stmt.query_map(params![path], graph_node_from_row)?;
     Ok(rows.filter_map(|r| r.ok()).collect())
 }
 
-/// (chunk_id, name, path) for every graph node — the incremental rebuild's
-/// table-backed resolution map.
-pub fn all_graph_node_names(conn: &Connection) -> Result<Vec<(i64, String, String)>> {
-    let mut stmt = conn.prepare("SELECT chunk_id, name, path FROM graph_nodes")?;
-    let rows = stmt.query_map([], |row| {
-        Ok((
-            row.get::<_, i64>(0)?,
-            row.get::<_, String>(1)?,
-            row.get::<_, String>(2)?,
-        ))
-    })?;
+/// Every graph node in chunk order — the incremental rebuild's table-backed
+/// resolution map.
+pub fn all_graph_nodes(conn: &Connection) -> Result<Vec<GraphNode>> {
+    let mut stmt = conn.prepare(
+        "SELECT chunk_id,path,name,kind,start_line,end_line FROM graph_nodes ORDER BY chunk_id",
+    )?;
+    let rows = stmt.query_map([], graph_node_from_row)?;
     Ok(rows.filter_map(|r| r.ok()).collect())
 }
 
