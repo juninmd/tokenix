@@ -126,7 +126,8 @@ fn compress_bash_output_for_stream(
     // chained command's output too. Gate cmd-based detection on the command
     // being a single, non-compound invocation; content-shape detectors
     // (`is_cargo_output`, `is_git_log`) are unaffected since they inspect
-    // what the output actually looks like, not the command string.
+    // what the output actually looks like, not the command string — which is
+    // also why `compress_cargo` must keep lines that cargo did not write.
     let is_compound =
         crate::filters::has_sequential_operator(&crate::filters::get_effective_command(cmd));
 
@@ -273,14 +274,69 @@ fn is_path_listing_command(cmd: &str) -> bool {
         || trimmed.starts_with("tree ")
 }
 
+/// Recognizes output cargo itself wrote. The words alone are not enough: any
+/// deploy script prints `Finished upload` or `Compiling assets`, and taking it
+/// for cargo replaced its real output with whatever cargo's prefixes matched.
 fn is_cargo_output(lines: &[&str]) -> bool {
     lines.iter().take(50).any(|l| {
         let t = l.trim();
-        t.starts_with("Compiling ")
-            || t.starts_with("Finished ")
-            || t.starts_with("error[E")
-            || t.contains("test result:")
+        is_cargo_unit(t)
+            || t.strip_prefix("Finished ").is_some_and(|rest| {
+                ["`", "dev", "release", "test", "bench"]
+                    .iter()
+                    .any(|profile| rest.starts_with(profile))
+            })
+            || t.strip_prefix("error[E")
+                .is_some_and(|code| code.starts_with(|c: char| c.is_ascii_digit()))
+            || t.contains("test result: ok.")
+            || t.contains("test result: FAILED.")
     })
+}
+
+/// `Compiling serde v1.0.2`: a cargo verb followed by a crate and its version.
+fn is_cargo_unit(t: &str) -> bool {
+    let mut words = t.split_whitespace();
+    matches!(
+        words.next(),
+        Some("Compiling" | "Checking" | "Fresh" | "Downloaded" | "Documenting")
+    ) && words.nth(1).is_some_and(|v| {
+        v.strip_prefix('v')
+            .is_some_and(|v| v.starts_with(|c: char| c.is_ascii_digit()))
+    })
+}
+
+/// Cargo progress, which right-aligns its verb to column 12, or a rustc source
+/// snippet (`12 |     foo();`). Safe to drop without telling the agent.
+fn is_cargo_noise(line: &str) -> bool {
+    const VERBS: &[&str] = &[
+        "Compiling",
+        "Checking",
+        "Fresh",
+        "Dirty",
+        "Downloading",
+        "Downloaded",
+        "Updating",
+        "Locking",
+        "Adding",
+        "Blocking",
+        "Running",
+        "Doc-tests",
+        "Documenting",
+        "Generated",
+        "Packaging",
+        "Verifying",
+        "Installing",
+        "Installed",
+    ];
+    let t = line.trim();
+    let status = VERBS
+        .iter()
+        .any(|verb| line.starts_with(&format!("{verb:>12} ")));
+    let snippet = t
+        .trim_start_matches(|c: char| c.is_ascii_digit())
+        .trim_start()
+        .starts_with('|');
+    status || snippet || is_cargo_unit(t)
 }
 
 fn compress_cargo(lines: &[&str]) -> String {
@@ -294,6 +350,11 @@ fn compress_cargo(lines: &[&str]) -> String {
     let mut warning_count: u32 = 0;
     let mut warnings_dropped = false;
     const MAX_WARNINGS: u32 = 5;
+    // Lines cargo did not write: a wrapper script or `cargo test && ./smoke.sh`
+    // puts other programs in the same blob, and their errors have no cargo prefix.
+    let mut foreign_kept = 0usize;
+    let mut foreign_dropped = 0usize;
+    const MAX_FOREIGN: usize = 30;
 
     for line in lines {
         let t = line.trim();
@@ -347,6 +408,17 @@ fn compress_cargo(lines: &[&str]) -> String {
             in_diagnostic = false;
         } else {
             in_diagnostic = false;
+            if t.is_empty() || is_cargo_noise(line) {
+                continue;
+            }
+            if crate::filters::is_failure_line(t) {
+                out.push(line);
+            } else if foreign_kept < MAX_FOREIGN {
+                out.push(line);
+                foreign_kept += 1;
+            } else {
+                foreign_dropped += 1;
+            }
         }
     }
 
@@ -354,7 +426,11 @@ fn compress_cargo(lines: &[&str]) -> String {
         out.push("  ... (additional warnings omitted)");
     }
 
-    out.join("\n")
+    let mut out = out.join("\n");
+    if foreign_dropped > 0 {
+        out.push_str(&format!("\n[... {foreign_dropped} more lines omitted ...]"));
+    }
+    out
 }
 
 fn is_git_log(lines: &[&str]) -> bool {
@@ -3738,6 +3814,46 @@ test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out";
             !out.contains("Compiling crate0"),
             "should strip Compiling lines"
         );
+    }
+
+    #[test]
+    fn script_output_that_only_sounds_like_cargo_is_kept() {
+        let input = "Compiling assets for production\n\
+                     Uploading bundle\n\
+                     Finished upload in 12s\n\
+                     Error: deployment failed: quota exceeded\n\
+                     Rolled back to release 41\n";
+        assert_eq!(
+            compress_bash_output("./deploy.sh", input).trim_end(),
+            input.trim_end()
+        );
+    }
+
+    #[test]
+    fn cargo_compressor_keeps_errors_of_other_programs() {
+        let mut input = String::from(
+            "   Compiling demo v0.1.0 (/work/demo)\n\
+             \x20    Running unittests src/lib.rs (target/debug/deps/demo-1a2b)\n\
+             warning: unused variable: `x`\n\
+             \x20 --> src/lib.rs:3:9\n\
+             \x20  |\n\
+             3  |     let x = 1;\n\n\
+             running 1 test\n\
+             test a ... ok\n\n\
+             test result: ok. 1 passed; 0 failed; 0 ignored\n",
+        );
+        for i in 0..40 {
+            input.push_str(&format!("GET /orders/{i} -> 200\n"));
+        }
+        input.push_str("Error: orders endpoint returned 500\n");
+
+        let out = compress_bash_output("./ci.sh", &input);
+        assert!(out.contains("Error: orders endpoint returned 500"), "{out}");
+        assert!(out.contains("GET /orders/0 -> 200"), "{out}");
+        assert!(out.contains("[... 10 more lines omitted ...]"), "{out}");
+        for noise in ["Compiling demo", "Running unittests", "let x = 1"] {
+            assert!(!out.contains(noise), "{noise} should be dropped: {out}");
+        }
     }
 
     #[test]
