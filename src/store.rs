@@ -486,16 +486,17 @@ pub fn clear_import_graph(conn: &Connection) -> Result<()> {
 }
 
 pub fn insert_import(conn: &Connection, edge: &ImportEdge) -> Result<()> {
-    conn.execute(
+    // Cached: the import graph is rewritten after every edit, one call per edge.
+    conn.prepare_cached(
         "INSERT INTO graph_imports(source_path,target,resolved_path,kind,line) VALUES(?1,?2,?3,?4,?5)",
-        params![
-            edge.source_path,
-            edge.target,
-            edge.resolved_path,
-            edge.kind,
-            edge.line as i64
-        ],
-    )?;
+    )?
+    .execute(params![
+        edge.source_path,
+        edge.target,
+        edge.resolved_path,
+        edge.kind,
+        edge.line as i64
+    ])?;
     Ok(())
 }
 
