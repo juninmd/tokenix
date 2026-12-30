@@ -5135,7 +5135,7 @@ mod tests {
         assert!(ps1.contains("exit 0"));
         assert!(ps1.contains("exit 2"));
         assert!(ps1.contains("ReadToEndAsync()"));
-        assert!(ps1.contains("[Console]::Out.Write($stdout)"));
+        assert!(ps1.contains("OpenStandardOutput()"));
     }
 
     #[cfg(feature = "agents-extra")]

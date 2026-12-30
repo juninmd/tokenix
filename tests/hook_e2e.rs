@@ -385,8 +385,9 @@ fn powershell_git_log_is_never_wrapped_in_tokenix_run() {
     let payload = r#"{"hook_event_name":"PreToolUse","tool_name":"PowerShell","tool_input":{"command":"git log -1"}}"#;
     let (stdout, code) = run_hook(payload);
     assert_eq!(code, 0);
+    let cmd = updated_command(&stdout).expect("git log is asked for its short format");
     assert!(
-        stdout.trim().is_empty(),
+        cmd.starts_with("git log "),
         "git log under PowerShell must stay plain, not wrapped in run --shell pwsh: {stdout}"
     );
 }
@@ -810,7 +811,8 @@ fn a_powershell_agent_gets_a_powershell_rewrite() {
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
-    let payload = r#"{"tool_name":"Bash","tool_input":{"command":"cargo test 'ação'"}}"#;
+    let payload =
+        "\u{feff}{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"cargo test 'ação'\"}}";
     let mut stdin = child.stdin.take().unwrap();
     stdin.write_all(payload.as_bytes()).unwrap();
     drop(stdin);
@@ -837,7 +839,10 @@ fn the_codex_script_returns_a_rewrite_that_powershell_runs() {
     let bin = env!("CARGO_BIN_EXE_tokenix").replace('\\', "/");
     std::fs::write(
         &script,
-        include_str!("../assets/tokenix-codex-hook.ps1").replace("@TOKENIX_BIN@", &bin),
+        include_str!("../assets/tokenix-codex-hook.ps1")
+            .replace("@TOKENIX_BIN@", &bin)
+            // Show in this test the errors that a session must not see.
+            .replace("\"SilentlyContinue\"", "\"Continue\""),
     )
     .unwrap();
     let rewrite = |command: &str| -> String {

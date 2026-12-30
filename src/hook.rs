@@ -593,6 +593,8 @@ fn should_route_powershell(tool_name: &str, antigravity: bool, is_windows: bool)
 pub fn run_hook(antigravity: bool) -> Result<()> {
     // Read input: prefer env vars (Copilot), fall back to stdin (Claude Code / Codex)
     let raw_stdin = std::io::read_to_string(std::io::stdin()).unwrap_or_default();
+    // Windows PowerShell can put a byte order mark before what it pipes.
+    let raw_stdin = raw_stdin.trim_start_matches('\u{feff}').to_string();
 
     let input = HookInput::from_env()
         .or_else(|| HookInput::from_stdin(&raw_stdin))
