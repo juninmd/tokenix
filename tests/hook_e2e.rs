@@ -864,8 +864,12 @@ fn the_codex_script_returns_a_rewrite_that_powershell_runs() {
         let out = child.wait_with_output().unwrap();
         let stderr = String::from_utf8_lossy(&out.stderr);
         assert_eq!(out.status.code(), Some(0), "{stderr}");
-        let answer: serde_json::Value = serde_json::from_slice(&out.stdout)
-            .unwrap_or_else(|e| panic!("{e}: {:?} {stderr}", String::from_utf8_lossy(&out.stdout)));
+        let answer: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| {
+            panic!(
+                "{command}: {e}: {:?} {stderr}",
+                String::from_utf8_lossy(&out.stdout)
+            )
+        });
         answer["hookSpecificOutput"]["updatedInput"]["command"]
             .as_str()
             .unwrap()
@@ -876,11 +880,16 @@ fn the_codex_script_returns_a_rewrite_that_powershell_runs() {
     assert!(accents.ends_with("'cargo test ''ação'''"), "{accents}");
 
     let out = Command::new("powershell")
-        .args(["-NoProfile", "-Command", &rewrite("cargo test --help")])
+        .args([
+            "-NoProfile",
+            "-Command",
+            &rewrite("cargo check --manifest-path nope.toml"),
+        ])
         .env("TOKENIX_HOME", isolated_home())
         .output()
         .unwrap();
-    let text = String::from_utf8_lossy(&out.stdout);
-    assert!(out.status.success(), "{text}");
-    assert!(text.contains("cargo"), "{text}");
+    let text = [out.stdout, out.stderr].concat();
+    let text = String::from_utf8_lossy(&text);
+    assert!(!out.status.success(), "the failure is kept: {text}");
+    assert!(text.contains("nope.toml"), "{text}");
 }
