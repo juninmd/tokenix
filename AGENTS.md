@@ -58,6 +58,7 @@ dependencies with `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo upda
 8. **Repo-controlled input waits for `tokenix trust`.** `filters::repo_input_hashes` is the
    list. Programs resolve only through `resolve_in_path`, never the current directory.
 9. **`gain` reports tokens, not money**, and counts the runs that saved nothing.
+   No model name or price is hardcoded anywhere, tests and `bench/` included.
 10. **Machine-wide paths come from `store::global_dir()`**, never a hand-built `~/.tokenix`.
 11. **`filter_entry` uses only `IGNORED_DIRS`.** `should_index()` is for files; on a
     directory it returns false and stops the walk.

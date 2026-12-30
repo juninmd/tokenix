@@ -1,229 +1,6 @@
 use crate::store::{list_all_project_logs, read_hook_log, read_hook_log_from_path, HookEvent};
 use std::path::Path;
 
-#[cfg_attr(not(feature = "forensics"), allow(dead_code))]
-pub struct ModelPrice {
-    pub name: &'static str,
-    pub input_per_1m: f64,
-    /// Output (completion) token rate. Used by `tokenix usage` for absolute spend.
-    pub output_per_1m: f64,
-    /// Cached-input read rate (typically a fraction of input).
-    pub cache_read_per_1m: f64,
-    /// Cache-write (creation) rate (typically a small premium over input).
-    pub cache_write_per_1m: f64,
-    pub reference: bool,
-}
-
-pub const PRICING_COLLECTED_AT: &str = "2026-06-11";
-
-pub const MODELS: &[ModelPrice] = &[
-    // Anthropic (source: platform.claude.com/docs/about-claude/pricing, collected 2026-06-11).
-    // Anthropic convention: cache read = 0.1x input, cache write (5m) = 1.25x input.
-    ModelPrice {
-        name: "claude-haiku-4-5",
-        input_per_1m: 1.00,
-        output_per_1m: 5.00,
-        cache_read_per_1m: 0.10,
-        cache_write_per_1m: 1.25,
-        reference: false,
-    },
-    ModelPrice {
-        name: "claude-sonnet-4-6",
-        input_per_1m: 3.00,
-        output_per_1m: 15.00,
-        cache_read_per_1m: 0.30,
-        cache_write_per_1m: 3.75,
-        reference: true,
-    },
-    ModelPrice {
-        name: "claude-opus-4-8",
-        input_per_1m: 5.00,
-        output_per_1m: 25.00,
-        cache_read_per_1m: 0.50,
-        cache_write_per_1m: 6.25,
-        reference: false,
-    },
-    ModelPrice {
-        name: "claude-fable-5",
-        input_per_1m: 10.00,
-        output_per_1m: 50.00,
-        cache_read_per_1m: 1.00,
-        cache_write_per_1m: 12.50,
-        reference: false,
-    },
-    // OpenAI (source: developers.openai.com/api/docs/pricing, collected 2026-06-11).
-    // OpenAI has no separate cache-write; cached input is a discounted read (~0.25x).
-    ModelPrice {
-        name: "gpt-5.4-mini",
-        input_per_1m: 0.75,
-        output_per_1m: 3.00,
-        cache_read_per_1m: 0.19,
-        cache_write_per_1m: 0.75,
-        reference: false,
-    },
-    ModelPrice {
-        name: "gpt-5.4",
-        input_per_1m: 2.50,
-        output_per_1m: 10.00,
-        cache_read_per_1m: 0.63,
-        cache_write_per_1m: 2.50,
-        reference: false,
-    },
-    ModelPrice {
-        name: "gpt-5.5",
-        input_per_1m: 5.00,
-        output_per_1m: 20.00,
-        cache_read_per_1m: 1.25,
-        cache_write_per_1m: 5.00,
-        reference: false,
-    },
-    // Google (source: ai.google.dev/gemini-api/docs/pricing, collected 2026-06-11).
-    ModelPrice {
-        name: "gemini-3.1-flash-lite",
-        input_per_1m: 0.25,
-        output_per_1m: 1.00,
-        cache_read_per_1m: 0.06,
-        cache_write_per_1m: 0.25,
-        reference: false,
-    },
-    ModelPrice {
-        name: "gemini-3.5-flash",
-        input_per_1m: 1.50,
-        output_per_1m: 6.00,
-        cache_read_per_1m: 0.38,
-        cache_write_per_1m: 1.50,
-        reference: false,
-    },
-    ModelPrice {
-        name: "gemini-3.1-pro-preview",
-        input_per_1m: 2.00,
-        output_per_1m: 8.00,
-        cache_read_per_1m: 0.50,
-        cache_write_per_1m: 2.00,
-        reference: false,
-    },
-];
-
-/// Look up pricing for a model id, matching by exact name then by prefix
-/// (transcripts may carry suffixed ids like `claude-opus-4-8-20260101`).
-#[cfg_attr(not(feature = "forensics"), allow(dead_code))]
-pub fn price_for(model: &str) -> Option<&'static ModelPrice> {
-    MODELS
-        .iter()
-        .find(|m| m.name == model)
-        .or_else(|| MODELS.iter().find(|m| model.starts_with(m.name)))
-        .or_else(|| {
-            // Fall back to family match (e.g. "claude-opus" -> opus entry).
-            MODELS.iter().find(|m| {
-                let fam: String = m.name.split('-').take(2).collect::<Vec<_>>().join("-");
-                !fam.is_empty() && model.starts_with(&fam) && same_tier(model, m.name)
-            })
-        })
-}
-
-/// Family matching must not cross a pricing tier: `gemini-3.1-pro` is not the
-/// `gemini-3.1-flash-lite` row. When both ids name a word tier in the third
-/// segment, the words must agree; a word tier the table does not list (e.g.
-/// `gpt-5.4-nano` against `gpt-5.4`) is not assumed to share the base price.
-#[cfg_attr(not(feature = "forensics"), allow(dead_code))]
-fn same_tier(model: &str, entry: &str) -> bool {
-    let is_word = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphabetic());
-    let Some(tier) = model.split('-').nth(2).filter(|t| is_word(t)) else {
-        return true;
-    };
-    entry.split('-').nth(2).is_some_and(|t| t == tier)
-}
-
-/// Absolute USD cost of a single usage record, per token category.
-///
-/// `cache_write_1h` is the share of `cache_write` that went to the 1-hour cache.
-/// A cache write is billed by its lifetime — 1.25x input for the 5-minute cache
-/// (the table's `cache_write_per_1m`), 2x input for the 1-hour one — and Claude
-/// Code writes most of a session to the 1-hour cache, so pricing every write at
-/// the 5-minute rate understated the largest write-side line of a real bill.
-#[cfg_attr(not(feature = "forensics"), allow(dead_code))]
-pub fn usage_cost(
-    price: &ModelPrice,
-    input: u64,
-    output: u64,
-    cache_read: u64,
-    cache_write: u64,
-    cache_write_1h: u64,
-) -> f64 {
-    let write_1h = cache_write_1h.min(cache_write);
-    let write_5m = cache_write - write_1h;
-    (input as f64 * price.input_per_1m
-        + output as f64 * price.output_per_1m
-        + cache_read as f64 * price.cache_read_per_1m
-        + write_5m as f64 * price.cache_write_per_1m
-        + write_1h as f64 * price.input_per_1m * CACHE_WRITE_1H_MULTIPLIER)
-        / 1_000_000.0
-}
-
-/// 1-hour cache writes cost twice the base input rate. Only Anthropic usage
-/// records carry the 1-hour split, so the multiplier never reaches another
-/// provider's rows.
-#[cfg_attr(not(feature = "forensics"), allow(dead_code))]
-pub const CACHE_WRITE_1H_MULTIPLIER: f64 = 2.0;
-
-pub struct CostRow {
-    pub model: &'static str,
-    pub reference: bool,
-    pub without_usd: f64,
-    pub with_usd: f64,
-    pub saved_usd: f64,
-}
-
-pub struct Economics {
-    pub spend_usd: f64,
-    pub saved_usd: f64,
-    pub pct_of_spend: f64,
-    pub total_tokens: u64,
-    pub saved_tokens: i64,
-}
-
-/// Price measured savings against the user's OWN spend mix from transcripts,
-/// not list-price hypotheticals. A weighted input-equivalent cost-per-token is
-/// derived from the actual usage (output ≈ 5× input, cache write ≈ 1.25×,
-/// cache read ≈ 0.1× — Anthropic's price ratios), then multiplied by the
-/// measured saved tokens (which land on the input/cache side as tool
-/// results). Returns None when no transcript usage is available.
-///
-/// The ratios are Anthropic's. `mix.cost_usd` itself comes from each record's
-/// own model price, so the total spend is right for any provider, but the
-/// weighting that splits it into a per-input-token rate is approximate when the
-/// transcripts are dominated by a non-Anthropic model. The output is an
-/// estimate and is presented as one.
-#[cfg(feature = "forensics")]
-pub fn economics(tokens_saved: i64) -> Option<Economics> {
-    let mix = crate::usage::spend_mix()?;
-    let units = mix.input as f64
-        + 5.0 * mix.output as f64
-        + 1.25 * mix.cache_write as f64
-        + 0.1 * mix.cache_read as f64;
-    if units <= 0.0 || mix.cost_usd <= 0.0 {
-        return None;
-    }
-    let cpt = mix.cost_usd / units;
-    let saved_usd = tokens_saved.max(0) as f64 * cpt;
-    Some(Economics {
-        spend_usd: mix.cost_usd,
-        saved_usd,
-        // Cap at 100%: this is "savings measured against what was actually
-        // spent", and a long filtering history against a short billing window
-        // could otherwise print a nonsensical 300%.
-        pct_of_spend: (saved_usd / mix.cost_usd * 100.0).min(100.0),
-        total_tokens: mix.input + mix.output + mix.cache_read + mix.cache_write,
-        saved_tokens: tokens_saved.max(0),
-    })
-}
-
-/// Without the `forensics` feature there are no transcripts to price against.
-#[cfg(not(feature = "forensics"))]
-pub fn economics(_tokens_saved: i64) -> Option<Economics> {
-    None
-}
-
 #[allow(dead_code)]
 pub struct GainStats {
     pub total_calls: usize,
@@ -234,7 +11,6 @@ pub struct GainStats {
     pub tokens_used: i64,
     pub tokens_original: i64,
     pub pct_saved: f64,
-    pub cost_rows: Vec<CostRow>,
     pub by_tool: Vec<(String, usize, i64)>,
     pub by_phase: Vec<(String, usize, i64)>,
     /// Top Bash commands compressed by the filter system, sorted by tokens saved.
@@ -406,22 +182,6 @@ fn stats_from_events(events: Vec<HookEvent>) -> GainStats {
         0.0
     };
 
-    let cost_rows = MODELS
-        .iter()
-        .map(|m| {
-            let rate = m.input_per_1m / 1_000_000.0;
-            let without_usd = tokens_original as f64 * rate;
-            let with_usd = tokens_used as f64 * rate;
-            CostRow {
-                model: m.name,
-                reference: m.reference,
-                without_usd,
-                with_usd,
-                saved_usd: without_usd - with_usd,
-            }
-        })
-        .collect();
-
     let mut by_tool_map: std::collections::HashMap<String, (usize, i64)> =
         std::collections::HashMap::new();
     for e in &intercepted_events {
@@ -479,7 +239,6 @@ fn stats_from_events(events: Vec<HookEvent>) -> GainStats {
         tokens_used,
         tokens_original,
         pct_saved,
-        cost_rows,
         by_tool,
         by_phase,
         by_command,
@@ -553,15 +312,6 @@ mod tests {
         assert_eq!(command_label("RUST_LOG=debug cargo test"), "cargo test");
         assert_eq!(command_label("cd /x && cargo test"), "cargo test");
         assert_eq!(command_label("git status"), "git status");
-    }
-
-    #[test]
-    fn family_fallback_does_not_cross_pricing_tiers() {
-        // Pro id without the -preview suffix must not take the flash-lite row.
-        let price = price_for("gemini-3.1-pro").expect("pro tier is priced");
-        assert_eq!(price.name, "gemini-3.1-pro-preview");
-        let flash = price_for("gemini-3.1-flash-lite").expect("flash-lite is priced");
-        assert_eq!(flash.name, "gemini-3.1-flash-lite");
     }
 
     #[test]
@@ -779,66 +529,6 @@ mod tests {
             input_preview: String::new(),
             command: command.to_string(),
         }
-    }
-
-    #[test]
-    fn cost_rows_price_savings_per_model() {
-        let temp_dir = create_test_temp_dir("cost");
-        // 1M original tokens compressed to 200k used → 800k saved.
-        log_hook_event(
-            &temp_dir,
-            &intercepted("Bash", "cargo build", 1_000_000, 200_000),
-        )
-        .unwrap();
-
-        let stats = compute_gain(&temp_dir);
-        assert_eq!(stats.cost_rows.len(), MODELS.len());
-        // Exactly one reference model (sonnet) drives the headline figure.
-        assert_eq!(stats.cost_rows.iter().filter(|r| r.reference).count(), 1);
-
-        let sonnet = stats
-            .cost_rows
-            .iter()
-            .find(|r| r.model == "claude-sonnet-4-6")
-            .expect("sonnet present");
-        // $3 / 1M input tokens.
-        assert!((sonnet.without_usd - 3.0).abs() < 1e-9);
-        assert!((sonnet.with_usd - 0.6).abs() < 1e-9);
-        assert!((sonnet.saved_usd - 2.4).abs() < 1e-9);
-        // saved is always without - with, for every model.
-        for r in &stats.cost_rows {
-            assert!((r.saved_usd - (r.without_usd - r.with_usd)).abs() < 1e-9);
-            assert!(r.saved_usd >= 0.0, "{} saved negative", r.model);
-        }
-
-        let _ = std::fs::remove_dir_all(&temp_dir);
-    }
-
-    #[test]
-    fn price_for_matches_exact_and_suffixed_ids() {
-        assert_eq!(
-            price_for("claude-sonnet-4-6").map(|m| m.name),
-            Some("claude-sonnet-4-6")
-        );
-        // Suffixed transcript ids resolve by prefix to the base model.
-        assert_eq!(
-            price_for("claude-opus-4-8-20260101").map(|m| m.name),
-            Some("claude-opus-4-8")
-        );
-        assert!(price_for("totally-unknown-model").is_none());
-    }
-
-    #[test]
-    fn usage_cost_sums_all_token_categories() {
-        let p = price_for("claude-sonnet-4-6").unwrap();
-        // 1M each of input/output/cache_read/cache_write at 3/15/0.30/3.75 per 1M.
-        let cost = usage_cost(p, 1_000_000, 1_000_000, 1_000_000, 1_000_000, 0);
-        assert!((cost - (3.0 + 15.0 + 0.30 + 3.75)).abs() < 1e-9);
-        // The 1-hour share of the same writes is billed at 2x input ($6/M).
-        let hour = usage_cost(p, 0, 0, 0, 1_000_000, 1_000_000);
-        assert!((hour - 6.0).abs() < 1e-9);
-        // Zero usage costs nothing.
-        assert_eq!(usage_cost(p, 0, 0, 0, 0, 0), 0.0);
     }
 
     #[test]
