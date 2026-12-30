@@ -14,21 +14,9 @@ strip_lines_matching = [
   "^└─+┘",
   "^\\s*│ ",
 ]
-keep_lines_matching = [
-  "findings?",
-  "❯❯|⚠|❌",
-  "^\\s+\\d+┆",
-  "\\.(py|js|ts|go|rb|java|rs):\\d+",
-  "rule:",
-  "Blocking",
-  "Code Findings",
-  "^\\s*\\d+ Code Finding",
-]
-max_lines = 60
-token_budget = 2500
 
 [[tests.semgrep]]
-name = "findings kept, progress dropped"
+name = "findings kept"
 input = """
 Scanning 142 files with 890 rules.
 Loading rules from registry...
@@ -42,7 +30,9 @@ Running 890 rules...
        42┆ exec(user_input)
 2 findings (2 blocking)
 """
-expected = """    src/app.py:42
+expected = """
+    src/app.py:42
+       python.lang.security.audit.dangerous-exec
        42┆ exec(user_input)
 2 findings (2 blocking)"""
 

@@ -6,18 +6,7 @@ strip_lines_matching = [
   "^\\s*$",
   "^\\s*-+\\s*$",
 ]
-keep_lines_matching = [
-  "Description",
-  "^\\s*File",
-  "Severity",
-  "Violated Policies",
-  "Policies Validated",
-  "^\\s*(Low|Medium|High)\\b",
-  "(?i)error",
-]
-max_lines = 100
 on_empty = "terrascan: no violations"
-token_budget = 2000
 
 [[tests.terrascan]]
 name = "violations and summary kept"
@@ -36,9 +25,12 @@ Scan Summary -
 	Medium             : 0
 	High               : 1
 """
-expected = """	Description    :  S3 bucket Access is not restricted
+expected = """
+Violation Details -
+	Description    :  S3 bucket Access is not restricted
 	File           :  main.tf
 	Severity       :  HIGH
+Scan Summary -
 	Policies Validated : 100
 	Violated Policies  : 1
 	Low                : 0
@@ -46,7 +38,7 @@ expected = """	Description    :  S3 bucket Access is not restricted
 	High               : 1"""
 
 [[tests.terrascan]]
-name = "clean scan collapses"
+name = "clean scan is shown, not declared clean"
 input = """
 Scan Summary -
 
@@ -54,4 +46,8 @@ Scan Summary -
 	Scanned At         : 2026-07-14 12:00:00 UTC
 	Terrascan Version  : v1.19.9
 """
-expected = "terrascan: no violations"
+expected = """
+Scan Summary -
+	IaC Type           : terraform
+	Scanned At         : 2026-07-14 12:00:00 UTC
+	Terrascan Version  : v1.19.9"""

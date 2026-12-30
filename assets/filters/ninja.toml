@@ -11,9 +11,13 @@ strip_lines_matching = [
   "^ninja: Entering directory",
   "^ninja: no work to do",
 ]
-max_lines = 50
 on_empty = "ninja: build ok"
-token_budget = 1500
+
+# No step counter; command output and failures stay.
+[[filters.ninja.short]]
+after = "ninja"
+add = ["--quiet"]
+unless = ["--quiet", "-v", "--verbose", "-t", "-d", "-n"]
 
 [[tests.ninja]]
 name = "compile failure keeps snippet and caret continuations"

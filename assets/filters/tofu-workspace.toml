@@ -6,11 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-keep_lines_matching = [
-  "^\\*",
-  "^\\s+"
-]
-max_lines = 20
 
 [[tests.tofu-workspace]]
 name = "list workspaces"

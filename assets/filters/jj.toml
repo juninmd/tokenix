@@ -1,5 +1,5 @@
 [filters.jj]
-description = "Compact Jujutsu (jj) output — strip blank lines, truncate"
+description = "Jujutsu (jj) output without blank lines"
 match_command = "^jj\\b"
 strip_ansi = true
 strip_lines_matching = [
@@ -7,8 +7,6 @@ strip_lines_matching = [
   "^Hint:",
   "^Working copy now at:",
 ]
-max_lines = 30
-truncate_lines_at = 120
 
 [[tests.jj]]
 name = "log output stripped of hints"

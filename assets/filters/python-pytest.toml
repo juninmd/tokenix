@@ -3,34 +3,37 @@ description = "Compact python -m pytest output"
 match_command = "^python\\s+-m\\s+pytest\\b"
 passthrough_when_emptied = true
 strip_ansi = true
+# Frames of pytest itself go; the frames of the project, the assertion and what the
+# test printed stay.
+block_strip = [
+  { start = "^\\S*(/_pytest/|/pluggy/|/importlib/|<frozen importlib)\\S*:\\d+: in ", end = "^\\S", strip = ["."], drop_start = true },
+  { start = "^\\s+File \"[^\"]*(/_pytest/|/pluggy/|/importlib/|<frozen importlib)", end = "^(\\S|\\s+File \")", strip = ["."], drop_start = true },
+]
 strip_lines_matching = [
   "^\\s*$",
-  "^\\s*\\.\\.\\.",
-  "^\\s*======",
-  "^\\s*---",
-  "^\\s*passed\\s+in\\s+",
-  "^\\s*\\d+ passed",
-  "^\\s*\\d+ failed",
-  "^\\s*\\d+ skipped",
-  "^\\s*\\d+ warnings",
-  "^\\s*===.*===",
+  "^[.sxFEXR]+\\s+\\[\\s*\\d+%\\]$",
+  "^=+ (FAILURES|ERRORS|warnings summary|short test summary info) =+$",
+  "^=+ test session starts =+$",
+  "^(platform|rootdir|configfile|plugins|cachedir|testpaths): ?",
+  "^platform ",
+  "^collecting \\.\\.\\.",
+  "^collected \\d+ items?$",
+  "^\\S+\\.py::.* (PASSED|XFAIL)\\s+\\[\\s*\\d+%\\]$",
+  "^\\S+\\.py [.sxFEXR]+\\s+\\[\\s*\\d+%\\]$",
+  "^\\S+\\.py [.sxFEXR]+$",
+  "^-- Docs: ",
+  "^E\\s*$",
+  "^E\\s+Use -v to get more diff$",
+  "^(_ )+_?$",
   "^\\s*PASSED",
-  "^\\s*SKIPPED"
+  "^>\\s+use .pytest --fixtures",
+  "^\\s+\\^+$",
 ]
-keep_lines_matching = [
-  "FAILED",
-  "ERROR",
-  "AssertionError",
-  "Traceback",
-  "File ",
-  "assert ",
-  "^E\\s+",
-  "^>\\s",
-  "\\.py:\\d+",
-  "^_+ [^_].* _+$",
+replace_patterns = [
+  ["^_{3,} (.*?) _{3,}$", "__ $1 __"],
+  ["^=+ (.*?) =+$", "== $1 =="],
+  ["^-{3,} (Captured .*?) -{3,}$", "-- $1 --"],
 ]
-max_lines = 80
-
 
 [[tests.python-pytest]]
 name = "exception failure keeps header, source, E-line and locations"
@@ -59,13 +62,16 @@ FAILED test_utils.py::test_divide - ZeroDivisionError: division by zero
 ============================= 1 failed, 4 passed in 0.12s ======================
 """
 expected = """
-_________________________________ test_divide __________________________________
+__ test_divide __
+    def test_divide():
 >       result = divide(10, 0)
 test_utils.py:8:
+    def divide(a, b):
 >       return a / b
 E       ZeroDivisionError: division by zero
 src/mathx.py:3: ZeroDivisionError
-FAILED test_utils.py::test_divide - ZeroDivisionError: division by zero"""
+FAILED test_utils.py::test_divide - ZeroDivisionError: division by zero
+== 1 failed, 4 passed in 0.12s =="""
 
 [[tests.python-pytest]]
 name = "silent success stays empty"

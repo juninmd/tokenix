@@ -11,16 +11,6 @@ strip_lines_matching = [
   "^Restoring packages for ",
   "^\\s*CACHE ",
 ]
-keep_lines_matching = [
-  "^\\s*Restored ",
-  "Package .* successfully",
-  "(?i)error",
-  "Unable to find",
-  "warning",
-  "Your package was pushed",
-]
-max_lines = 50
-token_budget = 1500
 
 [[tests.nuget]]
 name = "restore result kept, fetch noise dropped"

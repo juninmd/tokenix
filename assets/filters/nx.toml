@@ -11,8 +11,6 @@ strip_lines_matching = [
   "^—————————",
   "^\\s+Nx \\(powered by",
 ]
-truncate_lines_at = 150
-max_lines = 60
 
 [[tests.nx]]
 name = "strips Nx noise, keeps build output"

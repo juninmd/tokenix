@@ -10,16 +10,6 @@ strip_lines_matching = [
   "^\\s*└──",
   "^Running Pa11y",
 ]
-keep_lines_matching = [
-  "^\\s*[•·]?\\s*Error:",
-  "^\\s*[•·]?\\s*Warning:",
-  "^\\s*[•·]?\\s*Notice:",
-  "Results for URL:",
-  "No issues found",
-  "(?i)\\berror\\b",
-]
-max_lines = 70
-token_budget = 2500
 
 [[tests.pa11y]]
 name = "issues kept, selector tree dropped"

@@ -9,14 +9,6 @@ strip_lines_matching = [
   "Copying blob",
   "Copying config",
 ]
-keep_lines_matching = [
-  "^STEP ",
-  "^COMMIT ",
-  "Successfully tagged",
-  "(?i)error",
-  "(?i)fail",
-]
-max_lines = 60
 on_empty = "buildah: ok"
 
 [[tests.buildah]]

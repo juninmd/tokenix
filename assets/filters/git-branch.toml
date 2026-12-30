@@ -6,11 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-keep_lines_matching = [
-  "^\\*",
-  "^\\s+"
-]
-max_lines = 30
 
 [[tests.git-branch]]
 name = "list branches"

@@ -9,17 +9,6 @@ strip_lines_matching = [
   "^\\s*Running ",
   "^\\s*Resolving dependencies",
 ]
-keep_lines_matching = [
-  "✓ Built",
-  "Built build/",
-  "(?i)error",
-  "(?i)fail",
-  "(?i)exception",
-  "^\\* ",
-  "^> ",
-  "^\\s+at ",
-]
-max_lines = 60
 on_empty = "flutter build: done"
 
 [[tests.flutter-build]]

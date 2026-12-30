@@ -11,7 +11,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^warning:.*(LF will be replaced by CRLF|CRLF will be replaced by LF)",
 ]
-max_lines = 40
 
 [[tests.git-add]]
 name = "line-ending warnings collapse to nothing"

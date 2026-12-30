@@ -6,13 +6,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^KubeLinter ",
 ]
-keep_lines_matching = [
-  "\\(check:",
-  "^Error: found",
-  "lint errors",
-  "(?i)error",
-]
-max_lines = 100
 on_empty = "kube-linter: no lint errors"
 
 [[tests.kube-linter]]
@@ -30,9 +23,10 @@ web.yaml: (object: <no namespace>/web apps/v1, Kind=Deployment) container "web" 
 Error: found 2 lint errors"""
 
 [[tests.kube-linter]]
-name = "no findings collapses"
+name = "no findings is shown, not declared clean"
 input = """
 KubeLinter 0.6.0
 Loaded 132 checks from built-in configuration
 """
-expected = "kube-linter: no lint errors"
+expected = """
+Loaded 132 checks from built-in configuration"""

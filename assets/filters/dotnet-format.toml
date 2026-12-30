@@ -14,16 +14,6 @@ strip_lines_matching = [
   "^\\s*\\d+ project",
   "^\\s*No files",
 ]
-keep_lines_matching = [
-  "error:",
-  "Error:",
-  "Failed",
-  "FAILED",
-  "warning:",
-  "Warning:",
-  ": (error|warning) ",
-]
-max_lines = 30
 
 [[tests.dotnet-format]]
 name = "warning shown"

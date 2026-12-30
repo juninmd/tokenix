@@ -32,10 +32,12 @@ mod mcp_audit;
 mod mcp_proxy;
 mod modules;
 mod pack;
+mod reader;
 mod recall;
 mod recordings;
 mod redact;
 mod self_update;
+mod shape;
 mod store;
 #[cfg(feature = "forensics")]
 mod transcripts;
@@ -567,6 +569,10 @@ enum Commands {
         /// an explicit opt-out. Also set by TOKENIX_RAW=1.
         #[arg(long)]
         raw: bool,
+        /// What the command is run for. Only used by the optional reader
+        /// (`~/.tokenix/reader.toml`)
+        #[arg(long)]
+        goal: Option<String>,
     },
     /// Wrap another MCP server and compress its tool results before they reach
     /// the agent (the only path that reaches MCP output — hooks cannot)
@@ -1242,6 +1248,7 @@ fn main() -> Result<()> {
             path,
             shell,
             raw,
+            goal,
         } => {
             // `--path` defaults to "."; only pass a real override through so the
             // normal case keeps the caller's cwd untouched.
@@ -1250,7 +1257,12 @@ fn main() -> Result<()> {
             let code = if raw {
                 compress::run_command_raw(&command, &shell, cwd.as_deref())?
             } else {
-                compress::run_command_and_compress(&command, &shell, cwd.as_deref())?
+                compress::run_command_and_compress(
+                    &command,
+                    &shell,
+                    cwd.as_deref(),
+                    goal.as_deref(),
+                )?
             };
             std::process::exit(code);
         }

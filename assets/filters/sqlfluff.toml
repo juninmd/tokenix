@@ -8,14 +8,6 @@ strip_lines_matching = [
   "^\\s*All files passed",
   "^\\s*\\d+ file\\(s\\) passed"
 ]
-keep_lines_matching = [
-  "^\\w+:\\d+:\\d+:",
-  "L:",
-  "P:",
-  "Error:",
-  "Warning:"
-]
-max_lines = 50
 
 [[tests.sqlfluff]]
 name = "error shown"

@@ -3,7 +3,6 @@ description = "Compact sops output"
 match_command = "^sops\\b"
 strip_ansi = true
 strip_lines_matching = ["^\\s*$"]
-max_lines = 40
 
 [[tests.sops]]
 name = "strips blank lines"

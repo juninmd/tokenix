@@ -6,20 +6,7 @@ strip_lines_matching = [
   "^\\s*$",
   "^\\s*#"
 ]
-keep_lines_matching = [
-  "^apiVersion:",
-  "^kind:",
-  "^metadata:",
-  "^  name:",
-  "^  namespace:",
-  "^---",
-  "error",
-  "Error",
-  "failed"
-]
-max_lines = 120
 passthrough_when_emptied = true
-token_budget = 3000
 
 [[tests.kubectl-kustomize]]
 name = "manifest summary kept"
@@ -47,6 +34,11 @@ kind: Deployment
 metadata:
   name: web
   namespace: prod
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
 ---
 apiVersion: v1
 kind: Service

@@ -7,13 +7,8 @@ strip_lines_matching = [
   "^-+$",
   "^=+$",
   "All dependencies are up to date",
+  "^[-\\s]+$",
 ]
-keep_lines_matching = [
-  "^Name\\s",
-  "^\\S+\\s+\\d",
-  "(?i)error",
-]
-max_lines = 80
 match_output = [
   { pattern = "All dependencies are up to date", message = "cargo-outdated: all up to date", unless = "(?i)\\b(error|fatal|failed)\\b" },
 ]

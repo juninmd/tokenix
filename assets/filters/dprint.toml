@@ -6,14 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "not formatted",
-  "^Error",
-  "from ",
-  "\\.(ts|js|tsx|jsx|json|md):",
-  "(?i)error",
-]
-max_lines = 80
 on_empty = "dprint: all formatted"
 
 [[tests.dprint]]
@@ -24,7 +16,10 @@ src/utils.ts
 
 Found 2 not formatted files.
 """
-expected = """Found 2 not formatted files."""
+expected = """
+src/app.ts
+src/utils.ts
+Found 2 not formatted files."""
 
 [[tests.dprint]]
 name = "clean run collapses"

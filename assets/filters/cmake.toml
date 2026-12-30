@@ -10,14 +10,6 @@ strip_lines_matching = [
   "^\\s*Generating done",
   "^\\s*Build files have been written"
 ]
-keep_lines_matching = [
-  "CMake Error",
-  "CMake Warning",
-  "error:",
-  "FAILED",
-  "^\\s{2,}\\S"
-]
-max_lines = 50
 
 [[tests.cmake]]
 name = "clean configure"

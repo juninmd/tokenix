@@ -15,7 +15,6 @@ strip_lines_matching = [
   "^ mode change ",
   "^warning:.*(LF will be replaced by CRLF|CRLF will be replaced by LF)",
 ]
-max_lines = 40
 
 [[tests.git-commit]]
 name = "large commit collapses file list"

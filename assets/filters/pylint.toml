@@ -8,14 +8,6 @@ strip_lines_matching = [
   "^\\*+ Module ",
   "^-{3,}",
 ]
-keep_lines_matching = [
-  ":\\d+:\\d+: [A-Z]\\d+:",
-  "rated at",
-  "(?i)error",
-  "Your code has been rated",
-]
-max_lines = 70
-token_budget = 2500
 
 [[tests.pylint]]
 name = "messages and rating kept"

@@ -9,24 +9,14 @@ strip_lines_matching = [
   "\\[INF\\]",
   "\\[WRN\\] ",
 ]
-keep_lines_matching = [
-  "\\[critical\\]",
-  "\\[high\\]",
-  "\\[medium\\]",
-  "\\[low\\]",
-  "\\[CVE-",
-  "(?i)error",
-]
-max_lines = 100
 match_output = [
   { pattern = "No results found", message = "nuclei: no findings", unless = "(?i)\\b(error|fatal|failed)\\b" },
 ]
 passthrough_when_emptied = true
 on_empty = "nuclei: no findings"
-token_budget = 2000
 
 [[tests.nuclei]]
-name = "findings kept, banner dropped"
+name = "findings kept"
 input = """
                      __     _
    ____  __  _______/ /__  (_)
@@ -35,7 +25,9 @@ projectdiscovery.io
 [CVE-2021-1234] [http] [critical] https://target/path
 [exposed-panel] [http] [info] https://target/admin
 """
-expected = "[CVE-2021-1234] [http] [critical] https://target/path"
+expected = """
+[CVE-2021-1234] [http] [critical] https://target/path
+[exposed-panel] [http] [info] https://target/admin"""
 
 [[tests.nuclei]]
 name = "clean scan collapses"

@@ -23,7 +23,6 @@ replace_patterns = [
   ["##\\[(group|endgroup|section|command)\\]", ""],
   ["^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d+Z ", ""],
 ]
-max_lines = 40
 passthrough_when_emptied = true
 
 [[tests.gh-run]]

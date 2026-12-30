@@ -7,7 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^\\s*>"
 ]
-max_lines = 30
 
 [[tests.terraform-console]]
 name = "evaluated values preserved (including quoted strings)"

@@ -9,17 +9,6 @@ strip_lines_matching = [
   "^\\s*Gosec ",
   "^\\s*Scanning"
 ]
-keep_lines_matching = [
-  "\\.go:\\d+",
-  "^\\[",
-  "^\\s*>?\\s*\\d+:\\s",
-  "HIGH",
-  "MEDIUM",
-  "LOW",
-  "Error:",
-  "WARNING:"
-]
-max_lines = 50
 
 
 [[tests.gosec]]
@@ -33,10 +22,12 @@ input = """
 Summary:
   Issues: 1
 """
-expected = """[/work/main.go:10] - G101 (CWE-798): Potential hardcoded credentials (Confidence: LOW, Severity: HIGH)
+expected = """
+[/work/main.go:10] - G101 (CWE-798): Potential hardcoded credentials (Confidence: LOW, Severity: HIGH)
     9: func main() {
   > 10: 	password := "secret123"
-   11: }"""
+   11: }
+  Issues: 1"""
 
 [[tests.gosec]]
 name = "silent success stays empty"

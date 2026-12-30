@@ -11,27 +11,19 @@ strip_lines_matching = [
   "•\\s+writing",
   "•\\s+cleaning",
 ]
-keep_lines_matching = [
-  "release succeeded",
-  "release failed",
-  "build succeeded",
-  "published",
-  "took",
-  "(?i)error",
-  "(?i)fail",
-]
-max_lines = 60
 on_empty = "goreleaser: done"
 
 [[tests.goreleaser]]
-name = "result kept, routine bullets dropped"
+name = "result kept"
 input = """
   • loading config file       file=.goreleaser.yaml
   • cleaning dist
   • building binaries
   • release succeeded after 32.10s
 """
-expected = """  • release succeeded after 32.10s"""
+expected = """
+  • building binaries
+  • release succeeded after 32.10s"""
 
 [[tests.goreleaser]]
 name = "failure kept"

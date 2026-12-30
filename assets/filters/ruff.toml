@@ -11,8 +11,12 @@ strip_lines_matching = [
   "^\\s*Formatted",
   "^\\s*Found \\d+ issues?\\b"
 ]
-max_lines = 100
 
+# Path:line:col, rule and message per finding, without the source excerpt.
+[[filters.ruff.short]]
+after = "ruff check"
+add = ["--output-format", "concise"]
+unless = ["--output-format", "--show-files", "--show-settings"]
 
 [[tests.ruff]]
 name = "issues shown"
@@ -21,8 +25,10 @@ src/main.py:10:5: F841 Local variable `x` assigned to but never used
 src/main.py:15:1: E501 Line too long (120 > 88)
 Found 2 issues.
 """
-expected = """src/main.py:10:5: F841 Local variable `x` assigned to but never used
-src/main.py:15:1: E501 Line too long (120 > 88)"""
+expected = """
+src/main.py:10:5: F841 Local variable `x` assigned to but never used
+src/main.py:15:1: E501 Line too long (120 > 88)
+Found 2 issues."""
 
 [[tests.ruff]]
 name = "silent success stays empty"

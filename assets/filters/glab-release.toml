@@ -11,6 +11,9 @@ strip_lines_matching = [
   "^\\s*-{3,}\\s*$",
   "^\\s*<!--.*-->\\s*$",
 ]
+replace_patterns = [
+  ["\\tabout ", "\t~"],
+]
 
 [[tests.glab-release]]
 name = "release view drops SOURCES archives and decoration"
@@ -69,8 +72,8 @@ v3.2.0	v3.2.0	about 1 week ago
 expected = """
 Showing 10 releases on acme/toolkit.
 Name	Tag	Created
-v3.2.1	v3.2.1	about 2 days ago
-v3.2.0	v3.2.0	about 1 week ago"""
+v3.2.1	v3.2.1	~2 days ago
+v3.2.0	v3.2.0	~1 week ago"""
 
 [[tests.glab-release]]
 name = "error passes through"

@@ -6,15 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "(?i)size",
-  "(?i)limit",
-  "(?i)loading time",
-  "(?i)running time",
-  "(?i)total time",
-  "(?i)error",
-]
-max_lines = 40
 on_empty = "size-limit: ok"
 
 [[tests.size-limit]]

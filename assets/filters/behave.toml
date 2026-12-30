@@ -1,23 +1,11 @@
 [filters.behave]
 description = "Compact behave (BDD) output: keep failing steps and the totals"
 match_command = "^behave\\b"
+strip_lines_matching = [
+  "^\\s*$",
+]
 passthrough_when_emptied = true
 strip_ansi = true
-keep_lines_matching = [
-  "\\d+ features? passed",
-  "\\d+ scenarios? passed",
-  "\\d+ steps? passed",
-  "^Failing scenarios:",
-  "\\.feature:\\d+",
-  "AssertionError",
-  "Traceback",
-  "(?i)assert",
-  "(?i)error",
-  "^\\s+File \"",
-  "\\.\\.\\. failed",
-]
-max_lines = 60
-token_budget = 2000
 
 [[tests.behave]]
 name = "failing step traceback and assertion payload kept"
@@ -40,7 +28,12 @@ Failing scenarios:
 5 scenarios passed, 1 failed, 0 skipped
 17 steps passed, 1 failed, 0 skipped, 0 undefined
 """
-expected = """    Then they reach the dashboard ... failed
+expected = """
+Feature: Login
+  Scenario: valid credentials
+    Given a registered user
+    When they submit valid credentials
+    Then they reach the dashboard ... failed
 Traceback (most recent call last):
   File "/app/features/steps/login.py", line 12, in step_impl
     assert page.title == "Dashboard"
@@ -64,6 +57,11 @@ Feature: Smoke
 1 scenario passed, 0 failed, 0 skipped
 2 steps passed, 0 failed, 0 skipped, 0 undefined
 """
-expected = """1 feature passed, 0 failed, 0 skipped
+expected = """
+Feature: Smoke
+  Scenario: home loads
+    Given the app is running
+    Then home renders
+1 feature passed, 0 failed, 0 skipped
 1 scenario passed, 0 failed, 0 skipped
 2 steps passed, 0 failed, 0 skipped, 0 undefined"""

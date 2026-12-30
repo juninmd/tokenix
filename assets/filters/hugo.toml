@@ -10,13 +10,6 @@ strip_lines_matching = [
   "^[-+\\s]+$",
   "WARN.*found no layout",
 ]
-keep_lines_matching = [
-  "\\|",
-  "^Total in",
-  "(?i)error",
-  "(?i)^warn",
-]
-max_lines = 60
 on_empty = "hugo: built (no stats)"
 
 [[tests.hugo]]

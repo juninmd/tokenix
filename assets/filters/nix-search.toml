@@ -1,0 +1,32 @@
+[filters.nix-search]
+description = "Compact nix search output: attribute, version and description, all results"
+match_command = "^nix\\s+search\\b"
+passthrough_when_emptied = true
+strip_ansi = true
+strip_lines_matching = ["^\\s*$"]
+# The prefix is the same on every line and `nixpkgs#jq` works without it.
+replace_patterns = [
+  ["^\\* (?:legacyPackages|packages)\\.[\\w-]+\\.", "* "],
+]
+
+[[tests.nix-search]]
+name = "every result keeps name, version and description"
+input = """
+* legacyPackages.x86_64-linux.jq (1.8.2)
+  Lightweight and flexible command-line JSON processor
+
+* legacyPackages.x86_64-linux.haskellPackages.fay-jquery (0.6.1.0)
+  jQuery bindings for Fay
+"""
+expected = """
+* jq (1.8.2)
+  Lightweight and flexible command-line JSON processor
+* haskellPackages.fay-jquery (0.6.1.0)
+  jQuery bindings for Fay"""
+
+[[tests.nix-search]]
+name = "a failed search shows its error"
+input = """
+error: no results for the given search term(s)!
+"""
+expected = "error: no results for the given search term(s)!"

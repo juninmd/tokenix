@@ -1,21 +1,12 @@
 [filters.gauge]
 description = "Compact gauge BDD output: keep totals and failures"
 match_command = "^gauge\\s+run\\b"
+strip_lines_matching = [
+  "^\\s*$",
+  "^\\s*\\* .*\\t[✓✔]$",
+]
 passthrough_when_emptied = true
 strip_ansi = true
-keep_lines_matching = [
-  "^Specifications:\\s",
-  "^Scenarios:\\s",
-  "(?i)failed",
-  "[✘✕✗]",
-  "Error Message",
-  "\\.spec:\\d+",
-  "(?i)\\berror\\b",
-  "Stacktrace",
-  "\\(\\S+\\.\\w+:\\d+\\)",
-]
-max_lines = 60
-token_budget = 2000
 
 [[tests.gauge]]
 name = "totals and failure kept with stacktrace"
@@ -34,7 +25,10 @@ input = """
 Specifications:	1 executed	0 passed	1 failed	0 skipped
 Scenarios:	2 executed	1 passed	1 failed	0 skipped
 """
-expected = """  ## Failed login
+expected = """
+# Login specification
+  ## Successful login
+  ## Failed login
     * Submit bad creds	✘
     Failed Step: Submit bad creds
     Error Message: expected dashboard but got error page
@@ -53,5 +47,8 @@ input = """
 Specifications:	1 executed	1 passed	0 failed	0 skipped
 Scenarios:	1 executed	1 passed	0 failed	0 skipped
 """
-expected = """Specifications:	1 executed	1 passed	0 failed	0 skipped
+expected = """
+# Smoke
+  ## Home
+Specifications:	1 executed	1 passed	0 failed	0 skipped
 Scenarios:	1 executed	1 passed	0 failed	0 skipped"""

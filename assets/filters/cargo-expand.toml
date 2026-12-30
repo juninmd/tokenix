@@ -8,9 +8,7 @@ strip_lines_matching = [
   "^\\s*Compiling ",
   "^\\s*Finished ",
 ]
-max_lines = 150
 on_empty = "cargo expand: no output"
-token_budget = 2500
 
 [[tests.cargo-expand]]
 name = "expanded code bounded, build lines dropped"

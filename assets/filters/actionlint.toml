@@ -9,14 +9,13 @@ strip_lines_matching = [
   "^\\s*\\d+ \\|",
   "^\\s*\\^~+",
 ]
-keep_lines_matching = [
-  "\\.ya?ml:\\d+:\\d+:",
-  "(?i)error",
-  "(?i)warning",
-]
-max_lines = 60
 on_empty = "actionlint: ok"
-token_budget = 1500
+
+# The same message on one line, without the source excerpt.
+[[filters.actionlint.short]]
+after = "actionlint"
+add = ["-oneline"]
+unless = ["-oneline", "-format"]
 
 [[tests.actionlint]]
 name = "diagnostics kept, snippet dropped"

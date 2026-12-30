@@ -12,7 +12,6 @@ strip_lines_matching = [
   "^\\s*\\d+ Error\\(s\\)",
   "^\\s*Time Elapsed ",
 ]
-max_lines = 60
 on_empty = "dotnet run: ok (no output)"
 
 [[tests.dotnet-run]]
@@ -23,7 +22,9 @@ Restored /app/app.csproj (in 120 ms).
 /app/Program.cs(10,13): error CS0103: The name 'foo' does not exist in the current context
     1 Error(s)
 """
-expected = "/app/Program.cs(10,13): error CS0103: The name 'foo' does not exist in the current context"
+expected = """
+/app/Program.cs(10,13): error CS0103: The name 'foo' does not exist in the current context
+    1 Error(s)"""
 
 [[tests.dotnet-run]]
 name = "unhandled exception keeps stack frames and app output"

@@ -2,24 +2,38 @@
 description = "Compact dotnet test output — short-circuit all-pass runs, keep failure detail verbatim"
 match_command = "^dotnet\\s+test\\b"
 strip_ansi = true
+drop_repeated_lines = true
 strip_lines_matching = [
   "^\\s*$",
-  "^\\s*Microsoft \\(R\\)",
-  "^\\s*Copyright",
+  "^\\s*(Microsoft \\(R\\)|MSBuild version|Copyright)",
   "^\\s*Determining projects to restore",
-  "^\\s*Restored ",
+  "^\\s*Restored .* \\(in ",
+  "^\\s*All projects are up-to-date for restore",
+  "^\\s*[\\w.-]+ -> .*\\.(dll|exe)$",
+  "^Time Elapsed ",
+  "^\\s*\\d+ of \\d+ projects are up-to-date",
   "^\\s*Starting test execution",
   "^\\s*A total of \\d+ test files matched",
   "^\\s*Passed\\s+\\S+",
-  "^\\s*Passed!\\s+- Failed:\\s+0",
+  "^Test run for ",
+  "^VSTest version ",
+  "^\\s*Stack Trace:$",
+]
+replace_patterns = [
+  ["(: (?:warning|error) \\w+: .*) \\[[^\\]]+\\.(?:\\w*proj|slnx?)\\]$", "$1"],
 ]
 match_output = [
-  { pattern = "Passed!\\s+-\\s+Failed:\\s+0", message = "ok (all tests passed)", unless = "(?i)failed:\\s+[1-9]|error" },
+  { pattern = "(?m)^\\s*(Passed!\\s+-\\s+Failed:\\s+0.*)$", message = "$1", unless = "(?i)failed:\\s+[1-9]|error|warning" },
 ]
-max_lines = 80
+
+# No logo.
+[[filters.dotnet-test.short]]
+after = "dotnet test"
+add = ["--nologo"]
+unless = ["--nologo", "-nologo"]
 
 [[tests.dotnet-test]]
-name = "all tests passed short-circuits to ok"
+name = "all tests passed collapses to the verdict"
 input = """
 Determining projects to restore...
   Restored /repo/Tests/Tests.csproj (in 320 ms).
@@ -30,7 +44,8 @@ A total of 1 test files matched the specified pattern.
 
 Passed!  - Failed:     0, Passed:    12, Skipped:     0, Total:    12, Duration: 480 ms - Tests.dll (net8.0)
 """
-expected = "ok (all tests passed)"
+expected = """
+Passed!  - Failed:     0, Passed:    12, Skipped:     0, Total:    12, Duration: 480 ms - Tests.dll (net8.0)"""
 
 [[tests.dotnet-test]]
 name = "failure keeps assertion payload verbatim"
@@ -59,7 +74,6 @@ expected = """
    Assert.That(result, Is.EqualTo(3))
   Expected: 3
   But was:  4
-  Stack Trace:
      at MyApp.Tests.TestAdd() in /repo/Tests.cs:line 15
 Failed!  - Failed:     1, Passed:     1, Skipped:     0, Total:     2, Duration: 12 ms - Tests.dll (net8.0)"""
 

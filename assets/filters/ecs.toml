@@ -12,7 +12,6 @@ match_output = [
 strip_lines_matching = [
   "^\\s*$",
 ]
-max_lines = 40
 passthrough_when_emptied = true
 
 [[tests.ecs]]

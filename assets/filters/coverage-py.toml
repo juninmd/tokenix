@@ -8,16 +8,6 @@ strip_lines_matching = [
   "^-{3,}",
   "^\\S+\\s+\\d+\\s+0\\s+100%\\s*$",
 ]
-keep_lines_matching = [
-  "^TOTAL",
-  "^Name\\s+Stmts",
-  "^\\S+\\s+\\d+\\s+\\d+\\s+\\d+%",
-  "(?i)error",
-  "No data to report",
-  "Wrote ",
-]
-max_lines = 70
-token_budget = 2000
 
 [[tests.coverage-py]]
 name = "partial rows and total kept, full-cover rows dropped"

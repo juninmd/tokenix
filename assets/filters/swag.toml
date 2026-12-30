@@ -6,16 +6,8 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
   "Generating ",
+  "Generate swagger docs\\.+$",
 ]
-keep_lines_matching = [
-  "create docs.go",
-  "create swagger.json",
-  "create swagger.yaml",
-  "(?i)error",
-  "(?i)fail",
-  "cannot ",
-]
-max_lines = 40
 on_empty = "swag: docs generated"
 
 [[tests.swag]]

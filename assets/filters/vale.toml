@@ -6,16 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "^\\s*\\d+:\\d+\\s+(?:error|warning|suggestion)",
-  "^\\s*[✖✔×]",
-  "\\d+ error",
-  "\\d+ warning",
-  "\\d+ suggestion",
-  "^ \\S+\\.(?:md|rst|adoc|txt|html)\\s*$",
-]
-max_lines = 70
-token_budget = 2000
 
 [[tests.vale]]
 name = "findings and summary kept"

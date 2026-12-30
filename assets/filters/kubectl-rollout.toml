@@ -7,15 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^\\s*deployment\\.apps/\\w+\\s+(rolled out|paused|resumed)$"
 ]
-keep_lines_matching = [
-  "error:",
-  "Error:",
-  "Failed",
-  "FAILED",
-  "timeout",
-  "progress deadline exceeded"
-]
-max_lines = 30
 
 
 [[tests.kubectl-rollout]]

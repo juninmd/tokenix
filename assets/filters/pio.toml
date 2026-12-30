@@ -17,19 +17,6 @@ strip_lines_matching = [
   "^Unpacking",
   "^Installing",
 ]
-keep_lines_matching = [
-  "error:",
-  "Error:",
-  "Failed",
-  "FAILED",
-  "warning:",
-  "Warning:",
-  "Error",
-  "compilation terminated",
-  "undefined reference",
-  "multiple definition",
-]
-max_lines = 40
 
 [[tests.pio]]
 name = "build error shown"

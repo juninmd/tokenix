@@ -11,15 +11,6 @@ strip_lines_matching = [
   "^\\s*Finished",
   "^\\s*Installed",
 ]
-keep_lines_matching = [
-  "error:",
-  "Error:",
-  "failed to compile",
-  "could not compile",
-  "installing",
-  "Replacing",
-]
-max_lines = 30
 
 
 [[tests.cargo-install]]
@@ -36,7 +27,13 @@ error[E0432]: unresolved import `std::foo`
 
 error: could not compile `my-tool` due to previous error
 """
-expected = "error: could not compile `my-tool` due to previous error"
+expected = """
+error[E0432]: unresolved import `std::foo`
+ --> src/main.rs:10:5
+  |
+10 | use std::foo;
+  |     ^^^^^^^^^ could not find `foo` in `std`
+error: could not compile `my-tool` due to previous error"""
 
 [[tests.cargo-install]]
 name = "silent success stays empty"

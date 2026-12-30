@@ -4,23 +4,15 @@ match_command = "^git\\s+show\\b"
 passthrough_when_emptied = true
 strip_ansi = true
 strip_lines_matching = [
-  "^\\s*$",
-  "^commit ",
-  "^Author:",
-  "^Date:",
-  "^    ",
-  "^index ",
-  "^--- ",
-  "^\\+\\+\\+ ",
-  "^@@ "
+  "^index [0-9a-f]+\\.\\.",
+  "^warning:.*(LF will be replaced by CRLF|CRLF will be replaced by LF)",
 ]
-keep_lines_matching = [
-  "^\\+",
-  "^\\-",
-  "^\\\\ ",
-  "^diff --git"
-]
-max_lines = 50
+
+# Hash, date, author, refs and the whole message, then the diff.
+[[filters.git-show.short]]
+after = "git show"
+add = ["--format=%h%x20%as%x20%an%d%n%B"]
+unless = ["--format", "--pretty", "--oneline", "--date", "--abbrev-commit", "--show-signature"]
 
 [[tests.git-show]]
 name = "show commit with diff"
@@ -42,8 +34,21 @@ index 1234567..abcdefg 100644
  }
  """
 expected = """
+commit abc123def456 (HEAD -> main)
+Author: John Doe <john@example.com>
+Date:   Mon Jan 15 10:30:00 2024 +0000
+
+    Add new feature
+
 diff --git a/src/main.rs b/src/main.rs
-+    println!("New line");"""
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -1,5 +1,6 @@
+ fn main() {
+     println!("Hello, world!");
++    println!("New line");
+ }
+ """
 
 [[tests.git-show]]
 name = "silent success stays empty"

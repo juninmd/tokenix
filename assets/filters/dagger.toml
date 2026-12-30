@@ -9,15 +9,6 @@ strip_lines_matching = [
   "^\\s*▶",
   "CACHED",
 ]
-keep_lines_matching = [
-  "✔",
-  "✗",
-  "✘",
-  "completed",
-  "(?i)error",
-  "(?i)fail",
-]
-max_lines = 80
 on_empty = "dagger: pipeline complete"
 
 [[tests.dagger]]

@@ -9,15 +9,6 @@ strip_lines_matching = [
   "elapsed:",
   "total:",
 ]
-keep_lines_matching = [
-  "^CONTAINER ID",
-  "^REPOSITORY",
-  "^IMAGE ID",
-  "^[0-9a-f]{12}\\b",
-  "(?i)error",
-  "(?i)fail",
-]
-max_lines = 60
 on_empty = "nerdctl: ok"
 
 [[tests.nerdctl]]

@@ -9,13 +9,6 @@ strip_lines_matching = [
   "^\\d{4}/\\d{2}/\\d{2} .* Publishing ",
   "^\\d{4}/\\d{2}/\\d{2} .* pushing ",
 ]
-keep_lines_matching = [
-  "@sha256:",
-  "Published ",
-  "(?i)error",
-  "(?i)fail",
-]
-max_lines = 40
 on_empty = "ko: published"
 
 [[tests.ko]]

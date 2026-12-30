@@ -7,20 +7,13 @@ strip_lines_matching = [
   "OSV URL",
   "Scanning dir",
   "Scanned .* file",
+  "^[\\s─━│┃┌┐└┘├┤┬┴┼╭╮╯╰╷╵═║╔╗╚╝╠╣╦╩╬]+$",
 ]
-keep_lines_matching = [
-  "osv\\.dev",
-  "known vulnerabilit",
-  "can be fixed",
-  "(?i)error",
-]
-max_lines = 80
 match_output = [
   { pattern = "No issues found", message = "osv-scanner: no vulnerabilities found", unless = "(?i)\\b(error|fatal|failed)\\b" },
 ]
 passthrough_when_emptied = true
 on_empty = "osv-scanner: no vulnerabilities found"
-token_budget = 2000
 
 [[tests.osv-scanner]]
 name = "vuln rows and summary kept, borders dropped"

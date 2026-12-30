@@ -10,19 +10,6 @@ strip_lines_matching = [
   "Validating template",
   "Retrieving CloudFormation",
 ]
-keep_lines_matching = [
-  "Service deployed",
-  "endpoint",
-  "^endpoints:",
-  "^functions:",
-  "^\\s{2,}\\w+:",
-  "GET - ",
-  "POST - ",
-  "deployment bucket",
-  "(?i)error",
-  "(?i)fail",
-]
-max_lines = 80
 on_empty = "serverless: deployed"
 
 [[tests.serverless]]
@@ -38,7 +25,9 @@ endpoints:
 functions:
   hello: myservice-dev-hello (1.2 MB)
 """
-expected = """✔ Service deployed to stack myservice-dev (112s)
+expected = """
+Deploying myservice to stage dev (us-east-1)
+✔ Service deployed to stack myservice-dev (112s)
 endpoints:
   GET - https://abc.execute-api.us-east-1.amazonaws.com/dev/hello
 functions:

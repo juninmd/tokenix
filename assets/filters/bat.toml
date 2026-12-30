@@ -6,7 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-max_lines = 100
 
 [[tests.bat]]
 name = "file content"

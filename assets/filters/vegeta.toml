@@ -6,18 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "^Requests\\s",
-  "^Latencies\\s",
-  "^Bytes ",
-  "^Success\\s",
-  "^Status Codes\\s",
-  "^Error Set:",
-  "^\\d{3} ",
-  "(?i)\\berror\\b",
-]
-max_lines = 50
-token_budget = 1500
 
 [[tests.vegeta]]
 name = "metrics and error set kept"
@@ -31,7 +19,9 @@ Status Codes  [code:count]                       200:995  500:5
 Error Set:
 500 Internal Server Error
 """
-expected = """Requests      [total, rate, throughput]         1000, 100.10, 99.50
+expected = """
+Requests      [total, rate, throughput]         1000, 100.10, 99.50
+Duration      [total, attack, wait]             10.05s, 9.99s, 60ms
 Latencies     [min, mean, 50, 90, 95, 99, max]  5ms, 25ms, 20ms, 45ms, 60ms, 120ms, 300ms
 Bytes In      [total, mean]                      640000, 640.00
 Success       [ratio]                            99.50%

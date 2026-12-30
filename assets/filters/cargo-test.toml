@@ -5,17 +5,13 @@ passthrough_when_emptied = true
 strip_ansi = true
 # rustc writes every diagnostic to stderr; without this the filter never sees them.
 filter_stderr = true
-notify_on_truncate = true
-priority_lines = ["^error"]
-# Compile warnings are not what a test run is for: keep a few messages and a
-# count; `cargo check`/`clippy` show them in full. Errors are never capped.
-block_caps = [
-  { start = "^warning(\\[[\\w-]+\\])?: ", end = "^(\\s*$|[A-Za-z])", max_lines = 1 },
-]
-category_caps = [
-  { pattern = "^warning(\\[[\\w-]+\\])?: [a-z]", max = 3 },
+# A warning keeps its message, location and advice; its snippet only repeats the
+# file. Errors keep theirs.
+block_strip = [
+  { start = "^warning(\\[[\\w-]+\\])?: ", end = "^(\\s*$|[A-Za-z])", strip = ["^\\s*\\d+\\s*\\|", "^\\s*\\|[\\s^|~+-]*$"] },
 ]
 strip_lines_matching = [
+  "^\\s*= note: `#\\[warn\\([\\w:]+\\)\\]`.* on by default$",
   "^\\s*$",
   "^\\s*Compiling",
   "^\\s*Downloading",
@@ -27,14 +23,10 @@ strip_lines_matching = [
   "^\\s*running \\d+ test",
   "^test .+ \\.\\.\\. ok$",
 ]
-max_lines = 60
 replace_patterns = [
   ["target/debug/deps/[a-z0-9_-]+-[a-f0-9]+", "target/debug/deps/<test_binary>"],
-  ["\\d+\\.\\d+s", "<duration>"],
   ["thread '([^']+)'( \\(\\d+\\))? panicked at", "panic in $1"],
 ]
-deduplicate_blocks = { min_block_lines = 2, similarity = 0.7 }
-token_budget = 3000
 
 
 [[tests.cargo-test]]
@@ -86,7 +78,8 @@ test test_sub ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 """
-expected = """test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in <duration>"""
+expected = """
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"""
 
 [[tests.cargo-test]]
 name = "silent success stays empty"
@@ -94,7 +87,7 @@ input = ""
 expected = ""
 
 [[tests.cargo-test]]
-name = "compile warnings reduced to a few messages and a count"
+name = "every compile warning keeps its message and place"
 input = """
 warning: unused variable: `unused_1`
  --> src/lib.rs:2:38
@@ -116,9 +109,13 @@ error: test failed, to rerun pass `--lib`
 """
 expected = """
 warning: unused variable: `unused_1`
+ --> src/lib.rs:2:38
+  |                                      ^^^^^^^^ help: prefix it with an underscore: `_unused_1`
 warning: unused variable: `unused_2`
+ --> src/lib.rs:3:38
 warning: unused variable: `unused_3`
-[... 1 more similar line(s) omitted ...]
+ --> src/lib.rs:4:38
+warning: unused variable: `unused_4`
+ --> src/lib.rs:5:38
 warning: `demo` (lib test) generated 4 warnings
-error: test failed, to rerun pass `--lib`
-[... 7 detail lines omitted from 4 blocks ...]"""
+error: test failed, to rerun pass `--lib`"""

@@ -6,8 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-truncate_lines_at = 120
-max_lines = 30
 
 [[tests.gcloud]]
 name = "create success keeps resource URL"

@@ -11,22 +11,10 @@ strip_lines_matching = [
   "^\\s*To address",
   "^\\s*Run `npm",
 ]
-keep_lines_matching = [
-  "vulnerabilit",
-  "^\\S+\\s+(?:low|moderate|high|critical)",
-  "^\\S+\\s+[<>=*]",
-  "Severity:",
-  "found \\d+",
-  "^npm error",
-]
-max_lines = 40
-replace_patterns = [
-  ["https://github.com/advisories/\\S+", "<advisory-url>"],
-]
-token_budget = 1500
+
 
 [[tests.npm-audit]]
-name = "summary kept, advisory body dropped"
+name = "summary kept"
 input = """
 # npm audit report
 
@@ -41,9 +29,12 @@ node_modules/semver
 To address all issues, run:
   npm audit fix
 """
-expected = """semver  <5.7.2
+expected = """
+semver  <5.7.2
 Severity: high
-3 high severity vulnerabilities"""
+semver vulnerable to ReDoS - https://github.com/advisories/GHSA-c2qf-rxjj-qqgw
+3 high severity vulnerabilities
+  npm audit fix"""
 
 [[tests.npm-audit]]
 name = "clean audit collapses"

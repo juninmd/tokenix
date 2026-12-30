@@ -11,14 +11,6 @@ strip_lines_matching = [
   "^Resolving deltas:",
   "^Checking out"
 ]
-keep_lines_matching = [
-  "error:",
-  "fatal:",
-  "failed",
-  "Permission denied",
-  "Repository not found"
-]
-max_lines = 20
 
 
 [[tests.git-clone]]

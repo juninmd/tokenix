@@ -9,19 +9,12 @@ strip_lines_matching = [
   "^Loading ",
   "^\\s*#\\s",
 ]
-keep_lines_matching = [
-  "Failed:",
-  "Passed:",
-  "violation",
-  "^\\S+\\[\\S+\\]:",
-  "^[a-z][a-z0-9_.-]*: [A-Z]",
-  "\\.ya?ml:\\d+",
-  "^WARNING",
-  "^ERROR",
-  "^Rule ",
-]
-max_lines = 60
-token_budget = 2000
+
+# One line per finding; the summary stays.
+[[filters.ansible-lint.short]]
+after = "ansible-lint"
+add = ["--format", "pep8"]
+unless = ["--format", "-f", "-p", "-q", "-L", "-T", "-P"]
 
 [[tests.ansible-lint]]
 name = "violations and summary kept"

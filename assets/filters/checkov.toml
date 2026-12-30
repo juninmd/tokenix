@@ -12,19 +12,14 @@ strip_lines_matching = [
   "^\\s*version: ",
   "^\\s+PASSED for resource",
   "^\\s+Check: CKV.*PASSED",
+  "^[\\s_|/\\\\\\x60\\x27(),.<>-]*[_|/\\\\][\\s_|/\\\\\\x60\\x27(),.<>-]*(\\| \\|/ / _ \\\\ \\\\ / /)?$",
 ]
-keep_lines_matching = [
-  "Passed checks:",
-  "Failed checks:",
-  "Skipped checks:",
-  "^Check: ",
-  "\\bFAILED\\b",
-  "^\\s+File:",
-  "^\\s+Guide:",
-  "(?i)^error",
-]
-max_lines = 70
-token_budget = 3000
+
+# Failed checks with file and lines, without code blocks; totals stay.
+[[filters.checkov.short]]
+after = "checkov"
+add = ["--compact", "--quiet"]
+unless = ["--compact", "--quiet", "-o", "--output", "-l", "--list"]
 
 [[tests.checkov]]
 name = "failed check kept, banner dropped"

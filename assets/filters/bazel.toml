@@ -16,11 +16,17 @@ strip_lines_matching = [
   "^Starting local Bazel server",
   "^INFO: Invocation ID",
 ]
-max_lines = 50
-replace_patterns = [
-  ["\\d+\\.\\d+s", "<duration>"],
-]
-token_budget = 2000
+
+# No redrawn progress.
+[[filters.bazel.short]]
+after = "bazel build"
+add = ["--noshow_progress"]
+unless = ["--noshow_progress", "--show_progress"]
+
+[[filters.bazel.short]]
+after = "bazel test"
+add = ["--noshow_progress"]
+unless = ["--noshow_progress", "--show_progress"]
 
 [[tests.bazel]]
 name = "test summary kept, progress dropped"
@@ -35,7 +41,8 @@ INFO: Found 4 targets and 1 test target...
 Executed 1 out of 1 test: 1 test passes.
 INFO: Build completed successfully, 5678 total actions
 """
-expected = """//src:app_test                                          PASSED in <duration>
+expected = """
+//src:app_test                                          PASSED in 1.2s
 Executed 1 out of 1 test: 1 test passes.
 INFO: Build completed successfully, 5678 total actions"""
 
@@ -54,11 +61,12 @@ compilation terminated.
   /home/user/.cache/bazel/testlogs/src/app_test/test.log
 FAILED: Build did NOT complete successfully
 """
-expected = """ERROR: /work/src/BUILD:12:11: Compiling src/main.cc failed: (Exit 1): gcc failed: error executing command
+expected = """
+ERROR: /work/src/BUILD:12:11: Compiling src/main.cc failed: (Exit 1): gcc failed: error executing command
 src/main.cc:5:10: fatal error: missing.h: No such file or directory
     5 | #include "missing.h"
       |          ^~~~~~~~~~~
 compilation terminated.
-//src:app_test                                          FAILED in <duration>
+//src:app_test                                          FAILED in 0.3s
   /home/user/.cache/bazel/testlogs/src/app_test/test.log
 FAILED: Build did NOT complete successfully"""

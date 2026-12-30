@@ -7,16 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^Ruleset: ",
 ]
-keep_lines_matching = [
-  " - \\[.*\\] at ",
-  "\\.kts?:\\d+",
-  "\\d+ issues?",
-  "Overall debt",
-  "Build failed",
-  "(?i)error",
-]
-max_lines = 70
-token_budget = 2000
 
 [[tests.detekt]]
 name = "findings and debt kept"

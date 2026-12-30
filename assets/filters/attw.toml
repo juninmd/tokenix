@@ -7,15 +7,6 @@ strip_lines_matching = [
   "^[┌├└╭╞╰][─┬┼┴┄]+",
   "🟢",
 ]
-keep_lines_matching = [
-  "💥",
-  "❌",
-  "⚠️",
-  "Masquerading",
-  "no problems found",
-  "(?i)error",
-]
-max_lines = 60
 match_output = [
   { pattern = "No problems found", message = "attw: no problems found", unless = "(?i)\\b(error|fatal|failed)\\b" },
 ]
@@ -23,7 +14,7 @@ passthrough_when_emptied = true
 on_empty = "attw: no problems found"
 
 [[tests.attw]]
-name = "problem rows kept, ok rows dropped"
+name = "problem rows kept"
 input = """
 mypackage v1.0.0
 
@@ -33,7 +24,9 @@ mypackage v1.0.0
 │ node16 (from CJS) │ 💥 Masquerading as ESM │
 └───────────────────┴──────────────────────┘
 """
-expected = """│ node16 (from CJS) │ 💥 Masquerading as ESM │"""
+expected = """
+mypackage v1.0.0
+│ node16 (from CJS) │ 💥 Masquerading as ESM │"""
 
 [[tests.attw]]
 name = "clean package collapses"

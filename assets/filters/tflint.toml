@@ -8,15 +8,12 @@ strip_lines_matching = [
   "^\\s*\\|",
   "^\\s*\\d+ \\|",
 ]
-keep_lines_matching = [
-  "issue\\(s\\) found",
-  "^(?:Warning|Error|Notice):",
-  "on .* line \\d+",
-  "\\((?:terraform|aws|google|azurerm)_\\S+\\)",
-  "Reference:",
-]
-max_lines = 60
-token_budget = 2000
+
+# Path:line:col, severity, message and rule, without the source excerpt.
+[[filters.tflint.short]]
+after = "tflint"
+add = ["--format", "compact"]
+unless = ["--format", "-f", "--init"]
 
 [[tests.tflint]]
 name = "issue kept, code frame dropped"

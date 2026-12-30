@@ -26,7 +26,7 @@ use std::io::{BufRead, BufReader, BufWriter, Write};
 use std::process::{Command, Stdio};
 
 use crate::chunker::count_tokens;
-use crate::compress::{compress_output, now_ts};
+use crate::compress::{compress_output, now_ts, with_way_back};
 use crate::store::{log_hook_event, HookEvent};
 
 /// Results below this are left alone: the compression pipeline cannot help a
@@ -67,7 +67,7 @@ pub fn compress_result_in_place(response: &mut Value) -> Option<(usize, usize)> 
             compressed += before;
             continue;
         }
-        let new_text = compress_output(text);
+        let new_text = with_way_back(compress_output(text), text, || crate::recall::stash(text));
         let after = count_tokens(&new_text);
         original += before;
         // `never worse`: keep the original when compression did not pay off.

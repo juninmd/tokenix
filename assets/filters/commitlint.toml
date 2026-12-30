@@ -6,17 +6,7 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "[✖✗×⚠]",
-  "problems",
-  "warnings",
-  "^⧗\\s+input:",
-  "may not be empty",
-  "(?i)error",
-]
-max_lines = 40
 on_empty = "commitlint: ok"
-token_budget = 1200
 
 [[tests.commitlint]]
 name = "problems kept"

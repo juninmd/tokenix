@@ -6,16 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "CONFLICT",
-  "error:",
-  "fatal:",
-  "hint:",
-  "Auto-merging",
-  "could not apply",
-  "after resolving the conflicts",
-]
-max_lines = 30
 
 
 [[tests.git-cherry-pick]]

@@ -8,17 +8,6 @@ strip_lines_matching = [
   "^\\s*==",
   "^\\s*--",
 ]
-keep_lines_matching = [
-  "migrated",
-  "CreateTable",
-  "AddColumn",
-  "RemoveColumn",
-  "CreateIndex",
-  "RemoveIndex",
-  "down",
-  "up",
-]
-max_lines = 30
 
 [[tests.rails-migrate]]
 name = "migration step kept"

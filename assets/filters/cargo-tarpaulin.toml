@@ -8,22 +8,10 @@ strip_lines_matching = [
   "^\\s*Finished ",
   "^\\s*Running ",
   "^\\|\\| Uncovered Line",
+  "^running \\d+ tests?$",
+  "^test .* \\.\\.\\. ok$",
+  "^\\|\\|\\s*$",
 ]
-keep_lines_matching = [
-  "% coverage",
-  "lines covered",
-  "^\\|\\| Tested/Total",
-  "(?i)error",
-  "FAILED",
-  "panicked",
-  "assert",
-  "^\\s*left:",
-  "^\\s*right:",
-  "test result:",
-  "^failures:",
-  "^---- ",
-]
-max_lines = 60
 on_empty = "cargo-tarpaulin: coverage collected"
 
 [[tests.cargo-tarpaulin]]
@@ -43,15 +31,17 @@ failures:
 test result: FAILED. 1 passed; 1 failed; 0 ignored
 Error: "Test failed during run"
 """
-expected = """test tests::bad_case ... FAILED
+expected = """
+test tests::bad_case ... FAILED
 ---- tests::bad_case stdout ----
 thread 'tests::bad_case' panicked at src/lib.rs:10:5:
 assertion `left == right` failed
   left: 3
  right: 4
 failures:
+    tests::bad_case
 test result: FAILED. 1 passed; 1 failed; 0 ignored
-Error: "Test failed during run\""""
+Error: "Test failed during run""""
 
 [[tests.cargo-tarpaulin]]
 name = "coverage summary kept"
@@ -63,7 +53,10 @@ input = """
 ||
 85.71% coverage, 60/70 lines covered
 """
-expected = """|| Tested/Total Lines:
+expected = """
+|| Tested/Total Lines:
+|| src/main.rs: 10/12
+|| src/lib.rs: 50/58
 85.71% coverage, 60/70 lines covered"""
 
 [[tests.cargo-tarpaulin]]

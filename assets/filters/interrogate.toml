@@ -7,15 +7,9 @@ strip_lines_matching = [
   "^\\s*$",
   "^\\s*[-=|]+\\s*$",
   "^\\|-+",
+  "^-+\\s*\\|[-|\\s]*$",
+  "^\\|[-|\\s]+\\|$",
 ]
-keep_lines_matching = [
-  "RESULT:",
-  "PASSED",
-  "FAILED",
-  "TOTAL",
-  "(?i)error",
-]
-max_lines = 40
 on_empty = "interrogate: ok"
 
 [[tests.interrogate]]
@@ -30,7 +24,12 @@ input = """
 ------------------------------------------------------------------------------
 RESULT: PASSED (minimum: 80.0%, actual: 90.0%)
 """
-expected = """| TOTAL         |    10 |    1 | 90.0% |
+expected = """
+==================== Coverage for /app ====================
+------------------------------------- Summary --------------------------------
+| Name          | Total | Miss | Cover |
+| app.py        |    10 |    1 |   90% |
+| TOTAL         |    10 |    1 | 90.0% |
 RESULT: PASSED (minimum: 80.0%, actual: 90.0%)"""
 
 [[tests.interrogate]]

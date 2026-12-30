@@ -3,24 +3,22 @@ description = "Compact pnpm install output"
 match_command = "^pnpm\\s+(install|add|i|in)\\b"
 passthrough_when_emptied = true
 strip_ansi = true
+# The rounded box is the update notice.
+block_strip = [
+  { start = "^\\s*╭─+╮\\s*$", end = "^\\s*╰─+╯\\s*$", strip = ["│\\s*│\\s*$", "Update available!|Changelog:|To update, run:|to update\\."], drop_start = true },
+]
 strip_lines_matching = [
   "^\\s*$",
   "^[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]",
-  "Progress:",
-  "│",
-  "Fetched",
-  "Resolving",
-  "Extracting",
-  "Checking",
-  "up to date",
+  "^(\\x1b\\[1A)?Progress:",
+  "^\\++$",
+  "^-+$",
+  "^\\s*╰─+╯\\s*$",
+  "Running (pre|post)?install script\\.\\.\\.$",
   "packages in",
   "found 0 vulnerabilities",
   "audited \\d+ packages",
-  "npm WARN deprecated",
-  "peer dep missing",
-  "WARN.*deprecated"
 ]
-max_lines = 40
 
 [[tests.pnpm-install]]
 name = "clean install"

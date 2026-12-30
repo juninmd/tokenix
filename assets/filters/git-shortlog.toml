@@ -6,12 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-keep_lines_matching = [
-  "^\\s*\\w+",
-  "\\(",
-  "\\)"
-]
-max_lines = 40
 
 [[tests.git-shortlog]]
 name = "shortlog output"

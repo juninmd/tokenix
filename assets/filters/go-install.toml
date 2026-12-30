@@ -8,7 +8,6 @@ strip_lines_matching = [
   "^go: extracting ",
   "^go: found ",
 ]
-max_lines = 60
 on_empty = "go install: ok"
 
 [[tests.go-install]]

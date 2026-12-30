@@ -6,14 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "^Applied ",
-  "^Reverted ",
-  "^Skipped ",
-  "no migrations",
-  "(?i)error",
-]
-max_lines = 80
 on_empty = "sqlx: no pending migrations"
 
 [[tests.sqlx]]

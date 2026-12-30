@@ -13,8 +13,6 @@ strip_lines_matching = [
   "^\\d+ unit files listed",
   "^To show all installed unit files",
 ]
-head_lines = 80
-truncate_lines_at = 160
 
 [[tests.systemctl-list]]
 name = "keeps unit table, strips legend footer"

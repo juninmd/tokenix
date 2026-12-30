@@ -8,19 +8,7 @@ strip_lines_matching = [
   "✓ Indexed ",
   "✓ Pulled",
 ]
-keep_lines_matching = [
-  "✗ ",
-  "vulnerabilit",
-  "CRITICAL",
-  "HIGH",
-  "MEDIUM",
-  "LOW",
-  "CVE-",
-  "(?i)error",
-]
-max_lines = 80
 on_empty = "docker scout: no vulnerabilities"
-token_budget = 2000
 
 [[tests.docker-scout]]
 name = "vulnerability summary kept"

@@ -13,19 +13,6 @@ strip_lines_matching = [
   "^Bundling asset",
   "^\\s*\\d+/\\d+ \\| ",
 ]
-keep_lines_matching = [
-  "\\[[+~\\-]\\]",
-  "^Stack ",
-  "^Resources$",
-  "^Outputs:",
-  "^\\S+\\.\\S+ = ",
-  "✅|❌|⚠️|🛑",
-  "(?i)\\bfail",
-  "(?i)\\berror",
-  "There were no differences",
-]
-max_lines = 60
-token_budget = 2500
 
 [[tests.cdk]]
 name = "diff resource changes kept"

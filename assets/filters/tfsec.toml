@@ -12,18 +12,9 @@ strip_lines_matching = [
   "^\\s*[a-z ]+\\s+\\d+\\s*$",
   "^\\s*-{3,}",
   "^\\s*\\d+ \\|",
+  "^[\\s─━│┃┌┐└┘├┤┬┴┼╭╮╯╰╷╵═║╔╗╚╝╠╣╦╩╬]+$",
+  "^\\s+(?:disk i/o|parsing|adaptation|checks|total)\\s+[\\d.]+(?:µs|ms|s)$",
 ]
-keep_lines_matching = [
-  "^Result #\\d+",
-  "(?:CRITICAL|HIGH|MEDIUM|LOW)",
-  "\\.tf:\\d+",
-  "^\\s+ID\\b",
-  "^\\s+Impact\\b",
-  "^\\s+Resolution\\b",
-  "No problems detected",
-]
-max_lines = 70
-token_budget = 3000
 
 [[tests.tfsec]]
 name = "finding kept, footer stats dropped"

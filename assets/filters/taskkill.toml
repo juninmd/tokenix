@@ -3,13 +3,6 @@ description = "Compact Windows taskkill output"
 match_command = "^taskkill(\\s|$)"
 strip_ansi = true
 uniform_success = { pattern = "(?i)^(SUCCESS|ÊXITO|ÉXITO):", message = "terminated {n} processes" }
-priority_lines = [
-  "(?i)^(ERROR|ERRO):",
-  "(?i)^Razão:",
-  "(?i)^Reason:"
-]
-max_lines = 20
-token_budget = 800
 
 [[tests.taskkill]]
 name = "uniform success collapses to count"

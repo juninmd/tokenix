@@ -459,6 +459,52 @@ fn ps_quote(s: &str) -> String {
     format!("'{}'", s.replace('\'', "''"))
 }
 
+/// ` --goal '…'` from the agent's own description of the call, for the optional
+/// reader. Left out when there is no reader, so the command stays short.
+fn goal_argument(input: &HookInput, quote: fn(&str) -> String) -> String {
+    let goal = input.tool_input["description"]
+        .as_str()
+        .unwrap_or("")
+        .trim();
+    if goal.is_empty() || crate::reader::configured().is_none() {
+        return String::new();
+    }
+    let goal: String = goal.chars().take(300).collect();
+    format!(" --goal {}", quote(&goal))
+}
+
+/// Rewrite a git command to git's own short format and exit, when there is one.
+fn shorten_git(
+    input: &HookInput,
+    command: &str,
+    tool: &str,
+    repo_root: &std::path::Path,
+    antigravity: bool,
+) {
+    let Some(short) = crate::filters::shorten(command) else {
+        return;
+    };
+    let reason = "asked git for its short output format";
+    let out = bash_rewrite_output(input, &short.command, reason, antigravity);
+    let _ = log_hook_event(
+        repo_root,
+        &HookEvent {
+            ts: now_ts(),
+            tool: tool.to_string(),
+            action: "intercepted".to_string(),
+            phase: "pre".to_string(),
+            reason: reason.to_string(),
+            saved_tokens: 0,
+            actual_tokens: 0,
+            original_estimate: 0,
+            input_preview: command.chars().take(200).collect(),
+            command: command.to_string(),
+        },
+    );
+    println!("{}", serde_json::to_string(&out).unwrap_or_default());
+    exit_success();
+}
+
 /// True when `command`, or any of its `&&`/`;`/`||`/`|`-separated segments
 /// (raw, or after resolving a leading `cd`/`Set-Location`/package-runner
 /// prefix), is a bare `git` invocation.
@@ -680,64 +726,14 @@ pub fn run_hook(antigravity: bool) -> Result<()> {
             exit_success();
         }
 
-        // 1. Optimize git status -> git status --short. Let it pass through natively
-        // on the second pass when the short flag is already present.
-        let is_short_git_status = (command.starts_with("git status")
-            || command.starts_with("git  status"))
-            && (command.contains("-s") || command.contains("--short"));
-        if is_short_git_status {
-            pass_through(antigravity);
-        }
-
-        let status_re = regex::Regex::new(r"^git\s+status(\s+.*)?$").unwrap();
-        if status_re.is_match(command) && !command.contains("-") {
-            // Strip whitespace-aware: the matcher accepts `git  status <path>`,
-            // but `strip_prefix("git status")` would miss the double space and
-            // silently drop the path argument.
-            let trimmed = command
-                .split_once("status")
-                .map(|(_, rest)| rest.trim())
-                .unwrap_or("");
-            let rewritten = if trimmed.is_empty() {
-                "git status --short".to_string()
-            } else {
-                format!("git status --short {}", trimmed)
-            };
-
-            let out = bash_rewrite_output(
-                &input,
-                &rewritten,
-                "rewrite git status to git status --short for token efficiency",
-                antigravity,
-            );
-
-            let _ = log_hook_event(
-                &repo_root,
-                &HookEvent {
-                    ts: now_ts(),
-                    tool: "Bash".to_string(),
-                    action: "intercepted".to_string(),
-                    phase: "pre".to_string(),
-                    reason: "rewrote git status to git status --short".to_string(),
-                    saved_tokens: 0,
-                    actual_tokens: 0,
-                    original_estimate: 0,
-                    input_preview: command.chars().take(200).collect(),
-                    command: command.to_string(),
-                },
-            );
-
-            println!("{}", serde_json::to_string(&out).unwrap_or_default());
-            exit_success();
-        }
-
-        // 2. Otherwise check for other active filters to wrap in tokenix run
         let unwrapped =
             crate::filters::unwrap_shell_runner(command).unwrap_or_else(|| command.to_string());
 
         // Never hide a git invocation behind the opaque `tokenix run` wrapper
-        // (see `is_git_invocation`) — pass it through unfiltered instead.
+        // (see `is_git_invocation`). Asking git for its short format keeps it a
+        // plain git command; anything else passes through unfiltered.
         if is_git_invocation(&unwrapped) {
+            shorten_git(&input, command, "Bash", &repo_root, antigravity);
             pass_through(antigravity);
         }
 
@@ -748,7 +744,12 @@ pub fn run_hook(antigravity: bool) -> Result<()> {
                 .map(|p| p.to_string_lossy().replace('\\', "/"))
                 .unwrap_or_else(|_| "tokenix".to_string());
 
-            let rewritten = format!("{} run {}", shell_quote(&exe_path), shell_quote(command));
+            let rewritten = format!(
+                "{} run{} {}",
+                shell_quote(&exe_path),
+                goal_argument(&input, shell_quote),
+                shell_quote(command)
+            );
 
             let out = bash_rewrite_output(
                 &input,
@@ -841,6 +842,7 @@ pub fn run_hook(antigravity: bool) -> Result<()> {
         // Never hide a git invocation behind the opaque `tokenix run` wrapper
         // (see `is_git_invocation`) — pass it through unfiltered instead.
         if is_git_invocation(command) {
+            shorten_git(&input, command, "PowerShell", &repo_root, antigravity);
             pass_through(antigravity);
         }
 
@@ -853,8 +855,9 @@ pub fn run_hook(antigravity: bool) -> Result<()> {
             // Rewrite as a native-exe call in PowerShell syntax; `tokenix run`
             // re-executes the original command under pwsh and compresses output.
             let rewritten = format!(
-                "& {} run --shell pwsh {}",
+                "& {} run --shell pwsh{} {}",
                 ps_quote(&exe_path),
+                goal_argument(&input, ps_quote),
                 ps_quote(command)
             );
 

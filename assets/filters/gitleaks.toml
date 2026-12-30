@@ -9,30 +9,24 @@ filter_stderr = true
 match_output = [
   { pattern = "no leaks found", message = "gitleaks: no leaks found", unless = "leaks found:|Finding:|level=error|\\bERR\\b|\\bFTL\\b|\\bfatal\\b" }
 ]
-# Findings are printed as aligned `Field:` blocks; keep only those plus the
-# summary and any error/warning. The banner glyphs and INF progress lines match
-# none of these, so they fall away.
-keep_lines_matching = [
-  "Finding:",
-  "Secret:",
-  "RuleID:",
-  "Entropy:",
-  "File:",
-  "Line:",
-  "Commit:",
-  "Author:",
-  "Email:",
-  "Date:",
-  "Fingerprint:",
-  "Link:",
-  "leaks found",
-  "\\bERR\\b",
-  "\\bFTL\\b",
-  "level=error",
-  "\\bfatal\\b"
+# A finding is a block of fields, most of them said twice: the fingerprint holds
+# commit, file, rule and line, and `Finding` holds the secret. Keep each fact once.
+strip_lines_matching = [
+  "^\\s*$",
+  "^\\s*[○│░▓╲╱ ]+(gitleaks)?\\s*$",
+  "^(Secret|RuleID|Entropy|File|Line|Commit|Email|Link|Tags):",
+  "\\bINF\\b.*(commits scanned|scanned ~|scan completed)",
 ]
-max_lines = 80
+replace_patterns = [
+  ["^Fingerprint:\\s+([0-9a-f]{12})[0-9a-f]*:(.+):([\\w-]+):(\\d+)$", "$2:$4: $3 (commit $1)"],
+  ["^Fingerprint:\\s+(.+):([\\w-]+):(\\d+)$", "$1:$3: $2"],
+]
 
+# No ASCII banner.
+[[filters.gitleaks.short]]
+after = "gitleaks"
+add = ["--no-banner"]
+unless = ["--no-banner"]
 
 [[tests.gitleaks]]
 name = "finding keeps fields and summary, drops banner/noise"
@@ -60,18 +54,10 @@ Fingerprint: 9d8e7f6a:config/secrets.yml:aws-access-token:12
 """
 expected = """
 Finding:     aws_secret = AKIAIOSFODNN7EXAMPLE
-Secret:      AKIAIOSFODNN7EXAMPLE
-RuleID:      aws-access-token
-Entropy:     3.684211
-File:        config/secrets.yml
-Line:        12
-Commit:      9d8e7f6a5b4c3d2e1f0a
 Author:      Jane Doe
-Email:       jane@example.com
 Date:        2023-01-02T03:04:05Z
-Fingerprint: 9d8e7f6a:config/secrets.yml:aws-access-token:12
-11:25AM WRN leaks found: 1
-"""
+9d8e7f6a:config/secrets.yml:12: aws-access-token
+11:25AM WRN leaks found: 1"""
 
 [[tests.gitleaks]]
 name = "silent success stays empty"

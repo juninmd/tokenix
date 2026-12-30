@@ -7,14 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^NAME\\s+NAMESPACE\\s+REVISION"
 ]
-keep_lines_matching = [
-  "^\\w+",
-  "deployed",
-  "failed",
-  "pending",
-  "superseded"
-]
-max_lines = 30
 
 [[tests.helm-list]]
 name = "list releases"

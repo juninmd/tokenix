@@ -9,19 +9,7 @@ strip_lines_matching = [
   "^\\s*$",
   "^\\s+[^:]+: \\d+%",
 ]
-keep_lines_matching = [
-  "Machine booted and ready",
-  "Machine already",
-  "(?i)error",
-  "(?i)warning",
-  "not created",
-  "==> [^:]+: Running provisioner",
-  "is already running",
-  "failed",
-]
-max_lines = 50
 on_empty = "vagrant: ok"
-token_budget = 1500
 
 [[tests.vagrant]]
 name = "boot result kept, progress dropped"

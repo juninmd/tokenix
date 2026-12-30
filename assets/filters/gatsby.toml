@@ -8,7 +8,6 @@ strip_lines_matching = [
   "^verbose ",
   "^\\s*⠋",
 ]
-max_lines = 80
 on_empty = "gatsby: build done"
 
 [[tests.gatsby]]

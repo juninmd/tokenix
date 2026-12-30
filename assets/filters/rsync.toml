@@ -7,13 +7,9 @@ strip_lines_matching = [
   "^sending incremental file list",
   "^sent \\d",
 ]
-match_output = [
-  { pattern = "total size is", message = "ok (synced)", unless = "error|failed|No such file" },
-]
-max_lines = 20
 
 [[tests.rsync]]
-name = "successful sync short-circuits to ok"
+name = "successful sync collapses to the verdict"
 input = """
 sending incremental file list
 ./
@@ -23,7 +19,11 @@ file2.txt
 sent 1,234 bytes  received 42 bytes  2,552.00 bytes/sec
 total size is 98,765  speedup is 77.31
 """
-expected = "ok (synced)"
+expected = """
+./
+file1.txt
+file2.txt
+total size is 98,765  speedup is 77.31"""
 
 [[tests.rsync]]
 name = "error lines pass through"

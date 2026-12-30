@@ -3,17 +3,22 @@ description = "Compact ctest output: keep failures and the pass/fail summary"
 match_command = "^ctest\\b"
 passthrough_when_emptied = true
 strip_ansi = true
+# The closing list names the tests whose own line, kept above it, already says how they failed.
 strip_lines_matching = [
   "^\\s*$",
   "^\\s*Start\\s+\\d+:",
   "^Test project ",
   "^\\s*\\d+/\\d+ Test\\s+#\\d+:.*Passed",
+  "^The following tests (FAILED|did not run):",
+  "^\\s*\\d+ - .*\\((Failed|Not Run|Timeout|Skipped|Disabled|SEGFAULT|Subprocess aborted|Child aborted|ILLEGAL|Exit code \\S+)\\)$",
+  "^Errors while running CTest",
+  "^Output from these tests are in: ",
+  "^Use \"--rerun-failed",
+  "^Total Test time",
 ]
-max_lines = 50
 replace_patterns = [
-  ["\\d+\\.\\d+ sec", "<duration>"],
+  ["\\s\\.{3,}\\s*", " .. "],
 ]
-token_budget = 1500
 
 [[tests.ctest]]
 name = "output-on-failure assertion payload survives"
@@ -38,20 +43,17 @@ The following tests FAILED:
 	  2 - io_test (Failed)
 Errors while running CTest
 """
-expected = """2/3 Test #2: io_test ..........................***Failed    <duration>
+expected = """
+2/3 Test #2: io_test .. ***Failed    0.05 sec
 /work/tests/io_test.cc:42: Failure
 Expected equality of these values:
   read_count
     Which is: 5
   6
-67% tests passed, 1 tests failed out of 3
-Total Test time (real) =   <duration>
-The following tests FAILED:
-	  2 - io_test (Failed)
-Errors while running CTest"""
+67% tests passed, 1 tests failed out of 3"""
 
 [[tests.ctest]]
-name = "all pass collapses to summary"
+name = "all pass is shown, not declared clean to summary"
 input = """
 Test project /work/build
     Start 1: math_test
@@ -62,5 +64,5 @@ Test project /work/build
 100% tests passed, 0 tests failed out of 2
 Total Test time (real) =   0.04 sec
 """
-expected = """100% tests passed, 0 tests failed out of 2
-Total Test time (real) =   <duration>"""
+expected = """
+100% tests passed, 0 tests failed out of 2"""

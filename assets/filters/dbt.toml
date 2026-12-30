@@ -11,14 +11,6 @@ strip_lines_matching = [
   "^\\s*Completed",
   "^\\s*Done."
 ]
-keep_lines_matching = [
-  "ERROR",
-  "FAILED",
-  "Error:",
-  "Runtime Error",
-  "Compilation Error"
-]
-max_lines = 50
 
 
 [[tests.dbt]]
@@ -32,7 +24,10 @@ Running models...
   compiled SQL at target/run/schema/model1.sql
 Done.
 """
-expected = "  ERROR: division by zero"
+expected = """
+Found 10 models, 5 tests
+  ERROR: division by zero
+  compiled SQL at target/run/schema/model1.sql"""
 
 [[tests.dbt]]
 name = "silent success stays empty"

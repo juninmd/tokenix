@@ -6,8 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-truncate_lines_at = 120
-max_lines = 40
 
 [[tests.hadolint]]
 name = "lowercase severities kept, blank lines stripped"

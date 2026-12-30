@@ -7,13 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^===.*===$"
 ]
-keep_lines_matching = [
-  "^(NAMESPACE|NAME)\\s+",
-  "(?i)evo",
-  "CrashLoopBackOff|BackoffLimitExceeded|Error|Pending|Running|Failed|Completed"
-]
-truncate_lines_at = 180
-max_lines = 60
 
 [[tests.powershell-kubectl-select]]
 name = "keeps headers and matching workload"

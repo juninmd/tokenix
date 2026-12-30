@@ -4,16 +4,9 @@ match_command = "^tofu\\s+graph\\b"
 passthrough_when_emptied = true
 strip_ansi = true
 strip_lines_matching = [
-  "^\\s*$"
+  "^\\s*$",
+  "^[\\s─━│┃┌┐└┘├┤┬┴┼╭╮╯╰╷╵═║╔╗╚╝╠╣╦╩╬]+$",
 ]
-keep_lines_matching = [
-  "digraph",
-  "->",
-  "label",
-  "shape",
-  "Error"
-]
-max_lines = 50
 
 [[tests.tofu-graph]]
 name = "graph output"
@@ -25,7 +18,13 @@ digraph {
   "aws_s3_bucket.data" -> "provider.aws"
 }
 """
-expected = "digraph {\n  \"aws_instance.web\" -> \"provider.aws\"\n  \"aws_s3_bucket.data\" -> \"provider.aws\""
+expected = """
+digraph {
+  compound = true
+  newrank = true
+  "aws_instance.web" -> "provider.aws"
+  "aws_s3_bucket.data" -> "provider.aws"
+}"""
 
 [[tests.tofu-graph]]
 name = "missing configuration error preserved"
@@ -36,4 +35,6 @@ input = """
 │ Apply requires configuration to be present.
 ╵
 """
-expected = "│ Error: No configuration files"
+expected = """
+│ Error: No configuration files
+│ Apply requires configuration to be present."""

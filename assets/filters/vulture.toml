@@ -6,14 +6,7 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  ":\\d+: unused",
-  ":\\d+: unreachable",
-  "(?i)error",
-]
-max_lines = 60
 on_empty = "vulture: no dead code"
-token_budget = 1500
 
 [[tests.vulture]]
 name = "dead code findings kept"

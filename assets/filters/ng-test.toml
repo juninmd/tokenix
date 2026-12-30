@@ -10,13 +10,11 @@ strip_lines_matching = [
   "^- Generating browser",
   "^✔ Browser application bundle",
   "^DEBUG:",
-  "^WARN:",
   ":INFO \\[",
   "Executed [0-9]+ of [0-9]+",
   "^Done in [0-9]",
   "^\\s*$",
 ]
-max_lines = 80
 on_empty = "ng test: ok"
 
 [[tests.ng-test]]
@@ -64,13 +62,14 @@ Chrome Headless 134.0.0.0 (Mac OS 10.15.7) AuthService initiateExternalLogin$ sh
 	Failed: Authorization URL not found in response
 	    at call (libs/auth/src/auth.service.ts:570:19)
 	    at onNext (node_modules/rxjs/dist/esm/internal/operators/map.js:7:37)
+Chrome Headless 134.0.0.0 (Mac OS 10.15.7): Executed 48 of 57 (1 FAILED) (0 secs / 0.037 secs)
 Chrome Headless 134.0.0.0 (Mac OS 10.15.7) AuthService verifyCode$ should verify code successfully and set session FAILED
 	Expected spy Router.navigate to have been called.
 	    at <Jasmine>
 	Error: Timeout - Async function did not complete within 5000ms (set by jasmine.DEFAULT_TIMEOUT_INTERVAL)
+Chrome Headless 134.0.0.0 (Mac OS 10.15.7): Executed 57 of 57 (2 FAILED) (5.078 secs / 5.056 secs)
 TOTAL: 2 FAILED, 55 SUCCESS
-error Command failed with exit code 1.
-"""
+error Command failed with exit code 1."""
 
 [[tests.ng-test]]
 name = "strips repeated bundle complete and tailwind stderr noise"

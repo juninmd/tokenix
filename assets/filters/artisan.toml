@@ -14,7 +14,6 @@ replace_patterns = [
   ["\\.{3,}", ".."],
   ["[ \\t]{2,}", " "],
 ]
-max_lines = 60
 
 [[tests.artisan]]
 name = "about table collapses dot leaders and padding"

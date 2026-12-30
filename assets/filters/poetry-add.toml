@@ -13,15 +13,6 @@ strip_lines_matching = [
   "^\\s*Generating lock file",
   "^\\s*Lock file up to date"
 ]
-keep_lines_matching = [
-  "Error:",
-  "error:",
-  "Failed",
-  "Could not find",
-  "SolverProblemError",
-  "version solving failed"
-]
-max_lines = 40
 
 
 [[tests.poetry-add]]

@@ -6,15 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-keep_lines_matching = [
-  "ERROR",
-  "error:",
-  "Error:",
-  "Failed",
-  "command terminated",
-  "OCI runtime exec failed"
-]
-max_lines = 30
 
 
 [[tests.kubectl-exec]]
@@ -33,4 +24,5 @@ INFO booted
 ERROR failed to connect
 """
 expected = """
+INFO booted
 ERROR failed to connect"""

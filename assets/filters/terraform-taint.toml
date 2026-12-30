@@ -7,13 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^Resource instance"
 ]
-keep_lines_matching = [
-  "Error:",
-  "Error:",
-  "marked as tainted",
-  "No such resource"
-]
-max_lines = 20
 
 [[tests.terraform-taint]]
 name = "error shown"

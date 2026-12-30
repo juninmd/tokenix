@@ -11,9 +11,6 @@ strip_lines_matching = [
 match_output = [
   { pattern = "(?i)(nenhuma tarefa em execução|no tasks are running)", message = "no matching tasks" }
 ]
-truncate_lines_at = 160
-max_lines = 40
-token_budget = 1500
 
 [[tests.tasklist]]
 name = "empty tasklist result message"

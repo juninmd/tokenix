@@ -503,7 +503,7 @@ fn filter_explain_resolves_local_trust_and_previews_without_running() {
 
     sb.write(
         ".tokenix/filters/local.toml",
-        "[filters.mytool]\ndescription = \"local demo\"\nmatch_command = \"^mytool\\\\b\"\nmax_lines = 2\n",
+        "[filters.mytool]\ndescription = \"local demo\"\nmatch_command = \"^mytool\\\\b\"\nstrip_ansi = true\n",
     );
     let untrusted = sb.tokenix(&["filter", "explain", "mytool run", "--json"]);
     assert_eq!(untrusted.code, 0, "{}", untrusted.stderr);

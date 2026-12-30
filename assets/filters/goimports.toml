@@ -6,12 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "\\.go$",
-  "\\.go:\\d+:",
-  "(?i)error",
-]
-max_lines = 100
 on_empty = "goimports: all formatted"
 
 [[tests.goimports]]

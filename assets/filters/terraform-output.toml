@@ -6,12 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-keep_lines_matching = [
-  "^\\w+\\s*=",
-  "Error:",
-  "Error:"
-]
-max_lines = 30
 
 [[tests.terraform-output]]
 name = "outputs shown"

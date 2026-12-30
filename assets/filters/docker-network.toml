@@ -7,14 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^NETWORK ID\\s+NAME\\s+DRIVER"
 ]
-keep_lines_matching = [
-  "^\\w+",
-  "bridge",
-  "overlay",
-  "host",
-  "none"
-]
-max_lines = 30
 
 [[tests.docker-network]]
 name = "list networks"

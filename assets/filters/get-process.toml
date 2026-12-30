@@ -9,9 +9,6 @@ strip_lines_matching = [
   "^\\s*Id\\s+ProcessName",
   "^\\s*NPM\\(K\\)\\s+PM\\(K\\)"
 ]
-truncate_lines_at = 180
-max_lines = 40
-token_budget = 1500
 
 [[tests.get-process]]
 name = "process list strips header"

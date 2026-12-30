@@ -9,7 +9,6 @@ strip_lines_matching = [
   "^go: downloading",
   "^go: extracting"
 ]
-max_lines = 20
 
 
 [[tests.go-mod-download]]

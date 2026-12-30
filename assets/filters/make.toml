@@ -1,18 +1,15 @@
 [filters.make]
 description = "Compact make output"
 match_command = "^make\\b"
+strip_ansi = true
+# Quiet rules ("  CC      a.o") are progress; compiler messages come between them.
 strip_lines_matching = [
-  "^make\\[\\d+\\]:",
+  "^make\\[\\d+\\]: (Entering|Leaving) directory",
   "^\\s*$",
-  # GNU make prints these prefixed: "make: Nothing to be done for 'all'."
-  "^(make: )?Nothing to be done",
-  "^make: '.*' is up to date",
+  "^(make(\\[\\d+\\])?: )?Nothing to be done",
+  "^make(\\[\\d+\\])?: '.*' is up to date",
+  "^\\s+(HOST|KBUILD_)?(CC|CXX|CPP|LD|AR|AS|GEN|RUSTC|RANLIB|INSTALL|STRIP|XZ|GZIP|ZSTD|DEPMOD|OBJCOPY|LDS|MODPOST|DTC|SYMLINK|UPD|WRAP|HOSTCC|HOSTCXX|HOSTLD|CLEAN)( \\[M\\])?\\s+\\S+$",
 ]
-max_lines = 50
-# All-noise runs (nothing to do / up to date / enter-leave only) collapse to
-# ok; the engine suppresses this message automatically when the raw output
-# carries a failure signal. Note top-level failures print as "make: *** ..."
-# which is never stripped.
 on_empty = "make: ok"
 
 [[tests.make]]
@@ -59,5 +56,6 @@ make: *** [all] Error 2
 expected = """
 cc -O2 -c foo.c
 foo.c:3:1: error: unknown type name 'intt'
+make[1]: *** [foo.o] Error 1
 make: *** [all] Error 2"""
 

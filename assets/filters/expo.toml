@@ -9,16 +9,6 @@ strip_lines_matching = [
   "^\\s*Starting ",
   "^\\s*Waiting ",
 ]
-keep_lines_matching = [
-  "✔",
-  "✓",
-  "✖",
-  "Build finished",
-  "Exported",
-  "(?i)error",
-  "(?i)fail",
-]
-max_lines = 60
 on_empty = "expo: done"
 
 [[tests.expo]]

@@ -6,16 +6,7 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  ":\\d+:\\d+:",
-  "(?i)error",
-  "(?i)warning",
-  "^# package",
-  "does not exist",
-]
-max_lines = 50
 on_empty = "sqlc: ok"
-token_budget = 1500
 
 [[tests.sqlc]]
 name = "query error surfaced"

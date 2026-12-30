@@ -14,19 +14,8 @@ strip_lines_matching = [
   "^\\(\\d+/\\d+\\) (?:loading package files|checking for file conflicts)",
   "^:: Running post-transaction hooks",
   "^\\(\\d+/\\d+\\) (?:Arming|Reloading|Updating|Creating)",
+  "\\[#+\\]\\s+100%$",
 ]
-keep_lines_matching = [
-  "^Packages \\(\\d+\\)",
-  "^Total Download Size",
-  "^Total Installed Size",
-  "^Net Upgrade Size",
-  "^\\(\\d+/\\d+\\) (?:installing|removing|upgrading|reinstalling|downgrading)",
-  "^error:",
-  "^warning:",
-  "target not found",
-]
-max_lines = 50
-token_budget = 1500
 
 [[tests.pacman]]
 name = "install kept, checks dropped"

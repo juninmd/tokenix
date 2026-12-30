@@ -51,35 +51,19 @@ pub fn regex_issues(f: &FilterDef) -> Vec<String> {
                 .map(|s| ("semantic_filter.always_keep", s.as_str())),
         );
     }
-    if let Some(d) = f
-        .deduplicate_blocks
-        .as_ref()
-        .and_then(|d| d.block_delimiter.as_ref())
-    {
-        p.push(("deduplicate_blocks.block_delimiter", d));
+    for b in &f.block_strip {
+        p.push(("block_strip.start", &b.start));
+        p.extend(b.end.iter().map(|s| ("block_strip.end", s.as_str())));
+        p.extend(b.strip.iter().map(|s| ("block_strip.strip", s.as_str())));
     }
-    p.extend(
-        f.priority_lines
-            .iter()
-            .map(|s| ("priority_lines", s.as_str())),
-    );
-    p.extend(
-        f.category_caps
-            .iter()
-            .map(|c| ("category_caps.pattern", c.pattern.as_str())),
-    );
-    for b in &f.block_caps {
-        p.push(("block_caps.start", &b.start));
-        p.extend(b.end.iter().map(|s| ("block_caps.end", s.as_str())));
-    }
-    p.into_iter()
-        .filter_map(|(field, pat)| {
-            let err = regex::Regex::new(pat).err()?;
-            let reason = err.to_string();
-            let reason = reason.lines().last().unwrap_or_default().trim().to_string();
-            Some(format!("{field}: {pat:?} does not compile ({reason})"))
-        })
-        .collect()
+    let mut issues: Vec<String> = f.short.iter().filter_map(|s| s.issues()).collect();
+    issues.extend(p.into_iter().filter_map(|(field, pat)| {
+        let err = regex::Regex::new(pat).err()?;
+        let reason = err.to_string();
+        let reason = reason.lines().last().unwrap_or_default().trim().to_string();
+        Some(format!("{field}: {pat:?} does not compile ({reason})"))
+    }));
+    issues
 }
 
 #[cfg(test)]

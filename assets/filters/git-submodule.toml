@@ -6,14 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-keep_lines_matching = [
-  "^\\s*\\w+",
-  "^\\s*Submodule",
-  "^\\s*Entering",
-  "^\\s*Cloning",
-  "^\\s*Checking out"
-]
-max_lines = 30
 
 [[tests.git-submodule]]
 name = "list submodules"

@@ -16,9 +16,6 @@ strip_lines_matching = [
   '^\s+(generatedMessage|code|operator|diff): ',
   '^\s+\}$',
 ]
-priority_lines = ['^\s*✖', '^\s*ℹ (tests|pass|fail) ', '^\s*(actual|expected): ', '^test at ']
-notify_on_truncate = true
-max_lines = 150
 
 [[tests.node-test]]
 name = "all passing"

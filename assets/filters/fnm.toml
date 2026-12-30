@@ -9,8 +9,6 @@ strip_lines_matching = [
   "^Downloading\\s",
   "^Extracting\\s",
 ]
-truncate_lines_at = 200
-max_lines = 50
 
 [[tests.fnm]]
 name = "use success line passes through"
@@ -49,7 +47,7 @@ input = "error: Can't find a matching version"
 expected = "error: Can't find a matching version"
 
 [[tests.fnm]]
-name = "list-remote truncates at max_lines with recovery hint"
+name = "list-remote is whole"
 input = """v0.1.14
 v0.1.15
 v0.1.16
@@ -106,7 +104,8 @@ v0.10.31
 v0.10.32
 v0.10.33
 v0.10.34"""
-expected = """v0.1.14
+expected = """
+v0.1.14
 v0.1.15
 v0.1.16
 v0.1.17
@@ -155,7 +154,13 @@ v0.10.24
 v0.10.25
 v0.10.26
 v0.10.27
-v0.10.28"""
+v0.10.28
+v0.10.29
+v0.10.30
+v0.10.31
+v0.10.32
+v0.10.33
+v0.10.34"""
 
 [[tests.fnm]]
 name = "ANSI color codes stripped from list output"

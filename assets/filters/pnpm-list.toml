@@ -12,14 +12,6 @@ strip_lines_matching = [
   "^\\s*peerDependencies:",
   "^\\s*\\w+:\\s*\\w+@",
 ]
-keep_lines_matching = [
-  "^\\s*\\w+@",
-  "not installed",
-  "missing",
-  "extraneous",
-  "UNMET",
-]
-max_lines = 50
 
 
 [[tests.pnpm-list]]
@@ -29,7 +21,10 @@ my-project@1.0.0 /home/user/my-project
 ├── typescript@5.2.2
 UNMET PEER DEPENDENCY @babel/core@^7.0.0
 """
-expected = "UNMET PEER DEPENDENCY @babel/core@^7.0.0"
+expected = """
+my-project@1.0.0 /home/user/my-project
+├── typescript@5.2.2
+UNMET PEER DEPENDENCY @babel/core@^7.0.0"""
 
 [[tests.pnpm-list]]
 name = "silent success stays empty"

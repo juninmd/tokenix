@@ -7,15 +7,7 @@ strip_lines_matching = [
   "^INFO\\s+-",
   "^PASS\\s+-",
 ]
-keep_lines_matching = [
-  "^FATAL\\s+-",
-  "^WARN\\s+-",
-  "^\\s+\\* ",
-  "(?i)error",
-]
-max_lines = 60
 on_empty = "dockle: ok"
-token_budget = 2000
 
 [[tests.dockle]]
 name = "warnings kept, info/pass dropped"

@@ -8,16 +8,6 @@ strip_lines_matching = [
   "^\\s*\\{",
   "^\\s*}"
 ]
-keep_lines_matching = [
-  "Error",
-  "error",
-  "Invalid",
-  "AccessDenied",
-  "UnauthorizedOperation",
-  "Throttling",
-  "Rate exceeded"
-]
-max_lines = 50
 
 
 [[tests.aws-cli]]

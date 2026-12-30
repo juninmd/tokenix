@@ -13,15 +13,12 @@ strip_lines_matching = [
   "^Checks took ",
   "^Psalm was able to infer",
 ]
-keep_lines_matching = [
-  "^ERROR:",
-  "^INFO:",
-  "errors? found",
-  "No errors found",
-  "^\\S+:\\d+:\\d+",
-]
-max_lines = 60
-token_budget = 2000
+
+# No progress.
+[[filters.psalm.short]]
+after = "psalm"
+add = ["--no-progress"]
+unless = ["--no-progress"]
 
 [[tests.psalm]]
 name = "issues kept, scan chatter dropped"

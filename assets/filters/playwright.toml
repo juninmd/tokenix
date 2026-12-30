@@ -8,25 +8,8 @@ strip_lines_matching = [
   "^\\s*Running",
   "^\\s*\\d+ passed",
   "^\\s*\\d+ skipped",
+  "^\\s*[✓✔√] ",
 ]
-keep_lines_matching = [
-  "passed",
-  "failed",
-  "Error:",
-  "expect",
-  "Received:",
-  "Expected:",
-  "Timeout",
-  "AssertionError",
-  "^\\s*\\d+\\) ",
-  "[✘✗×] ",
-  "^\\s+at ",
-  "^\\s*>?\\s*\\d+ \\|",
-  "^\\s*\\|",
-  "^\\s*\\d+ flaky",
-  "^\\s*\\d+ timed out",
-]
-max_lines = 50
 
 [[tests.playwright]]
 name = "all tests pass"
@@ -39,7 +22,8 @@ Running 10 tests using 2 workers
 """
 expected = """
   ✓ test1.spec.ts:1:1  passed (1.2s)
-  ✓ test2.spec.ts:1:1  passed (0.8s)"""
+  ✓ test2.spec.ts:1:1  passed (0.8s)
+10 passed (2.5s)"""
 
 [[tests.playwright]]
 name = "failure keeps numbered header, diff, code frame and stack"
@@ -77,4 +61,6 @@ expected = """
          |               ^
       11 |   });
         at /app/example.spec.ts:10:15
-  1 failed"""
+  1 failed
+    example.spec.ts:10:5 › shows title ───────────────────
+  2 passed (2.1s)"""

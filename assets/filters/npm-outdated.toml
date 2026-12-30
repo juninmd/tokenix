@@ -6,14 +6,7 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "^Package\\s+Current",
-  "^\\S+\\s+\\d+\\.\\d+",
-  "(?i)error",
-]
-max_lines = 80
 on_empty = "outdated: all up to date"
-token_budget = 2000
 
 [[tests.npm-outdated]]
 name = "outdated table kept"

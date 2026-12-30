@@ -10,18 +10,12 @@ strip_lines_matching = [
   "^-{3,}",
   "^Name\\s+Version\\s+ID\\s+Fix",
 ]
-keep_lines_matching = [
-  "vulnerabilit",
-  "No known vulnerabilities",
-  "PYSEC-",
-  "GHSA-",
-  "CVE-",
-  "^\\S+\\s+[0-9][^\\s]*\\s+\\S+",
-  "^ERROR",
-  "skipping",
-]
-max_lines = 50
-token_budget = 1500
+
+# No spinner.
+[[filters.pip-audit.short]]
+after = "pip-audit"
+add = ["--progress-spinner", "off"]
+unless = ["--progress-spinner"]
 
 [[tests.pip-audit]]
 name = "findings table kept, header dropped"

@@ -6,15 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-keep_lines_matching = [
-  "^\\w+",
-  "HEAD@",
-  "commit:",
-  "merge:",
-  "checkout:",
-  "rebase:"
-]
-max_lines = 30
 
 [[tests.git-reflog]]
 name = "reflog output"

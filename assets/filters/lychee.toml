@@ -7,21 +7,15 @@ strip_lines_matching = [
   "^\\[200\\]",
   "^\\s*\\[200\\]",
 ]
-keep_lines_matching = [
-  "\\[ERROR\\]",
-  "Total",
-  "Errors",
-  "Excluded",
-  "✅",
-  "🚫",
-  "OK",
-  "(?i)error",
-]
-max_lines = 80
 passthrough_when_emptied = true
 uniform_success = { pattern = "^\\s*\\[200\\]", message = "lychee: {n} links ok" }
 on_empty = "lychee: all links ok"
-token_budget = 2000
+
+# No progress bar.
+[[filters.lychee.short]]
+after = "lychee"
+add = ["--no-progress"]
+unless = ["--no-progress", "-n", "-q", "--quiet"]
 
 [[tests.lychee]]
 name = "summary kept, ok links dropped"

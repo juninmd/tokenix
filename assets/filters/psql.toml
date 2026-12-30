@@ -10,15 +10,6 @@ strip_lines_matching = [
   "^\\s*\\\\",
   "^\\s*You are now connected"
 ]
-keep_lines_matching = [
-  "ERROR:",
-  "ERROR:",
-  "FATAL:",
-  "PANIC:",
-  "WARNING:",
-  "NOTICE:"
-]
-max_lines = 50
 
 
 [[tests.psql]]
@@ -28,7 +19,10 @@ ERROR:  relation "users" does not exist
 LINE 1: SELECT * FROM users;
                ^
 """
-expected = "ERROR:  relation \"users\" does not exist"
+expected = """
+ERROR:  relation "users" does not exist
+LINE 1: SELECT * FROM users;
+               ^"""
 
 [[tests.psql]]
 name = "silent success stays empty"

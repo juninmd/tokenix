@@ -8,8 +8,6 @@ strip_lines_matching = [
   "^npm warn",
   "^npm notice",
 ]
-head_lines = 80
-truncate_lines_at = 140
 
 [[tests.npm-ls]]
 name = "tree kept, warn noise stripped"

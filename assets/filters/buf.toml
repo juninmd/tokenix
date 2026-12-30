@@ -6,16 +6,7 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "\\.proto:\\d+:\\d+:",
-  "^Failure",
-  "(?i)error",
-  "(?i)warning",
-  "breaking change",
-]
-max_lines = 60
 on_empty = "buf: ok"
-token_budget = 1500
 
 [[tests.buf]]
 name = "lint failures kept"

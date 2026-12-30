@@ -7,16 +7,7 @@ strip_lines_matching = [
   "^Checking ",
   "^\\d+/\\d+ files checked",
 ]
-keep_lines_matching = [
-  ":\\d+:\\d+: (?:error|warning|style|performance|portability|information):",
-  "\\(error\\)",
-  "\\(warning\\)",
-  "Cppcheck cannot find",
-  "^nofile",
-]
-max_lines = 60
 on_empty = "cppcheck: ok"
-token_budget = 2000
 
 [[tests.cppcheck]]
 name = "diagnostics kept, progress dropped"

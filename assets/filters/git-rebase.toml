@@ -9,15 +9,6 @@ strip_lines_matching = [
   "^Applying:",
   "^Successfully rebased"
 ]
-keep_lines_matching = [
-  "CONFLICT",
-  "error:",
-  "fatal:",
-  "failed",
-  "Patch failed",
-  "When you have resolved"
-]
-max_lines = 30
 
 
 [[tests.git-rebase]]
@@ -34,6 +25,9 @@ Patch failed at 0001 Add new feature
 When you have resolved this problem, run "git rebase --continue".
 """
 expected = """
+Using index info to reconstruct a base tree...
+M	src/main.rs
+Falling back to patching base and 3-way merge...
 CONFLICT (content): Merge conflict in src/main.rs
 error: Failed to merge in the changes.
 Patch failed at 0001 Add new feature

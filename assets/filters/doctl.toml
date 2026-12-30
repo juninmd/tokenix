@@ -5,13 +5,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "^ID\\s",
-  "^Name\\s",
-  "^\\w",
-  "(?i)error",
-]
-max_lines = 80
 on_empty = "doctl: no resources"
 
 [[tests.doctl]]

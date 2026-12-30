@@ -8,16 +8,6 @@ strip_lines_matching = [
   "^\\[\\d{4}-\\d{2}-\\d{2}.*\\] .*/INFO/",
   "^\\s*-{3,}",
 ]
-keep_lines_matching = [
-  "^Type\\s+Name",
-  "^\\S+\\s+\\S+.*\\d+\\(\\d+",
-  "Aggregated",
-  "# fails",
-  "(?i)error",
-  "Response time percentiles",
-]
-max_lines = 70
-token_budget = 2500
 
 [[tests.locust]]
 name = "stats table kept, logs dropped"

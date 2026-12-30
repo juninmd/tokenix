@@ -17,7 +17,6 @@ strip_lines_matching = [
 replace_patterns = [
   ["\\s*\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b", ""],
 ]
-max_lines = 40
 on_empty = "gt: ok"
 
 [[tests.gt]]

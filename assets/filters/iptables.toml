@@ -6,8 +6,6 @@ strip_lines_matching = [
   "^Chain DOCKER",
   "^Chain BR-",
 ]
-max_lines = 50
-truncate_lines_at = 120
 
 [[tests.iptables]]
 name = "strips Docker chains, preserves real rules"

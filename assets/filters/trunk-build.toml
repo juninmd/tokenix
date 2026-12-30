@@ -11,8 +11,6 @@ strip_lines_matching = [
   "^\\s*Fresh\\s",
   "^\\s*Checking\\s",
 ]
-tail_lines = 10
-max_lines = 30
 
 [[tests.trunk-build]]
 name = "strips compile noise, keeps tail summary"

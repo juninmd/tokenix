@@ -19,18 +19,6 @@ strip_lines_matching = [
   "^Open source:",
   "^Licenses:",
 ]
-keep_lines_matching = [
-  "severity vulnerability found",
-  "Tested \\d+ dependencies",
-  "found \\d+ issue",
-  "no vulnerable paths",
-  "^✗",
-  "^✓ Tested",
-  "Issues to fix by upgrading",
-  "^error",
-]
-max_lines = 60
-token_budget = 2500
 
 [[tests.snyk]]
 name = "vulns kept, advisory body dropped"

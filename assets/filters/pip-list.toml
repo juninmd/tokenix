@@ -6,11 +6,20 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
   "^\\[notice\\]",
-  "^WARNING: ",
+  "^WARNING: (You are using pip|There was an error checking)",
   "^\\s*\\[notice\\]",
 ]
-max_lines = 80
-truncate_lines_at = 120
+
+# Name==version instead of a padded table.
+[[filters.pip-list.short]]
+after = "pip list"
+add = ["--format=freeze"]
+unless = ["--format", "-o", "--outdated", "-v", "-u", "--uptodate"]
+
+[[filters.pip-list.short]]
+after = "pip3 list"
+add = ["--format=freeze"]
+unless = ["--format", "-o", "--outdated", "-v", "-u", "--uptodate"]
 
 [[tests.pip-list]]
 name = "package table kept, upgrade notice stripped"
@@ -37,5 +46,7 @@ requests==2.31.0
 urllib3==2.2.1
 WARNING: Ignoring invalid distribution
 """
-expected = """requests==2.31.0
-urllib3==2.2.1"""
+expected = """
+requests==2.31.0
+urllib3==2.2.1
+WARNING: Ignoring invalid distribution"""

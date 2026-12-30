@@ -10,14 +10,6 @@ strip_lines_matching = [
   "^\\s*Cataloged ",
   "^\\s*Scanning ",
 ]
-keep_lines_matching = [
-  "^NAME\\s+VERSION",
-  "^\\S+\\s+\\S+\\s+\\S+",
-  "(?i)error",
-  "no packages found",
-]
-max_lines = 80
-token_budget = 3000
 
 [[tests.syft]]
 name = "package table kept, progress dropped"

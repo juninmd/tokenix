@@ -7,8 +7,6 @@ strip_lines_matching = [
   "^\\s*\\(use \"git ",
   "^\\s*\\(use \"yadm ",
 ]
-truncate_lines_at = 120
-max_lines = 40
 
 [[tests.yadm]]
 name = "strips hint lines"

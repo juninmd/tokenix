@@ -13,12 +13,11 @@ strip_lines_matching = [
   "^  Resolving",
 ]
 match_output = [
-  { pattern = "Output created:", message = "ok (output created)", unless = "ERROR|Error:|WARN" },
+  { pattern = "(?m)^(Output created: .*)$", message = "$1", unless = "ERROR|Error:|WARN" },
 ]
-max_lines = 20
 
 [[tests.quarto-render]]
-name = "success short-circuits to ok"
+name = "success collapses to the verdict"
 input = """
 processing file: index.qmd
   Validating schema
@@ -26,7 +25,8 @@ processing file: index.qmd
 pandoc to html5
 Output created: _site/index.html
 """
-expected = "ok (output created)"
+expected = """
+Output created: _site/index.html"""
 
 [[tests.quarto-render]]
 name = "error passes through"

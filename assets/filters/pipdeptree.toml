@@ -5,9 +5,7 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-max_lines = 120
 on_empty = "pipdeptree: no dependencies"
-token_budget = 2000
 
 [[tests.pipdeptree]]
 name = "tree kept and bounded"

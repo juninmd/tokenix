@@ -7,7 +7,6 @@ strip_lines_matching = [
   "^\\s*✔",
   "^\\s*─+\\s*$",
 ]
-max_lines = 80
 on_empty = "ava: all tests passed"
 
 [[tests.ava]]

@@ -6,11 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "==>",
-  "(?i)error",
-]
-max_lines = 120
 on_empty = "codespell: no misspellings found"
 
 [[tests.codespell]]

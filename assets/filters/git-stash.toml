@@ -10,12 +10,6 @@ strip_lines_matching = [
   "^HEAD is now at",
   "^No local changes to save"
 ]
-keep_lines_matching = [
-  "error:",
-  "fatal:",
-  "failed"
-]
-max_lines = 20
 
 [[tests.git-stash]]
 name = "error shown"

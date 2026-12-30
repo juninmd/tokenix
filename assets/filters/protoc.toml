@@ -6,16 +6,7 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  ":\\d+:\\d+:",
-  "(?i)error",
-  "(?i)warning",
-  "is not defined",
-  "Import .* was not found",
-]
-max_lines = 50
 on_empty = "protoc: ok"
-token_budget = 1500
 
 [[tests.protoc]]
 name = "syntax error surfaced"

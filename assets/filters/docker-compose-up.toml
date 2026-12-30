@@ -2,28 +2,22 @@
 description = "Compact docker compose up output"
 match_command = "^docker\\s+compose\\s+up\\b"
 passthrough_when_emptied = true
+filter_stderr = true
 strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
-  "^\\s*\\d+\\.\\d+s",
-  "^\\s*\\d+/\\d+",
-  "^\\s*=>",
-  "^\\s*CACHED",
-  "^\\s*DONE",
-  "^\\s*CREATED",
-  "^\\s*STARTED",
-  "^\\s*HEALTHY",
-  "^\\s*UNHEALTHY"
+  "^\\s*\\[\\+\\] ",
+  "^\\s*(?:✔ )?(?:Container|Network|Volume|Image) \\S+\\s+(?:Creating|Starting|Waiting|Stopping|Removing|Recreate|Recreating|Pulling|Building)\\s*$",
+  "^\\s*[0-9a-f]{12} (?:Pulling fs layer|Waiting|Downloading|Verifying Checksum|Download complete|Extracting|Pull complete|Already exists)\\b",
+  "^#0 building with ",
+  "^#\\d+ (?:DONE|CACHED|\\.\\.\\.)",
+  "^#\\d+ \\[internal\\] ",
+  "^#\\d+ (?:transferring|resolve|extracting|preparing|unpacking|sending|exporting|pushing) ",
+  "^#\\d+ sha256:[0-9a-f]+ ",
+  "^\\s*\\[\\+\\] Building ",
+  "^\\s*=> => ",
+  "^\\s*=> (?:CACHED |\\[internal\\] )",
 ]
-keep_lines_matching = [
-  "error:",
-  "failed to",
-  "ERROR:",
-  "unhealthy",
-  "exited",
-  "killed"
-]
-max_lines = 40
 
 [[tests.docker-compose-up]]
 name = "failure shown"

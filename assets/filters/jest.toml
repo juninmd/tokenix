@@ -13,12 +13,11 @@ strip_lines_matching = [
   "^\\s*Ran all test suites",
 ]
 match_output = [
-  { pattern = "Tests:\\s+\\d+ passed, \\d+ total", message = "ok (all tests passed)", unless = "(?i)fail|error|✕|●" },
+  { pattern = "(?m)^\\s*(Tests:\\s+(?:\\d+ (?:skipped|todo), )*\\d+ passed, \\d+ total)", message = "$1", unless = "(?i)fail|error|✕|●" },
 ]
-max_lines = 80
 
 [[tests.jest]]
-name = "all tests passed short-circuits to ok"
+name = "all tests passed collapses to the verdict"
 input = """
 PASS src/utils.test.ts
 PASS src/app.test.ts
@@ -29,7 +28,8 @@ Snapshots:   0 total
 Time:        1.2 s
 Ran all test suites.
 """
-expected = "ok (all tests passed)"
+expected = """
+Tests:       15 passed, 15 total"""
 
 [[tests.jest]]
 name = "failure keeps assertion, code frame, caret and stack"

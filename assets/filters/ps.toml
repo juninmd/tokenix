@@ -1,9 +1,7 @@
 [filters.ps]
-description = "Compact ps output — truncate wide lines, limit rows"
+description = "ps output, columns kept"
 match_command = "^ps(\\s|$)"
 strip_ansi = true
-truncate_lines_at = 120
-max_lines = 30
 
 [[tests.ps]]
 name = "short process list passes through unchanged"

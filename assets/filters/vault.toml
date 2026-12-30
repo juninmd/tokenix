@@ -7,13 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^-+\\s+-+$",
 ]
-keep_lines_matching = [
-  "^Key\\s+Value",
-  "^\\S.*\\s{2,}\\S",
-  "Success!",
-  "(?i)error",
-]
-max_lines = 80
 on_empty = "vault: ok"
 
 [[tests.vault]]

@@ -89,7 +89,8 @@ else
   pass "git status filter stripped help-hint line"
 fi
 
-# git diff → git-diff filter keeps diff --git header but strips index, ---, +++.
+# git diff → git-diff filter drops the index line. The --- and +++ lines stay:
+# a rule for them also removes changed lines such as SQL comments.
 GIT_DIFF='diff --git a/src/a.rs b/src/a.rs\nindex 1234567..89abcde 100644\n--- a/src/a.rs\n+++ b/src/a.rs\n@@ -1,3 +1,3 @@\n-old line\n+new line\n context\n'
 PAYLOAD="{\"toolName\":\"bash\",\"toolArgs\":{\"command\":\"git diff\"},\"toolResult\":{\"textResultForLlm\":\"$GIT_DIFF\"}}"
 OUT=$(printf '%s' "$PAYLOAD" | "$TOKENIX" hook-post 2>/dev/null); CODE=$?
@@ -103,10 +104,10 @@ if echo "$OUT" | grep -q "diff --git"; then
 else
   fail "git diff filter stripped 'diff --git' header" "out: $OUT"
 fi
-if echo "$OUT" | grep -E -q "index |--- |\+\+\+ "; then
-  fail "git diff filter did not strip internal diff headers" "out: $OUT"
+if echo "$OUT" | grep -q "index 1234567"; then
+  fail "git diff filter did not strip the index line" "out: $OUT"
 else
-  pass "git diff filter stripped internal diff headers (index, ---, +++)"
+  pass "git diff filter stripped the index line"
 fi
 
 # toolArgs as a JSON-encoded string (Copilot sometimes does this).

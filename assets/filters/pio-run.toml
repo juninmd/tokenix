@@ -13,7 +13,6 @@ strip_lines_matching = [
   "^Building\\s",
   "^Checking size",
 ]
-max_lines = 30
 # All-noise clean builds collapse to ok; the engine suppresses this message
 # automatically when the raw output carries a failure signal ([FAILED]
 # summaries and compiler errors are never stripped anyway).

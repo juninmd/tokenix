@@ -9,18 +9,10 @@ strip_lines_matching = [
   "^\\s*\\w+\\.\\w+:\\s+Creation complete",
   "^\\s*\\w+\\.\\w+:\\s+Modification complete",
   "^\\s*\\w+\\.\\w+:\\s+Destruction complete",
-  "^Apply complete"
+  "^Apply complete",
+  ": Still creating\\.\\.\\. \\[",
+  "^[\\s─━│┃┌┐└┘├┤┬┴┼╭╮╯╰╷╵═║╔╗╚╝╠╣╦╩╬]+$",
 ]
-keep_lines_matching = [
-  "Error:",
-  "Error:",
-  "│ Error",
-  "│ Warning",
-  "still creating",
-  "still modifying",
-  "still destroying"
-]
-max_lines = 60
 
 
 [[tests.tofu-apply]]

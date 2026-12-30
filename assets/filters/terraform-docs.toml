@@ -6,14 +6,7 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "^#",
-  "^\\|",
-  "(?i)error",
-]
-max_lines = 120
 on_empty = "terraform-docs: no content"
-token_budget = 2000
 
 [[tests.terraform-docs]]
 name = "markdown tables and headings kept"

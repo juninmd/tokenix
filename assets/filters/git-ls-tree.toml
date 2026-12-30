@@ -6,8 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-truncate_lines_at = 140
-tail_lines = 20
 
 [[tests.git-ls-tree]]
 name = "long path listing keeps tail"

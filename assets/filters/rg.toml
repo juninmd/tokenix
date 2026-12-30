@@ -6,12 +6,7 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-keep_lines_matching = [
-  ":",
-  "error:",
-  "warning:"
-]
-max_lines = 50
+# Every line is a hit the agent asked for; a search in one file prints them without a path.
 
 [[tests.rg]]
 name = "matches found"

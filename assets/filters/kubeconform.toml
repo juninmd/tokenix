@@ -7,19 +7,9 @@ strip_lines_matching = [
   " is valid\\s*$",
   "PASS\\b",
 ]
-keep_lines_matching = [
-  "is invalid",
-  "(?i)error",
-  "failed",
-  "could not find schema",
-  "Invalid:",
-  "Valid:",
-]
-max_lines = 60
 passthrough_when_emptied = true
 uniform_success = { pattern = " is valid\\s*$", message = "kubeconform: {n} manifests valid" }
 on_empty = "kubeconform: all valid"
-token_budget = 2000
 
 [[tests.kubeconform]]
 name = "invalid manifest surfaced"

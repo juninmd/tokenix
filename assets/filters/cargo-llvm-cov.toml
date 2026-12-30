@@ -8,21 +8,9 @@ strip_lines_matching = [
   "^\\s*Compiling",
   "^\\s*Finished",
   "^\\s*Running",
+  "^running \\d+ tests?$",
+  "^test .* \\.\\.\\. ok$",
 ]
-keep_lines_matching = [
-  "^Filename",
-  "^TOTAL",
-  "(?i)error",
-  "FAILED",
-  "panicked",
-  "assert",
-  "^\\s*left:",
-  "^\\s*right:",
-  "test result:",
-  "^failures:",
-  "^---- ",
-]
-max_lines = 40
 on_empty = "cargo-llvm-cov: no coverage table"
 
 [[tests.cargo-llvm-cov]]
@@ -44,18 +32,20 @@ failures:
 test result: FAILED. 1 passed; 1 failed; 0 ignored
 error: test failed, to rerun pass `--lib`
 """
-expected = """test tests::bad_case ... FAILED
+expected = """
+test tests::bad_case ... FAILED
 ---- tests::bad_case stdout ----
 thread 'tests::bad_case' panicked at src/lib.rs:10:5:
 assertion `left == right` failed
   left: 3
  right: 4
 failures:
+    tests::bad_case
 test result: FAILED. 1 passed; 1 failed; 0 ignored
 error: test failed, to rerun pass `--lib`"""
 
 [[tests.cargo-llvm-cov]]
-name = "header and total kept, per-file rows dropped"
+name = "header and total kept"
 input = """
    Compiling app v0.1.0
     Finished test profile in 3.2s
@@ -66,7 +56,10 @@ src/lib.rs                     20                0 100.00%           6          
 -----------------------------------------------------------------------------------------------------------------------------------
 TOTAL                          32                3  90.62%          10                  1     90.00%      95              8  91.57%
 """
-expected = """Filename                  Regions   Missed Regions   Cover   Functions   Missed Functions   Executed   Lines   Missed Lines   Cover
+expected = """
+Filename                  Regions   Missed Regions   Cover   Functions   Missed Functions   Executed   Lines   Missed Lines   Cover
+src/main.rs                    12                3  75.00%           4                  1     75.00%      40              8  80.00%
+src/lib.rs                     20                0 100.00%           6                  0    100.00%      55              0 100.00%
 TOTAL                          32                3  90.62%          10                  1     90.00%      95              8  91.57%"""
 
 [[tests.cargo-llvm-cov]]

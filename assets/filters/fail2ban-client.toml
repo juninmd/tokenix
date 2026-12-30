@@ -2,7 +2,6 @@
 description = "Compact fail2ban-client output"
 match_command = "^fail2ban-client\\b"
 strip_lines_matching = ["^\\s*$"]
-max_lines = 30
 
 [[tests.fail2ban-client]]
 name = "strips blank lines"

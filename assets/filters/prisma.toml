@@ -14,22 +14,6 @@ strip_lines_matching = [
   "^const prisma = ",
   "^\\s*• "
 ]
-keep_lines_matching = [
-  "error",
-  "ERROR",
-  "Error:",
-  "Failed",
-  "failed",
-  "panic",
-  "Exception",
-  "Generated Prisma Client",
-  "database is now in sync",
-  "Applying migration",
-  "migration\\(s\\) have been applied",
-  "Already in sync",
-  "migrate"
-]
-max_lines = 40
 
 [[tests.prisma]]
 name = "prisma generate success"
@@ -69,8 +53,12 @@ migrations/
   └─ 20260101000000_init/
     └─ migration.sql
 """
-expected = """Applying migration `20260101000000_init`
-The following migration(s) have been applied:"""
+expected = """
+Applying migration `20260101000000_init`
+The following migration(s) have been applied:
+migrations/
+  └─ 20260101000000_init/
+    └─ migration.sql"""
 
 [[tests.prisma]]
 name = "migration error preserved"

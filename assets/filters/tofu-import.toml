@@ -9,14 +9,6 @@ strip_lines_matching = [
   "^\\s*\\w+\\.\\w+:\\s+Import complete",
   "^Import successful"
 ]
-keep_lines_matching = [
-  "Error:",
-  "Error:",
-  "Failed",
-  "│ Error",
-  "│ Warning"
-]
-max_lines = 30
 
 
 [[tests.tofu-import]]

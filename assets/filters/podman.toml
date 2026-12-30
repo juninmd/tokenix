@@ -9,15 +9,6 @@ strip_lines_matching = [
   "Copying config",
   "Writing manifest",
 ]
-keep_lines_matching = [
-  "^CONTAINER ID",
-  "^REPOSITORY",
-  "^IMAGE ID",
-  "^[0-9a-f]{12}\\b",
-  "Storing signatures",
-  "(?i)error",
-]
-max_lines = 60
 on_empty = "podman: ok"
 
 [[tests.podman]]

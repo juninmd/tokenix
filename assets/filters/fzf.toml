@@ -6,7 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-max_lines = 30
 
 [[tests.fzf]]
 name = "selection made"

@@ -6,13 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  ": warning:",
-  ": error:",
-  "^linting took",
-  "(?i)\\berror\\b",
-]
-max_lines = 120
 on_empty = "clj-kondo: clean"
 
 [[tests.clj-kondo]]

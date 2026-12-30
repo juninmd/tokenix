@@ -3,14 +3,16 @@ description = "Compact TypeScript compiler output"
 match_command = "^(npx\\s+)?tsc\\b"
 passthrough_when_emptied = true
 strip_ansi = true
+# Colored output repeats the source line and underlines it; path:line:column says where.
+match_output = [
+  { pattern = "^\\s*(Version \\S+\\s+)?tsc: The TypeScript Compiler - Version", message = "tsc: no tsconfig.json here and no files given; nothing was compiled (it printed its help)", unless = "error TS" },
+]
 strip_lines_matching = [
   "^\\s*$",
-  "^\\s*Found \\d+ errors?\\.",
-  "^npm warn Unknown project config"
+  "^npm warn Unknown project config",
+  "^\\s*\\d+ .*$",
+  "^\\s*~+\\s*$",
 ]
-max_lines = 100
-
-
 
 [[tests.tsc]]
 name = "errors shown"
@@ -19,8 +21,10 @@ src/main.ts(10,5): error TS2304: Cannot find name 'foo'.
 src/utils.ts(15,1): error TS2322: Type 'string' is not assignable to type 'number'.
 Found 2 errors.
 """
-expected = """src/main.ts(10,5): error TS2304: Cannot find name 'foo'.
-src/utils.ts(15,1): error TS2322: Type 'string' is not assignable to type 'number'."""
+expected = """
+src/main.ts(10,5): error TS2304: Cannot find name 'foo'.
+src/utils.ts(15,1): error TS2322: Type 'string' is not assignable to type 'number'.
+Found 2 errors."""
 
 [[tests.tsc]]
 name = "silent success stays empty"

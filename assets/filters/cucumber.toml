@@ -1,24 +1,11 @@
 [filters.cucumber]
 description = "Compact cucumber output: keep totals and failing scenarios"
 match_command = "\\bcucumber\\b"
+strip_lines_matching = [
+  "^\\s*$",
+]
 passthrough_when_emptied = true
 strip_ansi = true
-keep_lines_matching = [
-  "\\d+ scenarios? \\(",
-  "\\d+ steps? \\(",
-  "^Failing Scenarios:",
-  "\\.feature:\\d+",
-  "(?i)error",
-  "expected",
-  "\\(::",
-  "^\\s*got:",
-  "\\.rb:\\d+",
-  "^\\s+at ",
-  "[✗✖]",
-  "^\\s+[-+]\\S",
-]
-max_lines = 60
-token_budget = 2000
 
 [[tests.cucumber]]
 name = "assertion values and step stack kept"
@@ -39,7 +26,12 @@ cucumber features/login.feature:12
 2 scenarios (1 failed, 1 passed)
 10 steps (1 failed, 9 passed)
 """
-expected = """      expected: "Dashboard"
+expected = """
+Feature: Login
+  Scenario: valid login
+    Given a registered user
+    When they log in
+      expected: "Dashboard"
            got: "Welcome" (RSpec::Expectations::ExpectationNotMetError)
       ./features/step_definitions/login_steps.rb:10:in `match_page'
       features/login.feature:12:in `When they log in'
@@ -60,5 +52,10 @@ Feature: Smoke
 1 scenario (1 passed)
 2 steps (2 passed)
 """
-expected = """1 scenario (1 passed)
+expected = """
+Feature: Smoke
+  Scenario: home loads
+    Given the app runs
+    Then home renders
+1 scenario (1 passed)
 2 steps (2 passed)"""

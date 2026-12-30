@@ -10,12 +10,6 @@ strip_lines_matching = [
   "^\\s*URI Pattern",
   "^\\s*Controller#Action",
 ]
-keep_lines_matching = [
-  "\\b(GET|POST|PUT|PATCH|DELETE)\\b",
-  "Error",
-  "aborted"
-]
-max_lines = 20
 
 [[tests.rails-routes]]
 name = "all routes preserved"

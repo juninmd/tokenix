@@ -16,20 +16,6 @@ strip_lines_matching = [
   "^Fetching source index",
   "^Removing",
 ]
-keep_lines_matching = [
-  "Bundler::",
-  "Error",
-  "error:",
-  "Could not find",
-  "No matching version",
-  "retry",
-  "Retry",
-  "An error occurred",
-  "Installing",
-  "Updating",
-  "Removed",
-]
-max_lines = 40
 
 
 [[tests.bundle]]

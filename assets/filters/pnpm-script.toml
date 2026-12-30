@@ -12,19 +12,6 @@ strip_lines_matching = [
   "^\\s*Cached:",
   "^\\s*Time:",
 ]
-keep_lines_matching = [
-  "ERROR",
-  "Error:",
-  "error ",
-  "Failed",
-  "ELIFECYCLE",
-  "TS\\d+:",
-  "Type error",
-  "failed",
-  "No fixes applied",
-  "successful",
-]
-max_lines = 80
 
 [[tests.pnpm-script]]
 name = "typecheck error"

@@ -11,13 +11,6 @@ strip_lines_matching = [
   "^Downloading dependencies",
   "^Generating Pods project",
 ]
-keep_lines_matching = [
-  "Pod installation complete",
-  "dependencies from the Podfile",
-  "(?i)error",
-  "(?i)\\[!\\]",
-]
-max_lines = 60
 on_empty = "pod: done"
 
 [[tests.pod]]

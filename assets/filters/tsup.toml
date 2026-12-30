@@ -10,14 +10,6 @@ strip_lines_matching = [
   "CLI Target:",
   "CLI tsup ",
 ]
-keep_lines_matching = [
-  "Build success",
-  "Build start",
-  "dist/",
-  "(?i)error",
-  "(?i)fail",
-]
-max_lines = 60
 on_empty = "tsup: build done"
 
 [[tests.tsup]]

@@ -8,15 +8,19 @@ use serde::Deserialize;
 
 mod blocks;
 mod regex_lint;
+mod short;
 mod trust;
-pub use blocks::BlockCap;
+pub use blocks::BlockStrip;
 pub use regex_lint::regex_issues;
+pub use short::{shorten, ShortForm};
 pub use trust::{repo_input_hashes, repo_inputs_trusted, set_repo_inputs_trust};
 
 #[derive(Debug, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct MatchOutput {
     pub pattern: String,
+    /// `$1` or `${name}` is the text the pattern captured, so the message can
+    /// carry the tool's own totals. With a capture there is one line per match.
     pub message: String,
     /// Guard: when set, the short-circuit to `message` is skipped if the output
     /// also matches this regex. Prevents masking errors/warnings that appear
@@ -54,27 +58,17 @@ pub struct FilterDef {
     /// not cross-segment context (e.g. a stripped-off pipe target).
     #[serde(default)]
     pub skip_when_matches: Option<String>,
-    /// When true, a `max_lines`/`head_lines`/`tail_lines`/`truncate_lines_at`
-    /// cut that actually drops content appends a `[... N ... ]` marker, so
-    /// the agent knows it saw a partial view. Off by default — most bundled
-    /// filters compress noise the agent doesn't need to know was cut; opt in
-    /// per-filter where a silent cut could mislead (e.g. full-file reads).
-    #[serde(default)]
-    pub notify_on_truncate: bool,
     #[serde(default)]
     pub strip_ansi: bool,
     #[serde(default)]
     pub strip_lines_matching: Vec<String>,
     #[serde(default)]
     pub keep_lines_matching: Vec<String>,
-    pub max_lines: Option<usize>,
-    pub head_lines: Option<usize>,
-    pub tail_lines: Option<usize>,
     pub on_empty: Option<String>,
     /// When the filter reduces *non-empty* command output to nothing — usually an
     /// unexpected output shape the keep/extract rules don't recognize (e.g.
     /// `git log --oneline` against a filter tuned for the full log format) — emit a
-    /// bounded, ANSI-stripped view of the real output instead of `on_empty`.
+    /// ANSI-stripped copy of the real output instead of `on_empty`.
     /// Opt-in so summary filters (cargo test all-pass → "ok") keep their behavior;
     /// only format-specific filters that would otherwise report a *false* "nothing
     /// here" (git-log, git-diff) set it.
@@ -92,13 +86,12 @@ pub struct FilterDef {
     /// a warning, an unrecognized shape) leaves the normal pipeline in charge.
     /// That makes the summary a claim about the run, not about one line.
     pub uniform_success: Option<UniformSuccess>,
-    pub truncate_lines_at: Option<usize>,
     #[serde(default)]
     #[allow(dead_code)]
     pub filter_stderr: bool,
 
     /// Regex replacement rules: each entry is [pattern, replacement].
-    /// Applied after line filtering, before sizing. Enables custom transformations
+    /// Applied after line filtering, last. Enables custom transformations
     /// like shortening paths, normalizing timestamps, etc.
     #[serde(default)]
     pub replace_patterns: Vec<[String; 2]>,
@@ -113,64 +106,29 @@ pub struct FilterDef {
     #[serde(default)]
     pub semantic_filter: Option<SemanticFilterDef>,
 
-    /// Deduplicate similar blocks (not just exact lines).
-    /// Groups consecutive blocks by structural similarity.
+    /// Drop lines that are noise only inside one kind of block (see
+    /// `blocks::BlockStrip`). Runs before `strip_lines_matching`.
     #[serde(default)]
-    pub deduplicate_blocks: Option<DeduplicateBlocksDef>,
+    pub block_strip: Vec<BlockStrip>,
 
-    /// Intelligent JSON summarization beyond simple compaction.
-    /// Extracts key fields, summarizes arrays, preserves structure.
+    /// The tool prints the same diagnostic again in a summary (one build per
+    /// project, or the errors repeated at the end). Show each long line once.
     #[serde(default)]
-    pub summarize_json: Option<SummarizeJsonDef>,
+    pub drop_repeated_lines: bool,
 
-    /// Hard token budget: truncate intelligently to stay under token limit.
-    /// Prioritizes head/tail/errors/semantic relevance.
-    pub token_budget: Option<usize>,
-
-    /// Failure policy applied when the run wrapper observed a nonzero exit:
-    /// "passthrough" emits the raw output untouched; "tail:N" emits the last
-    /// N raw lines. Unset = normal filtering (success sentinels are still
-    /// suppressed on failure — see `apply_filter_with_exit`).
+    /// The tool's own short output format, asked for before it runs (see
+    /// `short`). Only when it carries the same information.
     #[serde(default)]
-    pub on_failure: Option<String>,
-
-    /// Lines matching any of these regexes survive every sizing cut
-    /// (max/head/tail), even beyond the line budget — for verdict lines that
-    /// must never be clipped (error summaries, totals).
-    #[serde(default)]
-    pub priority_lines: Vec<String>,
-
-    /// Per-category caps: keep only the first `max` lines matching `pattern`,
-    /// replacing the overflow with a single count marker. Bounds repetitive
-    /// classes independently (e.g. 20 errors + 5 warnings) instead of a flat
-    /// positional cut that may spend the whole budget on one class.
-    #[serde(default)]
-    pub category_caps: Vec<CategoryCap>,
-    /// Keep only the first `max_lines` of each block opened by `start` (see
-    /// `blocks::BlockCap`). Runs before `strip_lines_matching`.
-    #[serde(default)]
-    pub block_caps: Vec<BlockCap>,
+    pub short: Vec<ShortForm>,
 }
 
 #[derive(Debug, Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
-pub struct CategoryCap {
-    pub pattern: String,
-    pub max: usize,
-}
-
-#[derive(Debug, Deserialize, Clone)]
 pub struct ExtractSection {
     pub start_pattern: String,
     pub end_pattern: String,
     #[serde(default)]
     pub include_markers: bool,
-    #[serde(default)]
-    pub max_matches: Option<usize>,
-    /// Lines kept per matched section (markers included); the rest collapse
-    /// into one `[... N lines omitted ...]` marker for that section.
-    #[serde(default)]
-    pub max_lines: Option<usize>,
     /// A start line inside an open section begins the next section instead of
     /// being content of the current one — for records that are delimited only
     /// by their own header (`commit …`). Off: consecutive `npm ERR!` lines are
@@ -197,51 +155,6 @@ pub struct SemanticFilterDef {
 
 fn default_semantic_threshold() -> f32 {
     0.3
-}
-
-#[derive(Debug, Deserialize, Clone)]
-pub struct DeduplicateBlocksDef {
-    /// Minimum lines per block to consider for deduplication
-    #[serde(default = "default_min_block_lines")]
-    pub min_block_lines: usize,
-    /// Similarity threshold for block comparison (0.0-1.0)
-    #[serde(default = "default_block_similarity")]
-    pub similarity: f32,
-    /// Regex to identify block boundaries (default: blank line)
-    #[serde(default)]
-    pub block_delimiter: Option<String>,
-}
-
-fn default_min_block_lines() -> usize {
-    3
-}
-
-fn default_block_similarity() -> f32 {
-    0.8
-}
-
-#[derive(Debug, Deserialize, Clone)]
-pub struct SummarizeJsonDef {
-    /// Max array elements to show before summarizing
-    #[serde(default = "default_max_array_items")]
-    pub max_array_items: usize,
-    /// Max object depth to traverse
-    #[serde(default = "default_max_depth")]
-    pub max_depth: usize,
-    /// Fields to always include (dot notation for nested)
-    #[serde(default)]
-    pub always_include: Vec<String>,
-    /// Fields to exclude
-    #[serde(default)]
-    pub exclude: Vec<String>,
-}
-
-fn default_max_array_items() -> usize {
-    10
-}
-
-fn default_max_depth() -> usize {
-    3
 }
 
 #[derive(Debug, Deserialize)]
@@ -314,9 +227,45 @@ fn parse_filter_file_named(content: &str) -> Vec<(String, FilterDef)> {
     parse_filter_file(content).unwrap_or_else(|e| {
         // Fail loudly: FilterDef rejects unknown fields, so a typo'd key
         // must surface instead of silently disabling the whole file.
-        eprintln!("tokenix: skipping invalid filter file: {e}");
+        eprintln!(
+            "tokenix: skipping invalid filter file: {}",
+            explain_parse_error(&e)
+        );
         Vec::new()
     })
+}
+
+/// Filter keys that cut output by size. They were removed and stay out: a cut
+/// hides the finding that mattered and nothing says so.
+const LIMIT_KEYS: &[&str] = &[
+    "max_lines",
+    "head_lines",
+    "tail_lines",
+    "truncate_lines_at",
+    "token_budget",
+    "category_caps",
+    "block_caps",
+    "max_matches",
+    "on_failure",
+    "notify_on_truncate",
+    "priority_lines",
+    "summarize_json",
+    "deduplicate_blocks",
+];
+
+/// A parse error, with the way out when the file still uses a removed limit.
+pub fn explain_parse_error(e: &toml::de::Error) -> String {
+    let text = e.to_string();
+    match LIMIT_KEYS
+        .iter()
+        .find(|k| text.contains(&format!("unknown field `{k}`")))
+    {
+        Some(key) => format!(
+            "`{key}` no longer exists: filters cannot limit output. Delete that line (`tokenix doctor` names the file); \
+             long output is grouped without hiding anything"
+        ),
+        None => text,
+    }
 }
 
 /// Every filter a file defines, or why the file is skipped as a whole.
@@ -1202,7 +1151,7 @@ fn find_filter_index(cmd: &str, filters: &[FilterDef]) -> Option<usize> {
     let effective = get_effective_command(cmd);
     let tokens = tokenize_command(&effective);
 
-    // 5. JSON check to prevent breaking JSON outputs unless explicitly handled by the filter
+    // 5. JSON check to prevent breaking JSON outputs unless asked for as data
     let has_json = tokens.iter().enumerate().any(|(i, t)| {
         let t_lower = t.to_lowercase();
         if t_lower == "--json" || t_lower == "-o=json" || t_lower == "json" {
@@ -1250,8 +1199,8 @@ fn find_filter_index(cmd: &str, filters: &[FilterDef]) -> Option<usize> {
             }
             if let Some(re) = cached_regex(&f.match_command) {
                 if re.is_match(candidate) {
-                    // JSON bypass: if command asks for JSON output, but filter does not support summarizing JSON, bypass
-                    if has_json && f.summarize_json.is_none() {
+                    // JSON bypass: a filter works on lines, so JSON output is left to the shape treatment
+                    if has_json {
                         continue;
                     }
                     // Per-filter skip: candidate matches a form the filter opts out of
@@ -2095,6 +2044,38 @@ fn uniform_summary(output: &str, cfg: &UniformSuccess) -> Option<String> {
     (matched > 0).then(|| cfg.message.replace("{n}", &matched.to_string()))
 }
 
+/// The message of a success rule, with the captured text in place of `$1`.
+fn success_message(re: &Regex, output: &str, message: &str) -> String {
+    if !message.contains('$') {
+        return message.to_string();
+    }
+    let mut seen = std::collections::HashSet::new();
+    re.captures_iter(output)
+        .map(|c| {
+            let mut line = String::new();
+            c.expand(message, &mut line);
+            line
+        })
+        .filter(|l| seen.insert(l.clone()))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// A shorter line repeats by nature (`}`, `ok`, `Expected: 1`) and only means
+/// something next to its neighbours.
+const REPEATED_LINE_MIN_CHARS: usize = 40;
+
+fn drop_repeated_lines(lines: Vec<String>) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    lines
+        .into_iter()
+        .filter(|l| {
+            let t = l.trim();
+            t.chars().count() < REPEATED_LINE_MIN_CHARS || seen.insert(t.to_string())
+        })
+        .collect()
+}
+
 fn never_worse(raw: &str, filtered: String) -> String {
     let raw_trim = raw.trim_end();
     if !raw_trim.is_empty() && filtered.len() > raw_trim.len() {
@@ -2108,10 +2089,12 @@ pub fn apply_filter(output: &str, f: &FilterDef) -> String {
 }
 
 /// `exit_ok = Some(false)` means the run wrapper observed a nonzero exit.
-/// On failure: the filter's `on_failure` policy ("passthrough" | "tail:N")
-/// takes over if set; otherwise normal filtering runs but success sentinels
-/// (`match_output` messages, `on_empty`) are suppressed — text heuristics
-/// alone miss failing commands with quiet or unusual output.
+/// On failure normal filtering runs but success sentinels (`match_output`
+/// messages, `on_empty`) are suppressed — text heuristics alone miss failing
+/// commands with quiet or unusual output.
+///
+/// A filter only removes known noise. It never cuts by size: what is still too
+/// big afterwards is handled by `shape`, which says which lines it left out.
 pub fn apply_filter_with_exit(output: &str, f: &FilterDef, exit_ok: Option<bool>) -> String {
     // Every path below splits with `.lines()` and rejoins with "\n", which
     // launders CRLF into LF. On Windows that hands the agent a copy whose line
@@ -2123,22 +2106,6 @@ pub fn apply_filter_with_exit(output: &str, f: &FilterDef, exit_ok: Option<bool>
 
 fn apply_filter_with_exit_inner(output: &str, f: &FilterDef, exit_ok: Option<bool>) -> String {
     let failed = exit_ok == Some(false);
-    if failed {
-        if let Some(policy) = &f.on_failure {
-            if policy == "passthrough" {
-                return output.trim_end().to_string();
-            }
-            if let Some(n) = policy
-                .strip_prefix("tail:")
-                .and_then(|n| n.parse::<usize>().ok())
-            {
-                let lines: Vec<&str> = output.trim_end().lines().collect();
-                let start = lines.len().saturating_sub(n);
-                return lines[start..].join("\n");
-            }
-        }
-    }
-
     // match_output short-circuits before any other transformation. These are
     // success sentinels by convention — never fire them on a known failure, and
     // never on output carrying a generic failure signal either: `unless` is
@@ -2160,7 +2127,7 @@ fn apply_filter_with_exit_inner(output: &str, f: &FilterDef, exit_ok: Option<boo
                             Some(_) => {}
                         }
                     }
-                    return never_worse(output, mo.message.clone());
+                    return never_worse(output, success_message(&re, output, &mo.message));
                 }
             }
         }
@@ -2186,8 +2153,8 @@ fn apply_filter_with_exit_inner(output: &str, f: &FilterDef, exit_ok: Option<boo
 
     let mut lines: Vec<String> = s.lines().map(|l| l.to_string()).collect();
 
-    if !f.block_caps.is_empty() {
-        lines = blocks::apply_block_caps(lines, &f.block_caps);
+    if !f.block_strip.is_empty() {
+        lines = blocks::apply_block_strip(lines, &f.block_strip);
     }
 
     if !f.strip_lines_matching.is_empty() {
@@ -2196,36 +2163,42 @@ fn apply_filter_with_exit_inner(output: &str, f: &FilterDef, exit_ok: Option<boo
             .iter()
             .filter_map(|p| cached_regex(p))
             .collect();
-        lines.retain(|l| !patterns.iter().any(|re| re.is_match(l)));
+        let noise = |l: &str| patterns.iter().any(|re| re.is_match(l)) && !is_total(l);
+        // "0 errors" is noise only when nothing else is left to read: beside a
+        // banner or a warning it is the answer.
+        let said = |l: &String| !l.trim().is_empty() && !noise(l);
+        let alone = !lines.iter().any(said);
+        lines.retain(|l| !noise(l) || (!alone && is_clean_verdict(l)));
     }
 
+    // Lines a keep list dropped only because nobody listed them. Unlike a strip
+    // rule, that says nothing about what they mean.
+    let mut unlisted = false;
     if !f.keep_lines_matching.is_empty() {
         let patterns: Vec<Arc<Regex>> = f
             .keep_lines_matching
             .iter()
             .filter_map(|p| cached_regex(p))
             .collect();
-        lines.retain(|l| patterns.iter().any(|re| re.is_match(l)));
+        let before = lines.iter().filter(|l| !l.trim().is_empty()).count();
+        // A keep list only knows the shapes its author saw. A line that reports a
+        // failure, a place in a file or a total survives without being listed.
+        lines.retain(|l| patterns.iter().any(|re| re.is_match(l)) || carries_evidence(l));
+        unlisted = lines.iter().filter(|l| !l.trim().is_empty()).count() < before;
     }
 
-    // NEW: extract_sections - extract content between markers
+    // extract_sections - extract content between markers
     if !f.extract_sections.is_empty() {
         lines = apply_extract_sections(lines, &f.extract_sections);
     }
 
-    // NEW: replace_patterns - regex replacements
+    // replace_patterns - regex replacements
     if !f.replace_patterns.is_empty() {
         lines = apply_replace_patterns(lines, &f.replace_patterns);
     }
 
-    // category_caps - bound repetitive line classes independently
-    if !f.category_caps.is_empty() {
-        lines = apply_category_caps(lines, &f.category_caps);
-    }
-
-    // NEW: deduplicate_blocks - structural deduplication
-    if let Some(dedup) = &f.deduplicate_blocks {
-        lines = apply_deduplicate_blocks(lines, dedup);
+    if f.drop_repeated_lines {
+        lines = drop_repeated_lines(lines);
     }
 
     // semantic_filter - keyword-overlap relevance filtering
@@ -2233,51 +2206,14 @@ fn apply_filter_with_exit_inner(output: &str, f: &FilterDef, exit_ok: Option<boo
         lines = apply_semantic_filter(lines, semantic);
     }
 
-    // NEW: summarize_json - intelligent JSON summarization
-    if let Some(summarize) = &f.summarize_json {
-        lines = apply_summarize_json(lines, summarize);
-    }
-
-    let (mut lines, omitted_by_sizing) = apply_sizing(lines, f, signals_failure);
-    if f.notify_on_truncate && omitted_by_sizing > 0 {
-        lines.push(format!(
-            "[... {omitted_by_sizing} lines omitted (line limit) ...]"
-        ));
-    }
-
-    // NEW: token_budget - hard token limit with smart truncation
-    let mut result = if let Some(max_len) = f.truncate_lines_at {
-        let mut truncated_line_count = 0usize;
-        let joined = lines
-            .iter()
-            .map(|l| {
-                let t = truncate_at_char_boundary(l, max_len);
-                if t.len() < l.len() {
-                    truncated_line_count += 1;
-                }
-                t
-            })
-            .collect::<Vec<_>>()
-            .join("\n");
-        if f.notify_on_truncate && truncated_line_count > 0 {
-            format!(
-                "{joined}\n[... {truncated_line_count} line(s) truncated to {max_len} chars ...]"
-            )
-        } else {
-            joined
-        }
-    } else {
-        lines.join("\n")
-    };
-
-    if let Some(budget) = f.token_budget {
-        result = apply_token_budget(&result, budget);
-    }
+    let result = lines.join("\n");
 
     if result.trim().is_empty() {
-        // Fall back to a bounded view of the real output (instead of `on_empty`)
+        // Fall back to the real output (instead of `on_empty`)
         // when filtering emptied a non-empty output AND either:
         //  - the filter opted in via `passthrough_when_emptied`, or
+        //  - a keep list did the emptying: not recognizing a line is no
+        //    evidence that the run was clean, or
         //  - the original output carries a generic failure signal that the
         //    per-tool keep/strip rules didn't recognize. Without this guard a
         //    failed build/test/deploy whose error text doesn't match the
@@ -2288,33 +2224,8 @@ fn apply_filter_with_exit_inner(output: &str, f: &FilterDef, exit_ok: Option<boo
         // error text leaves the agent with nothing at all, which is the same
         // masking failure the sentinel guard exists to prevent.
         let masks_failure = failed || output_has_failure_signal(output);
-        if !output.trim().is_empty() && (f.passthrough_when_emptied || masks_failure) {
-            let cap = f.max_lines.unwrap_or(40);
-            // First+last window with a marker: errors usually sit at the tail.
-            let all: Vec<&str> = s.lines().collect();
-            let mut window: Vec<String> = Vec::new();
-            let shape = |l: &str| match f.truncate_lines_at {
-                Some(n) => truncate_at_char_boundary(l, n).to_string(),
-                None => l.to_string(),
-            };
-            if all.len() > cap {
-                let head = cap.div_ceil(2);
-                let tail = cap - head;
-                window.extend(all[..head].iter().map(|l| shape(l)));
-                window.push(format!("[... {} lines omitted ...]", all.len() - cap));
-                window.extend(all[all.len() - tail..].iter().map(|l| shape(l)));
-            } else {
-                window.extend(all.iter().map(|l| shape(l)));
-            }
-            let fallback = window;
-            let fb_text = fallback.join("\n");
-            return never_worse(
-                output,
-                match f.token_budget {
-                    Some(budget) => apply_token_budget(&fb_text, budget),
-                    None => fb_text,
-                },
-            );
+        if !output.trim().is_empty() && (f.passthrough_when_emptied || unlisted || masks_failure) {
+            return never_worse(output, s);
         }
         if let Some(msg) = &f.on_empty {
             // A failed command must never earn the success sentinel, even
@@ -2361,8 +2272,6 @@ fn output_has_failure_signal(output: &str) -> bool {
 /// the output of a command that died.
 fn apply_extract_sections(lines: Vec<String>, sections: &[ExtractSection]) -> Vec<String> {
     let mut kept: std::collections::BTreeSet<usize> = std::collections::BTreeSet::new();
-    // Index of the last kept line of a capped section → lines dropped after it.
-    let mut omitted: HashMap<usize, usize> = HashMap::new();
     let content = lines.join("\n");
 
     for section in sections {
@@ -2375,52 +2284,32 @@ fn apply_extract_sections(lines: Vec<String>, sections: &[ExtractSection]) -> Ve
             None => continue,
         };
 
-        let mut matches = 0;
-        let max_matches = section.max_matches.unwrap_or(usize::MAX);
-
         let mut in_section = false;
-        let mut section_lines: Vec<usize> = Vec::new();
-        let mut flush = |section_lines: &mut Vec<usize>| {
-            let cap = section.max_lines.unwrap_or(usize::MAX).max(1);
-            if section_lines.len() > cap {
-                omitted.insert(section_lines[cap - 1], section_lines.len() - cap);
-                section_lines.truncate(cap);
-            }
-            kept.extend(section_lines.drain(..));
-        };
-
+        let mut section_lines: std::collections::BTreeSet<usize> = Default::default();
         for (i, line) in content.lines().enumerate() {
             let start_match = start_re.is_match(line);
             let end_match = end_re.is_match(line);
 
             if section.split_on_start && start_match && in_section && !end_match {
-                flush(&mut section_lines);
-                matches += 1;
+                kept.append(&mut section_lines);
                 in_section = false;
-                if matches >= max_matches {
-                    break;
-                }
             }
 
             if start_match && !in_section {
                 in_section = true;
                 if section.include_markers {
-                    section_lines.push(i);
+                    section_lines.insert(i);
                 }
                 continue;
             }
 
             if in_section {
                 if section.include_markers || !end_match {
-                    section_lines.push(i);
+                    section_lines.insert(i);
                 }
                 if end_match {
-                    flush(&mut section_lines);
-                    matches += 1;
+                    kept.append(&mut section_lines);
                     in_section = false;
-                    if matches >= max_matches {
-                        break;
-                    }
                 }
             }
         }
@@ -2428,23 +2317,16 @@ fn apply_extract_sections(lines: Vec<String>, sections: &[ExtractSection]) -> Ve
         // An unclosed section means the output ended inside it — a build that
         // was killed, a log that was truncated. Keep it either way.
         if in_section {
-            flush(&mut section_lines);
+            kept.append(&mut section_lines);
         }
     }
 
     if kept.is_empty() {
         return lines;
     }
-    let mut out = Vec::with_capacity(kept.len() + omitted.len());
-    for i in kept {
-        if let Some(line) = lines.get(i) {
-            out.push(line.clone());
-        }
-        if let Some(n) = omitted.get(&i) {
-            out.push(format!("    [... {n} lines omitted ...]"));
-        }
-    }
-    out
+    kept.into_iter()
+        .filter_map(|i| lines.get(i).cloned())
+        .collect()
 }
 
 fn apply_replace_patterns(lines: Vec<String>, patterns: &[[String; 2]]) -> Vec<String> {
@@ -2467,92 +2349,6 @@ fn apply_replace_patterns(lines: Vec<String>, patterns: &[[String; 2]]) -> Vec<S
             line
         })
         .collect()
-}
-
-fn apply_deduplicate_blocks(lines: Vec<String>, dedup: &DeduplicateBlocksDef) -> Vec<String> {
-    let delimiter = dedup.block_delimiter.as_deref().unwrap_or(r"^\s*$");
-    let delim_re = match cached_regex(delimiter) {
-        Some(r) => r,
-        None => return lines,
-    };
-
-    // Every block is kept; `eligible` only decides whether a block may be
-    // *collapsed* into a "similar block(s) omitted" marker. Dropping the
-    // short ones outright — as this did — deletes exactly the lines that are
-    // short because they stand alone, e.g. a lone `fatal: bad revision` above
-    // an otherwise repetitive log, with no marker to say anything was lost.
-    // Each block carries the delimiter line that opened it. The delimiter is
-    // emitted with a kept block and dropped with a collapsed one, so a header
-    // such as `---` or `== section ==` is not lost, and block comparison stays
-    // on the content lines alone.
-    let mut blocks: Vec<(Vec<String>, bool, Option<String>)> = Vec::new();
-    let mut current_block: Vec<String> = Vec::new();
-    let mut pending_sep: Option<String> = None;
-
-    for line in &lines {
-        if delim_re.is_match(line) && !current_block.is_empty() {
-            let eligible = current_block.len() >= dedup.min_block_lines;
-            blocks.push((
-                std::mem::take(&mut current_block),
-                eligible,
-                pending_sep.take(),
-            ));
-            pending_sep = Some(line.clone());
-        } else {
-            current_block.push(line.clone());
-        }
-    }
-    if !current_block.is_empty() {
-        let eligible = current_block.len() >= dedup.min_block_lines;
-        blocks.push((current_block, eligible, pending_sep.take()));
-    }
-
-    if blocks.iter().filter(|(_, eligible, _)| *eligible).count() < 2 {
-        return lines;
-    }
-
-    let mut result = Vec::new();
-    let mut i = 0;
-    while i < blocks.len() {
-        let (block, eligible, sep) = &blocks[i];
-        if let Some(sep) = sep {
-            result.push(sep.clone());
-        }
-        result.extend(block.iter().cloned());
-
-        // Check next blocks for similarity
-        let mut j = i + 1;
-        let mut similar_count = 0;
-        while *eligible && j < blocks.len() {
-            let (candidate, candidate_eligible, _) = &blocks[j];
-            if *candidate_eligible && blocks_similar(block, candidate, dedup.similarity) {
-                similar_count += 1;
-                j += 1;
-            } else {
-                break;
-            }
-        }
-
-        if similar_count > 0 {
-            result.push(format!(
-                "[... {} similar block(s) omitted ...]",
-                similar_count
-            ));
-            i = j;
-        } else {
-            i += 1;
-        }
-    }
-
-    result
-}
-
-fn blocks_similar(a: &[String], b: &[String], threshold: f32) -> bool {
-    if a.len() != b.len() {
-        return false;
-    }
-    let matches = a.iter().zip(b.iter()).filter(|(x, y)| x == y).count();
-    (matches as f32 / a.len() as f32) >= threshold
 }
 
 fn apply_semantic_filter(lines: Vec<String>, semantic: &SemanticFilterDef) -> Vec<String> {
@@ -2578,344 +2374,53 @@ fn apply_semantic_filter(lines: Vec<String>, semantic: &SemanticFilterDef) -> Ve
         .collect()
 }
 
-fn apply_summarize_json(lines: Vec<String>, summarize: &SummarizeJsonDef) -> Vec<String> {
-    let content = lines.join("\n");
-    let trimmed = content.trim();
-
-    if !(trimmed.starts_with('{') || trimmed.starts_with('[')) {
-        return lines;
-    }
-
-    let Ok(mut value) = serde_json::from_str::<serde_json::Value>(trimmed) else {
-        return lines;
-    };
-
-    summarize_json_value(&mut value, summarize, 0, "");
-
-    let result = serde_json::to_string_pretty(&value).unwrap_or(content);
-    result.lines().map(|l| l.to_string()).collect()
+/// `3 failed, 12 passed`, `Found 2 errors`: the verdict of a run. No strip rule
+/// may drop it, however routine the line looks. A total of zero may go.
+fn is_total(line: &str) -> bool {
+    use std::sync::OnceLock;
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"(?i)\b[1-9]\d*\s+(?:\w+\s+)?(?:pass(?:ed|ing)|fail(?:ed|ing|ures?)|errors?|warnings?|problems?|issues?|vulnerabilit(?:y|ies)|violations?|skipped|leaks?)\b")
+            .expect("static total regex")
+    })
+    .is_match(line)
 }
 
-/// `parent` is the dotted path of the enclosing object (empty at the root), so
-/// `always_include`/`exclude` can address nested fields the way the field docs
-/// promise (`outer.inner`). Keying on the recursion depth instead produced
-/// paths like `1.inner`, which no configured value could ever match.
-fn summarize_json_value(
-    value: &mut serde_json::Value,
-    summarize: &SummarizeJsonDef,
-    depth: usize,
-    parent: &str,
-) {
-    if depth >= summarize.max_depth {
-        return;
-    }
-    let path_of = |k: &str| {
-        if parent.is_empty() {
-            k.to_string()
-        } else {
-            format!("{parent}.{k}")
-        }
-    };
-
-    match value {
-        serde_json::Value::Object(map) => {
-            let keys_to_remove: Vec<String> = map
-                .keys()
-                .filter(|k| {
-                    let full = path_of(k);
-                    summarize
-                        .exclude
-                        .iter()
-                        .any(|ex| k.as_str() == ex.as_str() || &full == ex)
-                })
-                .cloned()
-                .collect();
-            for k in keys_to_remove {
-                map.remove(&k);
-            }
-
-            for (k, v) in map.iter_mut() {
-                let full_path = path_of(k);
-                if summarize
-                    .always_include
-                    .iter()
-                    .any(|inc| inc == &full_path || inc == k)
-                {
-                    continue;
-                }
-                summarize_json_value(v, summarize, depth + 1, &full_path);
-            }
-        }
-        serde_json::Value::Array(arr) => {
-            if arr.len() > summarize.max_array_items {
-                let shown = arr.drain(summarize.max_array_items..).collect::<Vec<_>>();
-                let count = shown.len();
-                arr.push(serde_json::Value::String(format!(
-                    "... {} more item(s) omitted ...",
-                    count
-                )));
-            }
-            for item in arr.iter_mut() {
-                summarize_json_value(item, summarize, depth + 1, parent);
-            }
-        }
-        _ => {}
-    }
+/// `0 errors, 0 warnings`, `No issues found`: the tool's word that it is clean.
+fn is_clean_verdict(line: &str) -> bool {
+    use std::sync::OnceLock;
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"(?i)^\W*(?:found )?(?:0|no) (?:errors?|issues?|problems?|violations?|failures?|leaks?)\b")
+            .expect("static clean verdict regex")
+    })
+    .is_match(line)
 }
 
-fn apply_token_budget(text: &str, budget: usize) -> String {
-    let tokens = crate::chunker::count_tokens(text);
-    if tokens <= budget {
-        return text.to_string();
-    }
-
-    let lines: Vec<&str> = text.lines().collect();
-    if lines.is_empty() {
-        return text.to_string();
-    }
-
-    // Priority order: errors/warnings > head > tail > middle
-    let mut priority_lines = Vec::new();
-    let mut other_lines = Vec::new();
-
-    for (i, line) in lines.iter().enumerate() {
-        let t = line.trim();
-        let is_high_priority = t.starts_with("error")
-            || t.starts_with("warning")
-            || t.starts_with("FAIL")
-            || t.starts_with("panic")
-            || t.contains("error[")
-            || t.contains("warning[")
-            || i < lines.len() / 4
-            || i >= lines.len() * 3 / 4;
-        if is_high_priority {
-            priority_lines.push((i, *line));
-        } else {
-            other_lines.push((i, *line));
-        }
-    }
-
-    // Priority decides *what survives*, never *what order it is read in*: a
-    // stack trace whose middle frames are emitted after the final verdict is
-    // worse than one that is simply shorter. Keep the source index and restore
-    // it before joining.
-    let mut kept: Vec<(usize, &str)> = Vec::new();
-    let mut used = 0usize;
-
-    for (i, line) in priority_lines {
-        let line_tokens = crate::chunker::count_tokens(line);
-        if used + line_tokens > budget {
-            break;
-        }
-        kept.push((i, line));
-        used += line_tokens;
-    }
-
-    // Fill remaining budget with other lines (prefer head/tail)
-    for (i, line) in other_lines {
-        let line_tokens = crate::chunker::count_tokens(line);
-        if used + line_tokens > budget {
-            break;
-        }
-        kept.push((i, line));
-        used += line_tokens;
-    }
-
-    kept.sort_by_key(|(i, _)| *i);
-    let mut result: Vec<String> = kept.into_iter().map(|(_, l)| l.to_string()).collect();
-
-    if result.len() < lines.len() {
-        result.push(format!(
-            "[... {} lines omitted to fit token budget {} ...]",
-            lines.len() - result.len(),
-            budget
-        ));
-    }
-
-    result.join("\n")
+/// A line no keep list may drop: a failure, a place in a file, or a total.
+/// A false hit costs one extra line; a miss hides the finding.
+fn carries_evidence(line: &str) -> bool {
+    use std::sync::OnceLock;
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"[\w)\]]\.[A-Za-z]\w{0,9}(?::\d+|\(\d+,\d+\))").expect("static evidence regex")
+    })
+    .is_match(line)
+        || is_total(line)
+        || is_failure_line(line)
 }
 
-/// Truncate `s` to at most `max_bytes`, backing off to the nearest char
-/// boundary so we never slice through a multi-byte UTF-8 sequence (which would
-/// panic). Returns a borrowed slice — no allocation.
-fn truncate_at_char_boundary(s: &str, max_bytes: usize) -> &str {
-    if s.len() <= max_bytes {
-        return s;
-    }
-    let mut end = max_bytes;
-    while end > 0 && !s.is_char_boundary(end) {
-        end -= 1;
-    }
-    &s[..end]
-}
-
-/// Keep only the first `max` lines per category; overflow collapses into one
-/// count marker placed right after the category's last kept line. The first
-/// matching cap owns a line, so overlapping patterns don't double-count.
-fn apply_category_caps(lines: Vec<String>, caps: &[CategoryCap]) -> Vec<String> {
-    let compiled: Vec<(Arc<Regex>, usize)> = caps
-        .iter()
-        .filter_map(|c| cached_regex(&c.pattern).map(|re| (re, c.max)))
-        .collect();
-    if compiled.is_empty() {
-        return lines;
-    }
-    let mut kept = vec![0usize; compiled.len()];
-    let mut dropped = vec![0usize; compiled.len()];
-    let mut marker_pos = vec![0usize; compiled.len()];
-    let mut out: Vec<String> = Vec::with_capacity(lines.len());
-    for line in lines {
-        if let Some(ci) = compiled.iter().position(|(re, _)| re.is_match(&line)) {
-            if kept[ci] < compiled[ci].1 {
-                kept[ci] += 1;
-                out.push(line);
-                marker_pos[ci] = out.len();
-            } else {
-                dropped[ci] += 1;
-            }
-            continue;
-        }
-        out.push(line);
-    }
-    // Insert markers from the highest position down so earlier insertions
-    // don't shift later ones.
-    let mut markers: Vec<(usize, String)> = dropped
-        .iter()
-        .enumerate()
-        .filter(|(_, d)| **d > 0)
-        .map(|(ci, d)| {
-            (
-                marker_pos[ci],
-                format!("[... {d} more similar line(s) omitted ...]"),
-            )
-        })
-        .collect();
-    markers.sort_by_key(|b| std::cmp::Reverse(b.0));
-    for (pos, text) in markers {
-        out.insert(pos.min(out.len()), text);
-    }
-    out
-}
-
-/// Line-level failure hint for the bare-`max_lines` rescue and for lines of other
-/// programs inside cargo output. Looser than `output_has_failure_signal` on
-/// purpose: a false hit only keeps one extra line, while
+/// Line-level failure hint. Looser than `output_has_failure_signal` on purpose:
+/// a false hit only keeps one extra line, while
 /// `upload failed: ... AccessDenied` must survive.
 pub(crate) fn is_failure_line(line: &str) -> bool {
     use std::sync::OnceLock;
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(r"(?i)error|fail|fatal|panic|exception|denied|traceback|cannot|unable")
+        Regex::new(r"(?i)error|\berr\b|fail|fatal|panic|exception|denied|traceback|cannot|unable")
             .expect("static failure-line regex")
     })
     .is_match(line)
-}
-
-/// Failed run under a bare `max_lines`: spend the budget on failure lines first
-/// (in order), then fill what is left with the head. The tail is where errors
-/// usually are, so a plain head cut would lose exactly the line that matters.
-fn keep_failure_window(lines: &[String], max: usize, keep: &mut [bool]) {
-    keep.iter_mut().for_each(|k| *k = false);
-    let mut budget = max;
-    for (i, l) in lines.iter().enumerate() {
-        if budget > 0 && is_failure_line(l) {
-            keep[i] = true;
-            budget -= 1;
-        }
-    }
-    for k in keep.iter_mut() {
-        if budget == 0 {
-            break;
-        }
-        if !*k {
-            *k = true;
-            budget -= 1;
-        }
-    }
-}
-
-fn apply_sizing(lines: Vec<String>, f: &FilterDef, signals_failure: bool) -> (Vec<String>, usize) {
-    let original_len = lines.len();
-    let n = lines.len();
-    let mut bare_max_failure = false;
-
-    // Positional keep mask for the configured window.
-    let mut keep = vec![true; n];
-    let head_tail_combo = matches!((f.head_lines, f.tail_lines), (Some(h), Some(t)) if n > h + t);
-    match (f.head_lines, f.tail_lines) {
-        // head+tail together form a first+last window: header/context at the
-        // top, verdict/summary at the bottom. The omitted middle gets an
-        // explicit inline marker so the agent never sees a silent seam, and
-        // is excluded from the returned count so notify_on_truncate does not
-        // append a second, misplaced notice.
-        (Some(head), Some(tail)) if n > head + tail => {
-            for k in keep.iter_mut().take(n - tail).skip(head) {
-                *k = false;
-            }
-        }
-        // Both set but the output already fits the window — keep everything.
-        (Some(_), Some(_)) => {}
-        (Some(head), None) => {
-            for k in keep.iter_mut().skip(head) {
-                *k = false;
-            }
-        }
-        (None, Some(tail)) => {
-            for k in keep.iter_mut().take(n.saturating_sub(tail)) {
-                *k = false;
-            }
-        }
-        (None, None) => {
-            if let Some(max) = f.max_lines {
-                if signals_failure && f.priority_lines.is_empty() && n > max {
-                    bare_max_failure = true;
-                    keep_failure_window(&lines, max, &mut keep);
-                } else {
-                    for k in keep.iter_mut().skip(max) {
-                        *k = false;
-                    }
-                }
-            }
-        }
-    }
-
-    // Priority rescue: lines matching any priority regex survive the cut.
-    if !f.priority_lines.is_empty() {
-        let priority: Vec<Arc<Regex>> = f
-            .priority_lines
-            .iter()
-            .filter_map(|p| cached_regex(p))
-            .collect();
-        if !priority.is_empty() {
-            for (i, line) in lines.iter().enumerate() {
-                if !keep[i] && priority.iter().any(|re| re.is_match(line)) {
-                    keep[i] = true;
-                }
-            }
-        }
-    }
-
-    let dropped = keep.iter().filter(|k| !**k).count();
-    if dropped == 0 {
-        return (lines, 0);
-    }
-
-    let mut result: Vec<String> = Vec::with_capacity(n - dropped + 1);
-    let mut marker_inserted = false;
-    for (i, line) in lines.into_iter().enumerate() {
-        if keep[i] {
-            result.push(line);
-        } else if (head_tail_combo || bare_max_failure) && !marker_inserted {
-            result.push(format!("[... {dropped} lines omitted ...]"));
-            marker_inserted = true;
-        }
-    }
-    let omitted = if head_tail_combo || bare_max_failure {
-        0
-    } else {
-        original_len - result.len()
-    };
-    (result, omitted)
 }
 
 #[cfg(feature = "authoring")]
@@ -2937,10 +2442,6 @@ match_output = [           # short-circuit: if output matches pattern, return me
   # optional `unless`: skip the short-circuit if output also matches it (avoids masking errors)
   {{ pattern = "Build complete!", message = "ok (build complete)", unless = "warning:|error:" }},
 ]
-max_lines = 50             # truncate to N lines
-head_lines = 30            # keep first N lines
-tail_lines = 10            # keep last N lines
-truncate_lines_at = 120    # truncate individual lines at N chars
 on_empty = "command: ok"   # message when filter produces empty output
 
 # ADVANCED (extended filtering capabilities):
@@ -2949,31 +2450,23 @@ replace_patterns = [       # regex replacements: [[pattern, replacement], ...]
   ["/home/[^/]+/", "~/"],
 ]
 extract_sections = [       # extract content between markers
-  {{ start_pattern = "---- FAILURES ----", end_pattern = "^\\s*$", include_markers = true, max_matches = 3 }},
+  {{ start_pattern = "---- FAILURES ----", end_pattern = "^\\s*$", include_markers = true }},
   # records delimited only by their own header: each start line opens a new
-  # section; keep 4 lines of each, the rest collapse into a count marker
-  {{ start_pattern = "^commit ", end_pattern = "[^\\s\\S]", include_markers = true, split_on_start = true, max_lines = 4 }},
+  # section
+  {{ start_pattern = "^commit ", end_pattern = "[^\\s\\S]", include_markers = true, split_on_start = true }},
 ]
-block_caps = [             # keep the first N lines of each block opened by `start`
-  {{ start = "^warning: ", end = "^(\\s*$|[A-Za-z])", max_lines = 2 }},
+drop_repeated_lines = true # the tool prints the same long line again in a summary
+block_strip = [            # drop noise lines only inside blocks opened by `start`
+  {{ start = "^warning: ", end = "^(\\s*$|[A-Za-z])", strip = ["^\\s*\\d+ \\|"] }},
+]
+short = [                  # the tool's own short output, asked for before it runs
+  {{ after = "ruff check", add = ["--output-format", "concise"], unless = ["--output-format"] }},
 ]
 filter_stderr = true       # also filter stderr (compilers write diagnostics there)
 semantic_filter = {{       # keep lines sharing a keyword with `query`
   query = "test failure error panic",
   always_keep = ["^error\\[", "^FAIL"]
 }}
-deduplicate_blocks = {{    # structural block deduplication
-  min_block_lines = 3,
-  similarity = 0.8,
-  block_delimiter = "^\\s*$"
-}}
-summarize_json = {{        # intelligent JSON summarization
-  max_array_items = 10,
-  max_depth = 3,
-  always_include = ["packages", "workspace_members"],
-  exclude = ["manifest", "dependencies"]
-}}
-token_budget = 2000        # hard token limit with smart truncation
 ```
 
 Rules:
@@ -2984,9 +2477,12 @@ Rules:
 - Use replace_patterns to normalize paths, timestamps, IDs, etc.
 - Use extract_sections to pull out failure blocks, error sections, etc.
 - Use semantic_filter to keep only lines sharing a keyword with a query
-- Use deduplicate_blocks for repetitive output (test runs, build steps)
-- Use summarize_json for large JSON (cargo metadata, API responses)
-- Use token_budget as a hard cap with priority-based truncation
+- First look for an option of the tool that prints the same information in fewer
+  words, and declare it in `short`. Never one that hides findings or totals
+- There is no way to limit lines, characters or matches, on purpose: a cut hides
+  the finding that mattered. What repeats is grouped after the filter runs
+- Drop only what is noise in every run; never an error, a warning, a place in a
+  file or a total
 - match_command must be a valid Rust regex matching `{command}` or its typical invocations
 - Return ONLY valid TOML, no markdown code fences, no explanations
 
@@ -3062,29 +2558,29 @@ mod tests {
     #[test]
     fn resolve_named_filters_respects_source_precedence_and_specificity() {
         let local = parse_filter_file_named(
-            "[filters.local-tool]\nmatch_command = \"^mytool\\\\b\"\nmax_lines = 1\n",
+            "[filters.local-tool]\nmatch_command = \"^mytool\\\\b\"\ndescription = \"1\"\n",
         );
         let user = parse_filter_file_named(
-            "[filters.user-tool]\nmatch_command = \"^mytool\\\\b\"\nmax_lines = 2\n",
+            "[filters.user-tool]\nmatch_command = \"^mytool\\\\b\"\ndescription = \"2\"\n",
         );
         let bundled = parse_filter_file_named(
-            "[filters.bundled-tool]\nmatch_command = \"^mytool\\\\b\"\nmax_lines = 3\n",
+            "[filters.bundled-tool]\nmatch_command = \"^mytool\\\\b\"\ndescription = \"3\"\n",
         );
         let hit = resolve_named_filters("mytool run", &local, &user, &bundled)
             .expect("local filter must win over user/bundled");
         assert_eq!(hit.name, "local-tool");
         assert_eq!(hit.source, "local");
-        assert_eq!(hit.filter.max_lines, Some(1));
+        assert_eq!(hit.filter.description.as_deref(), Some("1"));
 
         let hit = resolve_named_filters("mytool run", &[], &user, &bundled)
             .expect("user filter must win over bundled");
         assert_eq!(hit.source, "user");
-        assert_eq!(hit.filter.max_lines, Some(2));
+        assert_eq!(hit.filter.description.as_deref(), Some("2"));
 
         let hit =
             resolve_named_filters("mytool run", &[], &[], &bundled).expect("bundled fallback");
         assert_eq!(hit.source, "bundled");
-        assert_eq!(hit.filter.max_lines, Some(3));
+        assert_eq!(hit.filter.description.as_deref(), Some("3"));
     }
 
     #[test]
@@ -3437,7 +2933,7 @@ expected = \"\"
         std::fs::create_dir_all(&dir).expect("temp dir");
         let file = dir.join("probe.toml");
         let toml_for = |cmd: &str| {
-            format!("[filters.probe]\nmatch_command = \"^{cmd}\\\\b\"\nmax_lines = 10\n")
+            format!("[filters.probe]\nmatch_command = \"^{cmd}\\\\b\"\nstrip_ansi = true\n")
         };
 
         std::fs::write(&file, toml_for("alpha")).expect("write");
@@ -3619,54 +3115,6 @@ expected = \"\"
     }
 
     #[test]
-    fn truncate_at_char_boundary_handles_multibyte() {
-        // ASCII: exact byte cut
-        assert_eq!(truncate_at_char_boundary("hello world", 5), "hello");
-        // Shorter than limit: unchanged
-        assert_eq!(truncate_at_char_boundary("hi", 10), "hi");
-        // Multibyte: 'é' is 2 bytes — cutting at byte 4 lands mid-char, must back off
-        let s = "café latte"; // 'é' occupies bytes 3..5
-        let out = truncate_at_char_boundary(s, 4);
-        assert!(s.starts_with(out));
-        assert_eq!(out, "caf"); // backed off to char boundary, no panic
-    }
-
-    #[test]
-    fn apply_filter_truncate_lines_at_no_panic_on_utf8() {
-        let f = FilterDef {
-            description: None,
-            match_command: ".*".to_string(),
-            skip_when_matches: None,
-            notify_on_truncate: false,
-            strip_ansi: false,
-            strip_lines_matching: vec![],
-            keep_lines_matching: vec![],
-            max_lines: None,
-            head_lines: None,
-            tail_lines: None,
-            on_empty: None,
-            passthrough_when_emptied: false,
-            match_output: vec![],
-            truncate_lines_at: Some(4),
-            uniform_success: None,
-            filter_stderr: false,
-            replace_patterns: vec![],
-            extract_sections: vec![],
-            semantic_filter: None,
-            deduplicate_blocks: None,
-            summarize_json: None,
-            token_budget: None,
-            on_failure: None,
-            priority_lines: vec![],
-            category_caps: vec![],
-            block_caps: vec![],
-        };
-        // Would panic with naive &l[..4] because 'é'/'ç' straddle the boundary.
-        let out = apply_filter("café\nação\n", &f);
-        assert_eq!(out, "caf\naç");
-    }
-
-    #[test]
     fn split_on_operators_handles_compound_commands() {
         // Spaced and unspaced operators segment identically.
         assert_eq!(
@@ -3726,29 +3174,20 @@ expected = \"\"
             description: None,
             match_command: "^gitleaks\\b".to_string(),
             skip_when_matches: None,
-            notify_on_truncate: false,
             strip_ansi: false,
             strip_lines_matching: vec![],
             keep_lines_matching: vec![],
-            max_lines: None,
-            head_lines: None,
-            tail_lines: None,
             on_empty: None,
             passthrough_when_emptied: false,
             match_output: vec![],
-            truncate_lines_at: None,
             uniform_success: None,
             filter_stderr: false,
             replace_patterns: vec![],
             extract_sections: vec![],
             semantic_filter: None,
-            deduplicate_blocks: None,
-            summarize_json: None,
-            token_budget: None,
-            on_failure: None,
-            priority_lines: vec![],
-            category_caps: vec![],
-            block_caps: vec![],
+            block_strip: vec![],
+            drop_repeated_lines: false,
+            short: vec![],
         };
         let filters = [f];
         // Unspaced semicolon, cd prefix, and a pipe all resolve to the filter.
@@ -3763,57 +3202,39 @@ expected = \"\"
             description: None,
             match_command: "^cat\\b".to_string(),
             skip_when_matches: None,
-            notify_on_truncate: false,
             strip_ansi: false,
             strip_lines_matching: vec![],
             keep_lines_matching: vec![],
-            max_lines: None,
-            head_lines: None,
-            tail_lines: None,
             on_empty: None,
             passthrough_when_emptied: false,
             match_output: vec![],
-            truncate_lines_at: None,
             uniform_success: None,
             filter_stderr: false,
             replace_patterns: vec![],
             extract_sections: vec![],
             semantic_filter: None,
-            deduplicate_blocks: None,
-            summarize_json: None,
-            token_budget: None,
-            on_failure: None,
-            priority_lines: vec![],
-            category_caps: vec![],
-            block_caps: vec![],
+            block_strip: vec![],
+            drop_repeated_lines: false,
+            short: vec![],
         };
         let f_gitleaks = FilterDef {
             description: None,
             match_command: "^gitleaks\\b".to_string(),
             skip_when_matches: None,
-            notify_on_truncate: false,
             strip_ansi: false,
             strip_lines_matching: vec![],
             keep_lines_matching: vec![],
-            max_lines: None,
-            head_lines: None,
-            tail_lines: None,
             on_empty: None,
             passthrough_when_emptied: false,
             match_output: vec![],
-            truncate_lines_at: None,
             uniform_success: None,
             filter_stderr: false,
             replace_patterns: vec![],
             extract_sections: vec![],
             semantic_filter: None,
-            deduplicate_blocks: None,
-            summarize_json: None,
-            token_budget: None,
-            on_failure: None,
-            priority_lines: vec![],
-            category_caps: vec![],
-            block_caps: vec![],
+            block_strip: vec![],
+            drop_repeated_lines: false,
+            short: vec![],
         };
         let filters2 = [f_cat, f_gitleaks];
         let matched = find_filter("cat x | gitleaks detect", &filters2).unwrap();
@@ -3826,29 +3247,20 @@ expected = \"\"
             description: None,
             match_command: "^(Get-Content|gc)\\b".to_string(),
             skip_when_matches: Some("(?i)-Tail\\b|-TotalCount\\b|-Head\\b|-Raw\\b".to_string()),
-            notify_on_truncate: false,
             strip_ansi: false,
             strip_lines_matching: vec![],
             keep_lines_matching: vec![],
-            max_lines: None,
-            head_lines: None,
-            tail_lines: None,
             on_empty: None,
             passthrough_when_emptied: false,
             match_output: vec![],
-            truncate_lines_at: None,
             uniform_success: None,
             filter_stderr: false,
             replace_patterns: vec![],
             extract_sections: vec![],
             semantic_filter: None,
-            deduplicate_blocks: None,
-            summarize_json: None,
-            token_budget: None,
-            on_failure: None,
-            priority_lines: vec![],
-            category_caps: vec![],
-            block_caps: vec![],
+            block_strip: vec![],
+            drop_repeated_lines: false,
+            short: vec![],
         };
         let filters = [f];
         // Unbounded full dump: filter applies.
@@ -3909,29 +3321,20 @@ expected = \"\"
             description: None,
             match_command: "^git\\s+add\\b".to_string(),
             skip_when_matches: None,
-            notify_on_truncate: false,
             strip_ansi: false,
             strip_lines_matching: vec![],
             keep_lines_matching: vec![],
-            max_lines: None,
-            head_lines: None,
-            tail_lines: None,
             on_empty: None,
             passthrough_when_emptied: false,
             match_output: vec![],
-            truncate_lines_at: None,
             uniform_success: None,
             filter_stderr: false,
             replace_patterns: vec![],
             extract_sections: vec![],
             semantic_filter: None,
-            deduplicate_blocks: None,
-            summarize_json: None,
-            token_budget: None,
-            on_failure: None,
-            priority_lines: vec![],
-            category_caps: vec![],
-            block_caps: vec![],
+            block_strip: vec![],
+            drop_repeated_lines: false,
+            short: vec![],
         };
         let filters = [f];
         assert!(find_filter("git -C /repo add .", &filters).is_some());
@@ -3972,13 +3375,9 @@ expected = \"\"
             description: None,
             match_command: ".*".to_string(),
             skip_when_matches: None,
-            notify_on_truncate: false,
             strip_ansi: false,
             strip_lines_matching: vec![],
             keep_lines_matching: vec![],
-            max_lines: None,
-            head_lines: None,
-            tail_lines: None,
             on_empty: None,
             passthrough_when_emptied: false,
             match_output: vec![MatchOutput {
@@ -3986,19 +3385,14 @@ expected = \"\"
                 message: "ok (synced)".to_string(),
                 unless: Some("error|failed".to_string()),
             }],
-            truncate_lines_at: None,
             uniform_success: None,
             filter_stderr: false,
             replace_patterns: vec![],
             extract_sections: vec![],
             semantic_filter: None,
-            deduplicate_blocks: None,
-            summarize_json: None,
-            token_budget: None,
-            on_failure: None,
-            priority_lines: vec![],
-            category_caps: vec![],
-            block_caps: vec![],
+            block_strip: vec![],
+            drop_repeated_lines: false,
+            short: vec![],
         };
         // Pattern present, no error → short-circuit to message
         assert_eq!(apply_filter("total size is 100\n", &f), "ok (synced)");
@@ -4050,6 +3444,90 @@ match_command = "^second\\b"
     }
 
     #[test]
+    fn a_success_message_carries_the_tools_own_totals() {
+        let mut f = base_filter();
+        f.match_output = vec![MatchOutput {
+            pattern: r"(?m)^Tests run: (\d+), Failures: 0$".to_string(),
+            message: "ok: $1 tests".to_string(),
+            unless: None,
+        }];
+        let raw = "booting\nTests run: 12, Failures: 0\nbooting\nTests run: 30, Failures: 0\n";
+        assert_eq!(apply_filter(raw, &f), "ok: 12 tests\nok: 30 tests");
+    }
+
+    #[test]
+    fn a_repeated_long_line_is_shown_once_and_short_ones_stay() {
+        let mut f = base_filter();
+        f.drop_repeated_lines = true;
+        let long = "src/app.cs(10,5): error CS1002: ; expected [app.csproj]";
+        let raw = format!("{long}\n}}\n}}\nBuild FAILED.\n{long}\n");
+        assert_eq!(
+            apply_filter(&raw, &f),
+            format!("{long}\n}}\n}}\nBuild FAILED.")
+        );
+    }
+
+    #[test]
+    fn a_keep_list_that_recognizes_nothing_does_not_claim_success() {
+        let mut f = base_filter();
+        f.keep_lines_matching = vec!["^RESULT".to_string()];
+        f.on_empty = Some("tool: ok".to_string());
+        let raw = "a shape this filter never saw\n";
+        assert_eq!(apply_filter(raw, &f).trim(), raw.trim());
+    }
+
+    /// A keep list hides every line its author did not foresee: the other
+    /// services of `docker compose ps`, the package that was not found. Bundled
+    /// filters name the noise instead.
+    #[test]
+    fn bundled_filters_name_noise_instead_of_listing_what_to_keep() {
+        for path in BundledFilters::iter() {
+            let file = BundledFilters::get(&path).expect("bundled filter");
+            let text = std::str::from_utf8(&file.data).expect("utf-8 filter");
+            for (name, f) in parse_filter_file_named(text) {
+                assert!(
+                    f.keep_lines_matching.is_empty()
+                        && f.extract_sections.is_empty()
+                        && f.semantic_filter.is_none(),
+                    "{path} [{name}]: use strip_lines_matching"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_short_format_table_lists_every_short_form() {
+        let listed: Vec<&str> = include_str!("../docs/SHORT_FORMATS.md")
+            .lines()
+            .filter(|l| l.starts_with("| `"))
+            .collect();
+        let mut declared: Vec<String> = Vec::new();
+        for path in BundledFilters::iter() {
+            let file = BundledFilters::get(&path).expect("bundled filter");
+            let text = std::str::from_utf8(&file.data).expect("utf-8 filter");
+            for (_, filter) in parse_filter_file_named(text) {
+                declared.extend(
+                    filter
+                        .short
+                        .iter()
+                        .map(|s| format!("| `{}` | `{}` |", s.after, s.add.join(" "))),
+                );
+            }
+        }
+        for row in &declared {
+            assert!(
+                listed.contains(&row.as_str()),
+                "missing in docs/SHORT_FORMATS.md: {row}"
+            );
+        }
+        assert_eq!(
+            listed.len(),
+            declared.len(),
+            "docs/SHORT_FORMATS.md has stale rows"
+        );
+    }
+
+    #[test]
     fn unparseable_unless_fails_closed() {
         let mut f = base_filter();
         f.match_output = vec![MatchOutput {
@@ -4066,29 +3544,20 @@ match_command = "^second\\b"
             description: None,
             match_command: ".*".to_string(),
             skip_when_matches: None,
-            notify_on_truncate: false,
             strip_ansi: false,
             strip_lines_matching: vec![],
             keep_lines_matching: vec![],
-            max_lines: None,
-            head_lines: None,
-            tail_lines: None,
             on_empty: None,
             passthrough_when_emptied: false,
             match_output: vec![],
-            truncate_lines_at: None,
             uniform_success: None,
             filter_stderr: false,
             replace_patterns: vec![],
             extract_sections: vec![],
             semantic_filter: None,
-            deduplicate_blocks: None,
-            summarize_json: None,
-            token_budget: None,
-            on_failure: None,
-            priority_lines: vec![],
-            category_caps: vec![],
-            block_caps: vec![],
+            block_strip: vec![],
+            drop_repeated_lines: false,
+            short: vec![],
         }
     }
 
@@ -4119,49 +3588,6 @@ match_command = "^second\\b"
     }
 
     #[test]
-    fn apply_filter_sizing_head_tail_max() {
-        let input = "l1\nl2\nl3\nl4\nl5\n";
-        let mut head = base_filter();
-        head.head_lines = Some(2);
-        assert_eq!(apply_filter(input, &head), "l1\nl2");
-
-        let mut tail = base_filter();
-        tail.tail_lines = Some(2);
-        assert_eq!(apply_filter(input, &tail), "l4\nl5");
-
-        let mut max = base_filter();
-        max.max_lines = Some(3);
-        assert_eq!(apply_filter(input, &max), "l1\nl2\nl3");
-
-        // head+tail combine into a first+last window with an explicit middle
-        // marker (rtk parity): header/context on top, verdict at the bottom.
-        let long_input = (1..=40)
-            .map(|i| format!("line number {i} with some payload text"))
-            .collect::<Vec<_>>()
-            .join("\n");
-        let mut both = base_filter();
-        both.head_lines = Some(2);
-        both.tail_lines = Some(2);
-        let out = apply_filter(&long_input, &both);
-        assert_eq!(
-            out,
-            "line number 1 with some payload text\n\
-             line number 2 with some payload text\n\
-             [... 36 lines omitted ...]\n\
-             line number 39 with some payload text\n\
-             line number 40 with some payload text"
-        );
-
-        // The middle marker replaces the notify_on_truncate end notice — no
-        // double marker for the same cut.
-        let mut both_notify = base_filter();
-        both_notify.head_lines = Some(2);
-        both_notify.tail_lines = Some(2);
-        both_notify.notify_on_truncate = true;
-        assert_eq!(apply_filter(&long_input, &both_notify), out);
-    }
-
-    #[test]
     fn apply_filter_never_worse_than_raw() {
         // A success message longer than the raw output reverts to the raw:
         // filtering must never cost more tokens than not filtering.
@@ -4173,41 +3599,10 @@ match_command = "^second\\b"
         }];
         assert_eq!(apply_filter("ok\n", &f), "ok");
 
-        // Same guard for truncation notices on tiny outputs.
-        let mut noisy = base_filter();
-        noisy.max_lines = Some(1);
-        noisy.notify_on_truncate = true;
-        assert_eq!(apply_filter("a\nb\n", &noisy), "a\nb");
-
         // Genuinely empty raw is exempt so on_empty sentinels still fire.
         let mut empty = base_filter();
         empty.on_empty = Some("cmd: ok".to_string());
         assert_eq!(apply_filter("", &empty), "cmd: ok");
-    }
-
-    #[test]
-    fn apply_filter_with_exit_failure_policies() {
-        // on_failure = "passthrough": nonzero exit emits raw untouched.
-        let mut f = base_filter();
-        f.keep_lines_matching = vec!["^KEEP".to_string()];
-        f.on_failure = Some("passthrough".to_string());
-        let raw = "some context line\nanother detail line\nKEEP this one\n";
-        assert_eq!(
-            apply_filter_with_exit(raw, &f, Some(false)),
-            "some context line\nanother detail line\nKEEP this one"
-        );
-        // Success (or unknown exit) still filters normally.
-        assert_eq!(apply_filter_with_exit(raw, &f, Some(true)), "KEEP this one");
-        assert_eq!(apply_filter_with_exit(raw, &f, None), "KEEP this one");
-
-        // on_failure = "tail:N": last N raw lines.
-        let mut t = base_filter();
-        t.keep_lines_matching = vec!["^KEEP".to_string()];
-        t.on_failure = Some("tail:2".to_string());
-        assert_eq!(
-            apply_filter_with_exit(raw, &t, Some(false)),
-            "another detail line\nKEEP this one"
-        );
     }
 
     #[test]
@@ -4239,122 +3634,55 @@ match_command = "^second\\b"
     }
 
     #[test]
-    fn apply_filter_priority_lines_survive_sizing() {
-        let mut f = base_filter();
-        f.max_lines = Some(2);
-        f.priority_lines = vec!["^error".to_string(), "^Summary:".to_string()];
-        let input = (1..=6)
-            .map(|i| format!("noise line number {i} with plenty of padding"))
-            .collect::<Vec<_>>()
-            .join("\n")
-            + "\nerror: the thing that matters\nSummary: 1 failed\n";
-        let out = apply_filter(&input, &f);
-        assert_eq!(
-            out,
-            "noise line number 1 with plenty of padding\n\
-             noise line number 2 with plenty of padding\n\
-             error: the thing that matters\n\
-             Summary: 1 failed"
-        );
-    }
-
-    fn noisy_run_with_error_at(n: usize, at: usize) -> String {
-        (1..=n)
-            .map(|i| {
-                if i == at {
-                    "upload failed: ./f50 An error occurred (AccessDenied) when calling PutObject"
-                        .to_string()
-                } else {
-                    format!("upload: ./f{i} to s3://bucket/f{i}")
-                }
-            })
-            .collect::<Vec<_>>()
-            .join("\n")
-    }
-
-    #[test]
-    fn bare_max_lines_keeps_error_beyond_cut_on_failed_run() {
-        let mut f = base_filter();
-        f.max_lines = Some(10);
-        let input = noisy_run_with_error_at(100, 50);
-        let out = apply_filter_with_exit(&input, &f, Some(false));
-        assert!(out.contains("AccessDenied"), "error lost: {out}");
-        assert!(out.contains("lines omitted"), "silent cut: {out}");
-        assert!(
-            out.lines().count() <= 11,
-            "budget blown: {}",
-            out.lines().count()
-        );
-    }
-
-    #[test]
-    fn bare_max_lines_keeps_error_on_zero_exit_with_failure_signal() {
-        let mut f = base_filter();
-        f.max_lines = Some(10);
-        let mut input = noisy_run_with_error_at(100, 0);
-        input.push_str("\nerror: transfer aborted");
-        let out = apply_filter_with_exit(&input, &f, None);
-        assert!(out.contains("error: transfer aborted"), "{out}");
-        assert!(out.contains("lines omitted"), "{out}");
-    }
-
-    #[test]
     fn bare_bundled_aws_s3_keeps_access_denied_on_failure() {
         let all = load_all_filters();
         let f = find_filter("aws s3 sync dist s3://bucket", &all).expect("aws-s3 filter");
-        let input = noisy_run_with_error_at(100, 50);
+        let input = "Completed 1 file(s) with 9 file(s) remaining\n".repeat(50)
+            + "upload failed: dist/x to s3://bucket/x AccessDenied\n";
         let out = apply_filter_with_exit(&input, f, Some(false));
         assert!(out.contains("AccessDenied"), "error lost: {out}");
     }
 
     #[test]
-    fn bare_max_lines_still_cuts_successful_noisy_run() {
-        let mut f = base_filter();
-        f.max_lines = Some(10);
-        let input = (1..=100)
-            .map(|i| format!("upload: ./f{i} to s3://bucket/f{i}"))
-            .collect::<Vec<_>>()
-            .join("\n");
-        let out = apply_filter_with_exit(&input, &f, Some(true));
-        assert_eq!(out.lines().count(), 10);
-        assert!(out.starts_with("upload: ./f1 "));
+    fn no_filter_can_limit_output() {
+        for key in LIMIT_KEYS {
+            let src = format!("[filters.x]\nmatch_command = \"^x\"\n{key} = 5\n");
+            let err = parse_filter_file(&src).expect_err(key);
+            assert!(
+                explain_parse_error(&err).contains("no longer exists"),
+                "{key}: {err}"
+            );
+        }
+        let nested = "[filters.x]\nmatch_command = \"^x\"\nextract_sections = [{ start_pattern = \"a\", end_pattern = \"b\", max_lines = 2 }]\n";
+        assert!(parse_filter_file(nested).is_err());
     }
 
     #[test]
-    fn emptied_fallback_keeps_tail_with_marker() {
-        let mut f = base_filter();
-        f.keep_lines_matching = vec!["^NEVER".to_string()];
-        f.max_lines = Some(6);
-        let input = (1..=50)
-            .map(|i| format!("step {i}"))
-            .chain(["boom: cannot open socket".to_string()])
-            .collect::<Vec<_>>()
-            .join("\n");
-        let out = apply_filter_with_exit(&input, &f, Some(false));
-        assert!(out.contains("boom: cannot open socket"), "tail lost: {out}");
-        assert!(out.contains("lines omitted"), "no marker: {out}");
-        assert!(out.starts_with("step 1\n"), "{out}");
+    fn no_bundled_filter_replaces_data_with_a_placeholder() {
+        let mut found = Vec::new();
+        for (name, f) in load_bundled_filters_named() {
+            for [_, with] in &f.replace_patterns {
+                if with.contains('<') && !with.contains("target/debug/deps/") {
+                    found.push(format!("{name}: {with}"));
+                }
+            }
+        }
+        assert!(found.is_empty(), "{found:?}");
     }
 
     #[test]
-    fn apply_filter_category_caps_bound_each_class() {
-        let mut f = base_filter();
-        f.category_caps = vec![CategoryCap {
-            pattern: "^warning:".to_string(),
-            max: 2,
-        }];
-        let input = "warning: first warning about a thing\n\
-                     warning: second warning about a thing\n\
-                     warning: third warning about a thing\n\
-                     warning: fourth warning about a thing\n\
-                     error: the actual problem to look at\n";
-        let out = apply_filter(input, &f);
+    fn a_filter_never_drops_a_verdict_or_an_unlisted_failure() {
+        let f: FilterFile = toml::from_str(
+            "[filters.x]\nmatch_command = \"^x\"\nstrip_lines_matching = [\"^\\\\s*\\\\d+ \"]\nkeep_lines_matching = [\"^FAIL\"]\n",
+        )
+        .expect("toml");
+        let out = apply_filter(
+            "noise\n12 files\nFAIL a\n  src/b.ts:4:2 oops\nupload error: denied\n 3 failed, 9 passed\n0 errors here\n",
+            &f.filters["x"],
+        );
         assert_eq!(
             out,
-            "warning: first warning about a thing\n\
-             warning: second warning about a thing\n\
-             [... 2 more similar line(s) omitted ...]\n\
-             error: the actual problem to look at"
+            "FAIL a\n  src/b.ts:4:2 oops\nupload error: denied\n 3 failed, 9 passed\n0 errors here"
         );
     }
 
@@ -4369,34 +3697,6 @@ keep_lines_matchin = ["oops"]
             toml::from_str::<FilterFile>(toml).is_err(),
             "typo'd field must fail loudly, not silently no-op"
         );
-    }
-
-    #[test]
-    fn notify_on_truncate_is_opt_in_per_filter() {
-        // Inputs are long enough that notice + kept lines stay cheaper than
-        // raw, so the never_worse guard does not revert them.
-        let input = (1..=9)
-            .map(|i| format!("line {i} with enough payload to keep the notice cheaper"))
-            .collect::<Vec<_>>()
-            .join("\n");
-        let mut silent = base_filter();
-        silent.max_lines = Some(2);
-        assert!(!apply_filter(&input, &silent).contains("omitted"));
-
-        let mut noisy = base_filter();
-        noisy.max_lines = Some(2);
-        noisy.notify_on_truncate = true;
-        assert!(apply_filter(&input, &noisy).ends_with("[... 7 lines omitted (line limit) ...]"));
-
-        let mut noisy_chars = base_filter();
-        noisy_chars.truncate_lines_at = Some(24);
-        noisy_chars.notify_on_truncate = true;
-        let long_lines = format!(
-            "café {0}\nação {0}\n",
-            "is a rather long line with plenty of payload so the notice stays cheaper than raw"
-        );
-        assert!(apply_filter(&long_lines, &noisy_chars)
-            .ends_with("[... 2 line(s) truncated to 24 chars ...]"));
     }
 
     #[test]
@@ -4417,8 +3717,6 @@ keep_lines_matchin = ["oops"]
             start_pattern: "^START".to_string(),
             end_pattern: "^END".to_string(),
             include_markers: false,
-            max_matches: None,
-            max_lines: None,
             split_on_start: false,
         }];
         let out = apply_filter("noise\nSTART\na\nb\nEND\ntrailing\n", &f);
@@ -4441,16 +3739,12 @@ keep_lines_matchin = ["oops"]
                 start_pattern: "^ERROR".to_string(),
                 end_pattern: "^NEVER_CLOSES".to_string(),
                 include_markers: false,
-                max_matches: None,
-                max_lines: None,
                 split_on_start: false,
             },
             ExtractSection {
                 start_pattern: "^-----".to_string(),
                 end_pattern: "^-----$".to_string(),
                 include_markers: false,
-                max_matches: None,
-                max_lines: None,
                 split_on_start: false,
             },
         ];
@@ -4476,120 +3770,10 @@ keep_lines_matchin = ["oops"]
             start_pattern: "^NEVER".to_string(),
             end_pattern: "^NOPE".to_string(),
             include_markers: false,
-            max_matches: None,
-            max_lines: None,
             split_on_start: false,
         }];
         // No marker present → falls back to the unmodified content.
         assert_eq!(apply_filter("just\ntwo lines\n", &f), "just\ntwo lines");
-    }
-
-    #[test]
-    fn apply_filter_deduplicate_blocks_collapses_repeats() {
-        let mut f = base_filter();
-        f.deduplicate_blocks = Some(DeduplicateBlocksDef {
-            min_block_lines: 3,
-            similarity: 0.8,
-            block_delimiter: None,
-        });
-        let block = "connection refused to upstream host\nretrying with backoff enabled\ngiving up after three attempts";
-        let input = format!("{block}\n\n{block}\n\n{block}\n");
-        let out = apply_filter(&input, &f);
-        assert!(
-            out.starts_with("connection refused to upstream host"),
-            "first block kept: {out:?}"
-        );
-        assert!(
-            out.contains("2 similar block(s) omitted"),
-            "duplicates collapsed: {out:?}"
-        );
-    }
-
-    #[test]
-    fn apply_filter_deduplicate_blocks_keeps_delimiter_headers() {
-        let mut f = base_filter();
-        f.deduplicate_blocks = Some(DeduplicateBlocksDef {
-            min_block_lines: 3,
-            similarity: 0.8,
-            block_delimiter: Some(r"^==".to_string()),
-        });
-        let body = "alpha beta gamma delta\nepsilon zeta eta theta\niota kappa lambda mu";
-        let input = format!("intro\n== run ==\n{body}\n== run ==\n{body}\n== run ==\n{body}\n");
-        let out = apply_filter(&input, &f);
-        assert!(out.contains("== run =="), "header kept: {out:?}");
-        assert!(out.contains("2 similar block(s) omitted"), "{out:?}");
-    }
-
-    #[test]
-    fn apply_filter_deduplicate_blocks_keeps_short_blocks() {
-        // A block shorter than `min_block_lines` is ineligible for collapsing,
-        // not eligible for deletion. The lone line above a repetitive log is
-        // usually the one that matters — a failure the agent must see.
-        let mut f = base_filter();
-        f.deduplicate_blocks = Some(DeduplicateBlocksDef {
-            min_block_lines: 3,
-            similarity: 0.8,
-            block_delimiter: None,
-        });
-        let block = "connection refused to upstream host\nretrying with backoff enabled\ngiving up after three attempts";
-        let input = format!("fatal: bad revision 'HEAD~99'\n\n{block}\n\n{block}\n");
-        let out = apply_filter(&input, &f);
-        assert!(
-            out.contains("fatal: bad revision 'HEAD~99'"),
-            "the one-line block must survive: {out:?}"
-        );
-        assert!(
-            out.contains("1 similar block(s) omitted"),
-            "eligible duplicates still collapse: {out:?}"
-        );
-    }
-
-    #[test]
-    fn apply_filter_token_budget_truncates_with_marker() {
-        let mut f = base_filter();
-        f.token_budget = Some(10);
-        let mut input = String::from("error: critical failure\n");
-        for i in 0..60 {
-            input.push_str(&format!("filler line number {i} with words\n"));
-        }
-        let out = apply_filter(&input, &f);
-        assert!(
-            out.contains("omitted to fit token budget"),
-            "expected truncation marker: {out:?}"
-        );
-        assert!(
-            out.len() < input.len(),
-            "budgeted output must be smaller than input"
-        );
-    }
-
-    #[test]
-    fn apply_filter_token_budget_keeps_source_order() {
-        // A budget that drops *some* middle lines must still deliver the
-        // survivors in the order the command printed them: an agent reading a
-        // panic body after the "test result: FAILED" verdict misreads which
-        // assertion failed.
-        let mut f = base_filter();
-        f.token_budget = Some(210);
-        let mut input = String::new();
-        for i in 0..40 {
-            input.push_str(&format!("line {i:02} of the captured build output\n"));
-        }
-        let out = apply_filter(&input, &f);
-        let kept: Vec<usize> = out
-            .lines()
-            .filter_map(|l| l.strip_prefix("line "))
-            .filter_map(|l| l.get(..2))
-            .filter_map(|n| n.parse::<usize>().ok())
-            .collect();
-        assert!(
-            kept.len() > 4 && kept.len() < 40,
-            "test needs a partial keep-set, got {kept:?}"
-        );
-        assert!(
-            kept.windows(2).all(|w| w[0] < w[1]),
-            "surviving lines must stay in source order: {kept:?}"
-        );
     }
 
     #[test]
@@ -4603,15 +3787,17 @@ keep_lines_matchin = ["oops"]
 
     #[test]
     fn apply_filter_benign_emptied_output_keeps_on_empty() {
-        // keep rules strip everything, output is benign (no failure signal):
-        // the success `on_empty` must still fire — guard must not over-trigger.
+        // Strip rules recognized every line as noise: the sentinel may answer.
+        let output = "benign output line\nnothing notable here\n";
         let mut f = base_filter();
-        f.keep_lines_matching = vec!["^KEEP".to_string()];
         f.on_empty = Some("cmd: ok".to_string());
-        assert_eq!(
-            apply_filter("benign output line\nnothing notable here\n", &f),
-            "cmd: ok"
-        );
+        f.strip_lines_matching = vec!["^benign".to_string(), "^nothing".to_string()];
+        assert_eq!(apply_filter(output, &f), "cmd: ok");
+
+        // A keep list that recognized nothing proves nothing about the run.
+        f.strip_lines_matching.clear();
+        f.keep_lines_matching = vec!["^KEEP".to_string()];
+        assert_eq!(apply_filter(output, &f).trim_end(), output.trim_end());
     }
 
     #[test]
@@ -5402,8 +4588,8 @@ keep_lines_matchin = ["oops"]
         eprintln!("economy: {cases} cases, {in_total} -> {out_total} tokens, {pct:.1}% saved");
         assert!(out_total < in_total, "corpus must shrink, not grow");
         assert!(
-            pct >= 40.0,
-            "expected >=40% aggregate token savings across the corpus, got {pct:.1}%"
+            pct >= 30.0,
+            "expected >=30% aggregate token savings across the corpus, got {pct:.1}%"
         );
     }
 
@@ -5501,7 +4687,7 @@ keep_lines_matchin = ["oops"]
         // to a filter's success `on_empty` message. Feeds each bundled filter
         // an unambiguous failure payload and asserts a failure marker survives.
         let payload = "fatal: the operation failed\nERROR: process exited with exit code 1\nFAILED";
-        let survives = Regex::new(r"(?i)error|fail|fatal").unwrap();
+        let survives = Regex::new(r"(?i)error|\berr\b|fail|fatal").unwrap();
         let mut masked: Vec<String> = Vec::new();
         for asset in BundledFilters::iter() {
             let file = BundledFilters::get(&asset).unwrap();
@@ -5546,258 +4732,172 @@ keep_lines_matchin = ["oops"]
                 description: None,
                 match_command: "^cargo\\s+test\\b".to_string(),
                 skip_when_matches: None,
-                notify_on_truncate: false,
                 strip_ansi: false,
                 strip_lines_matching: vec![],
                 keep_lines_matching: vec![],
-                max_lines: None,
-                head_lines: None,
-                tail_lines: None,
                 on_empty: Some("cargo-test".to_string()),
                 passthrough_when_emptied: false,
                 match_output: vec![],
-                truncate_lines_at: None,
                 uniform_success: None,
                 filter_stderr: false,
                 replace_patterns: vec![],
                 extract_sections: vec![],
                 semantic_filter: None,
-                deduplicate_blocks: None,
-                summarize_json: None,
-                token_budget: None,
-                on_failure: None,
-                priority_lines: vec![],
-                category_caps: vec![],
-                block_caps: vec![],
+                block_strip: vec![],
+                drop_repeated_lines: false,
+                short: vec![],
             },
             FilterDef {
                 description: None,
                 match_command: "^docker\\s+build\\b".to_string(),
                 skip_when_matches: None,
-                notify_on_truncate: false,
                 strip_ansi: false,
                 strip_lines_matching: vec![],
                 keep_lines_matching: vec![],
-                max_lines: None,
-                head_lines: None,
-                tail_lines: None,
                 on_empty: Some("docker-build".to_string()),
                 passthrough_when_emptied: false,
                 match_output: vec![],
-                truncate_lines_at: None,
                 uniform_success: None,
                 filter_stderr: false,
                 replace_patterns: vec![],
                 extract_sections: vec![],
                 semantic_filter: None,
-                deduplicate_blocks: None,
-                summarize_json: None,
-                token_budget: None,
-                on_failure: None,
-                priority_lines: vec![],
-                category_caps: vec![],
-                block_caps: vec![],
+                block_strip: vec![],
+                drop_repeated_lines: false,
+                short: vec![],
             },
             FilterDef {
                 description: None,
                 match_command: "^git\\s+diff\\b".to_string(),
                 skip_when_matches: None,
-                notify_on_truncate: false,
                 strip_ansi: false,
                 strip_lines_matching: vec![],
                 keep_lines_matching: vec![],
-                max_lines: None,
-                head_lines: None,
-                tail_lines: None,
                 on_empty: Some("git-diff".to_string()),
                 passthrough_when_emptied: false,
                 match_output: vec![],
-                truncate_lines_at: None,
                 uniform_success: None,
                 filter_stderr: false,
                 replace_patterns: vec![],
                 extract_sections: vec![],
                 semantic_filter: None,
-                deduplicate_blocks: None,
-                summarize_json: None,
-                token_budget: None,
-                on_failure: None,
-                priority_lines: vec![],
-                category_caps: vec![],
-                block_caps: vec![],
+                block_strip: vec![],
+                drop_repeated_lines: false,
+                short: vec![],
             },
             FilterDef {
                 description: None,
                 match_command: "^git\\s+log\\b".to_string(),
                 skip_when_matches: None,
-                notify_on_truncate: false,
                 strip_ansi: false,
                 strip_lines_matching: vec![],
                 keep_lines_matching: vec![],
-                max_lines: None,
-                head_lines: None,
-                tail_lines: None,
                 on_empty: Some("git-log".to_string()),
                 passthrough_when_emptied: false,
                 match_output: vec![],
-                truncate_lines_at: None,
                 uniform_success: None,
                 filter_stderr: false,
                 replace_patterns: vec![],
                 extract_sections: vec![],
                 semantic_filter: None,
-                deduplicate_blocks: None,
-                summarize_json: None,
-                token_budget: None,
-                on_failure: None,
-                priority_lines: vec![],
-                category_caps: vec![],
-                block_caps: vec![],
+                block_strip: vec![],
+                drop_repeated_lines: false,
+                short: vec![],
             },
             FilterDef {
                 description: None,
                 match_command: "^kubectl\\s+get\\b".to_string(),
                 skip_when_matches: None,
-                notify_on_truncate: false,
                 strip_ansi: false,
                 strip_lines_matching: vec![],
                 keep_lines_matching: vec![],
-                max_lines: None,
-                head_lines: None,
-                tail_lines: None,
                 on_empty: Some("kubectl-get".to_string()),
                 passthrough_when_emptied: false,
                 match_output: vec![],
-                truncate_lines_at: None,
                 uniform_success: None,
                 filter_stderr: false,
                 replace_patterns: vec![],
                 extract_sections: vec![],
                 semantic_filter: None,
-                deduplicate_blocks: None,
-                summarize_json: Some(SummarizeJsonDef {
-                    max_array_items: 10,
-                    max_depth: 3,
-                    always_include: vec![],
-                    exclude: vec![],
-                }),
-                token_budget: None,
-                on_failure: None,
-                priority_lines: vec![],
-                category_caps: vec![],
-                block_caps: vec![],
+                block_strip: vec![],
+                drop_repeated_lines: false,
+                short: vec![],
             },
             FilterDef {
                 description: None,
                 match_command: "^pytest\\b".to_string(),
                 skip_when_matches: None,
-                notify_on_truncate: false,
                 strip_ansi: false,
                 strip_lines_matching: vec![],
                 keep_lines_matching: vec![],
-                max_lines: None,
-                head_lines: None,
-                tail_lines: None,
                 on_empty: Some("pytest".to_string()),
                 passthrough_when_emptied: false,
                 match_output: vec![],
-                truncate_lines_at: None,
                 uniform_success: None,
                 filter_stderr: false,
                 replace_patterns: vec![],
                 extract_sections: vec![],
                 semantic_filter: None,
-                deduplicate_blocks: None,
-                summarize_json: None,
-                token_budget: None,
-                on_failure: None,
-                priority_lines: vec![],
-                category_caps: vec![],
-                block_caps: vec![],
+                block_strip: vec![],
+                drop_repeated_lines: false,
+                short: vec![],
             },
             FilterDef {
                 description: None,
                 match_command: "^git\\b".to_string(),
                 skip_when_matches: None,
-                notify_on_truncate: false,
                 strip_ansi: false,
                 strip_lines_matching: vec![],
                 keep_lines_matching: vec![],
-                max_lines: None,
-                head_lines: None,
-                tail_lines: None,
                 on_empty: Some("git-broad".to_string()),
                 passthrough_when_emptied: false,
                 match_output: vec![],
-                truncate_lines_at: None,
                 uniform_success: None,
                 filter_stderr: false,
                 replace_patterns: vec![],
                 extract_sections: vec![],
                 semantic_filter: None,
-                deduplicate_blocks: None,
-                summarize_json: None,
-                token_budget: None,
-                on_failure: None,
-                priority_lines: vec![],
-                category_caps: vec![],
-                block_caps: vec![],
+                block_strip: vec![],
+                drop_repeated_lines: false,
+                short: vec![],
             },
             FilterDef {
                 description: None,
                 match_command: "^git\\s+branch\\b".to_string(),
                 skip_when_matches: None,
-                notify_on_truncate: false,
                 strip_ansi: false,
                 strip_lines_matching: vec![],
                 keep_lines_matching: vec![],
-                max_lines: None,
-                head_lines: None,
-                tail_lines: None,
                 on_empty: Some("git-branch".to_string()),
                 passthrough_when_emptied: false,
                 match_output: vec![],
-                truncate_lines_at: None,
                 uniform_success: None,
                 filter_stderr: false,
                 replace_patterns: vec![],
                 extract_sections: vec![],
                 semantic_filter: None,
-                deduplicate_blocks: None,
-                summarize_json: None,
-                token_budget: None,
-                on_failure: None,
-                priority_lines: vec![],
-                category_caps: vec![],
-                block_caps: vec![],
+                block_strip: vec![],
+                drop_repeated_lines: false,
+                short: vec![],
             },
             FilterDef {
                 description: None,
                 match_command: "^eslint\\b".to_string(),
                 skip_when_matches: None,
-                notify_on_truncate: false,
                 strip_ansi: false,
                 strip_lines_matching: vec![],
                 keep_lines_matching: vec![],
-                max_lines: None,
-                head_lines: None,
-                tail_lines: None,
                 on_empty: Some("eslint".to_string()),
                 passthrough_when_emptied: false,
                 match_output: vec![],
-                truncate_lines_at: None,
                 uniform_success: None,
                 filter_stderr: false,
                 replace_patterns: vec![],
                 extract_sections: vec![],
                 semantic_filter: None,
-                deduplicate_blocks: None,
-                summarize_json: None,
-                token_budget: None,
-                on_failure: None,
-                priority_lines: vec![],
-                category_caps: vec![],
-                block_caps: vec![],
+                block_strip: vec![],
+                drop_repeated_lines: false,
+                short: vec![],
             },
         ];
 
@@ -5973,9 +5073,9 @@ keep_lines_matchin = ["oops"]
             ("cargo test -o=json", None),               // no JSON support
             ("cargo test --message-format=json", None), // no JSON support
             ("pytest --json", None),                    // no JSON support
-            ("kubectl get pods -o json", Some("kubectl-get")), // supported!
-            ("kubectl get pods -o=json", Some("kubectl-get")), // supported!
-            ("kubectl get pods --format=json", Some("kubectl-get")), // supported!
+            ("kubectl get pods -o json", None),         // data, shaped by content
+            ("kubectl get pods -o=json", None),         // data, shaped by content
+            ("kubectl get pods --format=json", None),   // data, shaped by content
             // 13. Collision & specificity
             ("git branch", Some("git-branch")),
             ("git branch -a", Some("git-branch")),
@@ -6096,11 +5196,8 @@ keep_lines_matchin = ["oops"]
 
                         // JSON bypass test
                         let json_cmd = format!("{} --json", base_cmd);
-                        let json_expected = if *expected == "kubectl-get" {
-                            Some("kubectl-get")
-                        } else {
-                            None
-                        };
+                        // Data the agent asked for: no text filter may touch it.
+                        let json_expected: Option<&str> = None;
                         test_cases.push((json_cmd.clone(), json_expected));
 
                         for wrapper in &shell_wrappers {

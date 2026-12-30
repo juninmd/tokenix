@@ -14,21 +14,6 @@ strip_lines_matching = [
   "^\\s+/\\\\\\s",
   "^\\s+/  \\\\",
 ]
-keep_lines_matching = [
-  "✓|✗",
-  "checks\\.*:",
-  "http_req_duration",
-  "http_req_failed",
-  "http_reqs",
-  "iterations\\.*:",
-  "level=error",
-  "ERRO\\[",
-  "WARN\\[",
-  "^\\s+at ",
-  "data_received",
-]
-max_lines = 60
-token_budget = 2000
 
 [[tests.k6]]
 name = "checks and metrics kept, banner dropped"

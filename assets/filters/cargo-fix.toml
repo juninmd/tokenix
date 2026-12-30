@@ -10,7 +10,6 @@ strip_lines_matching = [
   "^\\s*Downloading ",
   "^\\s*Downloaded ",
 ]
-max_lines = 60
 on_empty = "cargo fix: no changes"
 
 [[tests.cargo-fix]]

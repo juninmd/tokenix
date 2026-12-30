@@ -13,17 +13,6 @@ strip_lines_matching = [
   "Completed step",
   "Verify ",
 ]
-keep_lines_matching = [
-  "Published release",
-  "next release version",
-  "There (?:is|are) no relevant changes",
-  "no new version is released",
-  "(?i)error",
-  "✖|ERR",
-  "Created tag",
-]
-max_lines = 50
-token_budget = 1500
 
 [[tests.semantic-release]]
 name = "publish result kept, progress dropped"

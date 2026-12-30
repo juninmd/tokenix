@@ -7,20 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^\\d\\d:\\d\\d \\+\\d+: .*[^!]$",
 ]
-keep_lines_matching = [
-  "All tests passed",
-  "Some tests failed",
-  "-\\d+:",
-  "\\[E\\]",
-  "(?i)error",
-  "^\\s+Expected:",
-  "^\\s+Actual:",
-  "^\\s+Which:",
-  "^\\s+Exception:",
-  "^\\s+package:",
-  "^\\s+\\S+\\.dart[ :]\\d",
-]
-max_lines = 80
 on_empty = "dart test: passed"
 
 [[tests.dart-test]]

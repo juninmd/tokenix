@@ -11,16 +11,6 @@ strip_lines_matching = [
   "^\\s*\\]",
   "^\\s*\\["
 ]
-keep_lines_matching = [
-  "ERROR:",
-  "Error:",
-  "Failed",
-  "FAILED",
-  "AuthorizationFailed",
-  "QuotaExceeded",
-  "ResourceNotFound"
-]
-max_lines = 50
 
 [[tests.az-cli]]
 name = "clean output"

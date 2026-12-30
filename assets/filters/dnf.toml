@@ -18,27 +18,9 @@ strip_lines_matching = [
   "\\d+\\s+[kKMG]B/s",
   "^Importing GPG key",
 ]
-keep_lines_matching = [
-  "^Installing:",
-  "^Upgrading:",
-  "^Removing:",
-  "^Installing dependencies:",
-  "^Transaction Summary",
-  "^Install\\s+\\d+ Package",
-  "^Upgrade\\s+\\d+ Package",
-  "^Remove\\s+\\d+ Package",
-  "^Total download size",
-  "^Complete!",
-  "^Error:",
-  "^No match for",
-  "Nothing to do",
-  "^\\s+\\S+\\s+(?:x86_64|noarch|aarch64|i686)\\s",
-]
-max_lines = 50
-token_budget = 2000
 
 [[tests.dnf]]
-name = "install plan kept, churn dropped"
+name = "install plan kept"
 input = """
 Last metadata expiration check: 0:12:33 ago on Mon 23 Jun 2025.
 Dependencies resolved.
@@ -61,7 +43,9 @@ Running transaction
   Verifying        : jq-1.6-17.el9.x86_64                                    1/2
 Complete!
 """
-expected = """Installing:
+expected = """
+ Package          Arch      Version            Repository        Size
+Installing:
  jq               x86_64    1.6-17.el9         appstream         60 k
 Installing dependencies:
  oniguruma        x86_64    6.9.6-1.el9.5      appstream        214 k

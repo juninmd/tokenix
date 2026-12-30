@@ -6,12 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-keep_lines_matching = [
-  "^origin",
-  "^upstream",
-  "^\\w+"
-]
-max_lines = 20
 
 [[tests.git-remote]]
 name = "list remotes"

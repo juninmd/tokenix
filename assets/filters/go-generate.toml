@@ -6,7 +6,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^\\s*Running "
 ]
-max_lines = 30
 on_empty = "go generate: ok"
 
 

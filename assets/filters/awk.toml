@@ -6,9 +6,6 @@ passthrough_when_emptied = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-truncate_lines_at = 200
-max_lines = 50
-token_budget = 2000
 
 [[tests.awk]]
 name = "short output unchanged"

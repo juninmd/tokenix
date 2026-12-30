@@ -12,7 +12,6 @@ strip_lines_matching = [
   "^Initializing the backend",
   "^Initializing modules",
 ]
-max_lines = 20
 
 [[tests.tofu-init]]
 name = "strips downloading/installing lines"

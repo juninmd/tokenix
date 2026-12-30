@@ -10,14 +10,6 @@ strip_lines_matching = [
   "^\\s*Using MongoDB:",
   "^\\s*For mongosh info"
 ]
-keep_lines_matching = [
-  "Error:",
-  "Error:",
-  "MongoServerError",
-  "MongoNetworkError",
-  "MongoCursorExhaustedError"
-]
-max_lines = 30
 
 
 [[tests.mongosh]]

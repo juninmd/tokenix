@@ -20,27 +20,25 @@ strip_lines_matching = [
   "^Fetched ",
   "^update-alternatives:",
 ]
-keep_lines_matching = [
-  "^The following NEW packages",
-  "^The following packages will be",
-  "newly installed",
-  "to remove",
-  "not upgraded",
-  "^E:",
-  "^W:",
-  "^Err:",
-  "Unable to locate",
-  "broken packages",
-]
-max_lines = 40
-replace_patterns = [
-  ["\\b\\d+ kB\\b", "<size>"],
-  ["\\b\\d+(?:\\.\\d+)? MB\\b", "<size>"],
-]
-token_budget = 1500
+
+# No progress.
+[[filters.apt-get.short]]
+after = "apt-get install"
+add = ["-q"]
+unless = ["-q", "--quiet", "-qq"]
+
+[[filters.apt-get.short]]
+after = "apt-get update"
+add = ["-q"]
+unless = ["-q", "--quiet", "-qq"]
+
+[[filters.apt-get.short]]
+after = "apt-get upgrade"
+add = ["-q"]
+unless = ["-q", "--quiet", "-qq"]
 
 [[tests.apt-get]]
-name = "install summary kept, churn dropped"
+name = "install summary kept"
 input = """
 Reading package lists... Done
 Building dependency tree... Done
@@ -59,8 +57,11 @@ Setting up libonig5:amd64 (6.9.8-1) ...
 Setting up jq (1.6-2.1) ...
 Processing triggers for libc-bin (2.36-9) ...
 """
-expected = """The following NEW packages will be installed:
-0 upgraded, 3 newly installed, 0 to remove and 12 not upgraded."""
+expected = """
+The following NEW packages will be installed:
+  jq libjq1 libonig5
+0 upgraded, 3 newly installed, 0 to remove and 12 not upgraded.
+Need to get 412 kB of archives."""
 
 [[tests.apt-get]]
 name = "error surfaced"

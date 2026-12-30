@@ -12,15 +12,6 @@ strip_lines_matching = [
   "^\\s*Installed ",
   "^Terraform has been successfully initialized"
 ]
-keep_lines_matching = [
-  "Error:",
-  "Error:",
-  "Failed",
-  "Failed to",
-  "│ Error",
-  "│ Warning"
-]
-max_lines = 40
 
 
 [[tests.terraform-init]]

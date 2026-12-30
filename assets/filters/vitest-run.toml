@@ -10,26 +10,9 @@ strip_lines_matching = [
   "^\\s*Tests\\s+\\d+ passed",
   "^\\s*Time\\s+",
   "^\\s*Start at\\s+",
-  "^\\s*Duration\\s+"
+  "^\\s*Duration\\s+",
+  "^\\s*[✓✔√] ",
 ]
-keep_lines_matching = [
-  "FAIL",
-  "failed",
-  "× ",
-  "AssertionError",
-  "Error:",
-  "TypeError:",
-  "ReferenceError:",
-  "SyntaxError:",
-  "→ ",
-  "Expected",
-  "Received",
-  "^\\s*[-+] ",
-  "^\\s*❯ ",
-  "^\\s*>?\\s*\\d+\\|",
-  "^\\s*\\|"
-]
-max_lines = 80
 
 
 [[tests.vitest-run]]
@@ -64,6 +47,7 @@ expected = """
  ❯ src/utils.test.ts (5 tests | 1 failed)
    × add › should add two numbers 12ms
      → expected 4 to be 3
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
  FAIL  src/utils.test.ts > add > should add two numbers
 AssertionError: expected 4 to be 3
 - Expected

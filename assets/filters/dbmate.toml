@@ -6,14 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "^Applying:",
-  "^Applied:",
-  "^Rolling back:",
-  "^Rolled back:",
-  "(?i)error",
-]
-max_lines = 80
 on_empty = "dbmate: no pending migrations"
 
 [[tests.dbmate]]

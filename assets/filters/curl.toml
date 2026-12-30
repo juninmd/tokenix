@@ -11,18 +11,12 @@ strip_lines_matching = [
   "^\\s*\\{",
   "^\\s*}"
 ]
-keep_lines_matching = [
-  "HTTP/",
-  "curl:",
-  "Failed",
-  "Connection",
-  "refused",
-  "timeout",
-  "SSL",
-  "certificate"
-]
-max_lines = 30
 
+# No progress meter; errors still shown.
+[[filters.curl.short]]
+after = "curl"
+add = ["-sS"]
+unless = ["-sS", "-s", "-S", "--silent", "--show-error", "--progress-bar", "-v", "--verbose", "--no-progress-meter"]
 
 [[tests.curl]]
 name = "connection error shown"

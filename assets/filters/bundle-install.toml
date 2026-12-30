@@ -10,20 +10,13 @@ strip_lines_matching = [
   "^\\s*Using ",
   "^\\s*Bundle complete",
   "^\\s*\\d+ gem",
-  "^\\s*\\d+ dependency"
-]
-keep_lines_matching = [
-  "Error:",
-  "error:",
-  "Failed",
-  "Could not find",
-  "Bundler::GemNotFound"
+  "^\\s*\\d+ dependency",
+  "^Resolving dependencies\\.\\.\\.$",
 ]
 match_output = [
   { pattern = "Bundle complete!", message = "ok bundle: complete", unless = "(?i)error|fail" },
   { pattern = "Bundle updated!", message = "ok bundle: updated", unless = "(?i)error|fail" },
 ]
-max_lines = 40
 
 [[tests.bundle-install]]
 name = "install success short-circuits"
@@ -62,7 +55,10 @@ Could not find gem 'rails (= 9.9.9)' in rubygems repository https://rubygems.org
 The source contains the following gems matching 'rails':
   * rails-7.1.3
 """
-expected = "Could not find gem 'rails (= 9.9.9)' in rubygems repository https://rubygems.org/ or installed locally."
+expected = """
+Could not find gem 'rails (= 9.9.9)' in rubygems repository https://rubygems.org/ or installed locally.
+The source contains the following gems matching 'rails':
+  * rails-7.1.3"""
 
 [[tests.bundle-install]]
 name = "silent success stays empty"

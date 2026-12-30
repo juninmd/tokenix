@@ -7,7 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "\\.{3,}(\\(no files to check\\))?(Passed|Skipped)$",
 ]
-max_lines = 40
 on_empty = "pre-commit: all hooks passed"
 
 [[tests.pre-commit]]

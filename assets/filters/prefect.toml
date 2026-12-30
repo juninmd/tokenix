@@ -8,15 +8,6 @@ strip_lines_matching = [
   "Created task run",
   "Executing ",
 ]
-keep_lines_matching = [
-  "Finished in state",
-  "Completed\\(",
-  "Failed\\(",
-  "Crashed\\(",
-  "(?i)error",
-  "(?i)exception",
-]
-max_lines = 80
 on_empty = "prefect: flow done"
 
 [[tests.prefect]]

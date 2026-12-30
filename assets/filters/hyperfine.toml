@@ -6,17 +6,7 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
   "^\\s*Range \\(min",
-  "^\\s*Warning:",
 ]
-keep_lines_matching = [
-  "^Benchmark \\d",
-  "Time \\(mean",
-  "^Summary",
-  "ran",
-  "faster",
-  "(?i)error",
-]
-max_lines = 60
 on_empty = "hyperfine: benchmark done"
 
 [[tests.hyperfine]]

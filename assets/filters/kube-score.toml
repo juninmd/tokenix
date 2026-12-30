@@ -7,15 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "\\[OK\\]",
 ]
-keep_lines_matching = [
-  "\\[CRITICAL\\]",
-  "\\[WARNING\\]",
-  "·",
-  "apps/v1",
-  "v1/",
-  "(?i)error",
-]
-max_lines = 100
 on_empty = "kube-score: all checks ok"
 
 [[tests.kube-score]]

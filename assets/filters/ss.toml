@@ -1,13 +1,11 @@
 [filters.ss]
-description = "Compact `ss` socket statistics — drop blank lines, cap and truncate large connection tables."
+description = "`ss` socket tables without blank lines"
 match_command = "^ss\\b"
 passthrough_when_emptied = true
 strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-head_lines = 60
-truncate_lines_at = 200
 
 [[tests.ss]]
 name = "keeps listening sockets, strips blanks"

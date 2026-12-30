@@ -12,17 +12,6 @@ strip_lines_matching = [
   "^\\[\\{",
   "^\\{",
 ]
-keep_lines_matching = [
-  "^Verification for ",
-  "verified",
-  "(?i)error",
-  "no matching signatures",
-  "no matching attestations",
-  "MANIFEST_UNKNOWN",
-  "failed to verify",
-]
-max_lines = 40
-token_budget = 1500
 
 [[tests.cosign]]
 name = "verification verdict kept, checklist & json dropped"

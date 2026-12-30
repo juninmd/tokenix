@@ -8,16 +8,8 @@ strip_lines_matching = [
   "^Merge made by",
   "^Already up to date",
   "^Fast-forward",
-  "^Updating "
+  "^Updating ",
 ]
-keep_lines_matching = [
-  "CONFLICT",
-  "error:",
-  "fatal:",
-  "Automatic merge failed",
-  "Unmerged paths"
-]
-max_lines = 30
 
 
 [[tests.git-merge]]
@@ -28,6 +20,7 @@ CONFLICT (content): Merge conflict in src/main.rs
 Automatic merge failed; fix conflicts and then commit the result.
 """
 expected = """
+Auto-merging src/main.rs
 CONFLICT (content): Merge conflict in src/main.rs
 Automatic merge failed; fix conflicts and then commit the result."""
 

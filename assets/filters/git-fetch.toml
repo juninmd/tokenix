@@ -8,7 +8,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^remote:"
 ]
-max_lines = 20
 passthrough_when_emptied = true
 
 [[tests.git-fetch]]

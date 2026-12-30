@@ -5,23 +5,8 @@ passthrough_when_emptied = true
 strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
+  "^\\d+:\\d+ \\+\\d+(?: ~\\d+)?: (?:[^A]|A[^l]).*$",
 ]
-keep_lines_matching = [
-  "All tests passed",
-  "Some tests failed",
-  "\\[E\\]",
-  "^\\s+Expected:",
-  "^\\s+Actual:",
-  "^\\s+Which:",
-  "^\\s+package:",
-  "^\\s+\\S+\\.dart[ :]\\d",
-  " -\\d+:",
-  "(?i)error",
-  "FAILED",
-  "Failed to load",
-]
-max_lines = 60
-token_budget = 2000
 
 [[tests.flutter-test]]
 name = "all passed keeps final line"

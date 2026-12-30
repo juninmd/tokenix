@@ -9,14 +9,6 @@ strip_lines_matching = [
   "^Sequelize CLI ",
   "No migrations were executed",
 ]
-keep_lines_matching = [
-  ": migrating",
-  ": migrated",
-  ": reverting",
-  ": reverted",
-  "(?i)error",
-]
-max_lines = 80
 match_output = [
   { pattern = "No migrations were executed", message = "sequelize: nothing to migrate", unless = "(?i)\\b(error|fatal|failed)\\b" },
 ]

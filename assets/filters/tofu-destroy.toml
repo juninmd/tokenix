@@ -7,17 +7,10 @@ strip_lines_matching = [
   "^\\s*$",
   "^\\s*\\w+\\.\\w+:\\s+Destroying",
   "^\\s*\\w+\\.\\w+:\\s+Destruction complete",
-  "^Destroy complete"
+  "^Destroy complete",
+  ": Still destroying\\.\\.\\. \\[",
+  "^[\\s─━│┃┌┐└┘├┤┬┴┼╭╮╯╰╷╵═║╔╗╚╝╠╣╦╩╬]+$",
 ]
-keep_lines_matching = [
-  "Error:",
-  "Error:",
-  "Failed",
-  "│ Error",
-  "│ Warning",
-  "still destroying"
-]
-max_lines = 50
 
 
 [[tests.tofu-destroy]]

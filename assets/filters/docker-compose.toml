@@ -2,28 +2,22 @@
 description = "Compact docker compose output"
 match_command = "^docker\\s+compose\\b"
 passthrough_when_emptied = true
+filter_stderr = true
 strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
-  "^\\s*\\d+\\.\\d+s",
-  "^\\s*\\d+/\\d+",
-  "^\\s*=>",
-  "^\\s*CACHED",
-  "^\\s*DONE",
-  "^\\s*CREATED",
-  "^\\s*STARTED",
-  "^\\s*HEALTHY",
-  "^\\s*UNHEALTHY"
+  "^\\s*\\[\\+\\] ",
+  "^\\s*(?:✔ )?(?:Container|Network|Volume|Image) \\S+\\s+(?:Creating|Starting|Waiting|Stopping|Removing|Recreate|Recreating|Pulling|Building)\\s*$",
+  "^\\s*[0-9a-f]{12} (?:Pulling fs layer|Waiting|Downloading|Verifying Checksum|Download complete|Extracting|Pull complete|Already exists)\\b",
+  "^#0 building with ",
+  "^#\\d+ (?:DONE|CACHED|\\.\\.\\.)",
+  "^#\\d+ \\[internal\\] ",
+  "^#\\d+ (?:transferring|resolve|extracting|preparing|unpacking|sending|exporting|pushing) ",
+  "^#\\d+ sha256:[0-9a-f]+ ",
+  "^\\s*\\[\\+\\] Building ",
+  "^\\s*=> => ",
+  "^\\s*=> (?:CACHED |\\[internal\\] )",
 ]
-keep_lines_matching = [
-  "error:",
-  "failed to",
-  "ERROR:",
-  "unhealthy",
-  "exited",
-  "killed"
-]
-max_lines = 40
 
 [[tests.docker-compose]]
 name = "failure shown"
@@ -36,3 +30,16 @@ expected = "container web-1 exited with code 1"
 name = "silent success stays empty"
 input = ""
 expected = ""
+
+[[tests.docker-compose]]
+name = "ps keeps every service"
+input = """
+NAME    IMAGE   SERVICE   STATUS                     PORTS
+app-1   app     app       Up 3 minutes (unhealthy)   8080/tcp
+db-1    pg      db        Up 3 minutes (healthy)     5432/tcp
+job-1   app     job       Exited (0) 2 minutes ago
+"""
+expected = """NAME    IMAGE   SERVICE   STATUS                     PORTS
+app-1   app     app       Up 3 minutes (unhealthy)   8080/tcp
+db-1    pg      db        Up 3 minutes (healthy)     5432/tcp
+job-1   app     job       Exited (0) 2 minutes ago"""

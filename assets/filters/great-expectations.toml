@@ -8,13 +8,6 @@ strip_lines_matching = [
   "Calculating Metrics",
   "^Using ",
 ]
-keep_lines_matching = [
-  "Validation succeeded",
-  "Validation failed",
-  "expectation",
-  "(?i)error",
-]
-max_lines = 80
 on_empty = "great-expectations: done"
 
 [[tests.great-expectations]]

@@ -10,18 +10,6 @@ strip_lines_matching = [
   "UPDATE_IN_PROGRESS",
   "DELETE_IN_PROGRESS",
 ]
-keep_lines_matching = [
-  "Build Succeeded",
-  "Build Failed",
-  "Successfully created/updated stack",
-  "CREATE_COMPLETE",
-  "UPDATE_COMPLETE",
-  "ROLLBACK",
-  "FAILED",
-  "Outputs",
-  "(?i)error",
-]
-max_lines = 80
 on_empty = "sam: done"
 
 [[tests.sam]]
@@ -38,7 +26,11 @@ CREATE_COMPLETE  AWS::Lambda::Function  HelloWorldFunction
 
 Successfully created/updated stack - my-app in us-east-1
 """
-expected = """Build Succeeded
+expected = """
+Building codeuri: hello_world runtime: python3.12
+Build Succeeded
+CloudFormation events from stack operations
+ResourceStatus  ResourceType  LogicalResourceId
 CREATE_COMPLETE  AWS::Lambda::Function  HelloWorldFunction
 Successfully created/updated stack - my-app in us-east-1"""
 

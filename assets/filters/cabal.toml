@@ -18,8 +18,6 @@ strip_lines_matching = [
   "^Installing ",
   "^Completed ",
 ]
-max_lines = 60
-token_budget = 2000
 
 [[tests.cabal]]
 name = "GHC multi-line diagnostic survives"

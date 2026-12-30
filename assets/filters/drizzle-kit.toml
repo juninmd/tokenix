@@ -7,15 +7,6 @@ strip_lines_matching = [
   "^Reading config",
   "^Reading schema",
 ]
-keep_lines_matching = [
-  "migration file",
-  "changes? applied",
-  "No schema changes",
-  "✓",
-  "tables?",
-  "(?i)error",
-]
-max_lines = 60
 on_empty = "drizzle-kit: no changes"
 
 [[tests.drizzle-kit]]

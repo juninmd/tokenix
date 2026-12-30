@@ -18,7 +18,17 @@ strip_lines_matching = [
   "^\\s*Activate with",
   "^\\s*[+~-]\\s\\S+==",
 ]
-max_lines = 40
+
+# No progress.
+[[filters.uv-add.short]]
+after = "uv add"
+add = ["--no-progress"]
+unless = ["--no-progress", "-q", "--quiet"]
+
+[[filters.uv-add.short]]
+after = "uv lock"
+add = ["--no-progress"]
+unless = ["--no-progress", "-q", "--quiet"]
 
 [[tests.uv-add]]
 name = "clean add"

@@ -12,19 +12,6 @@ strip_lines_matching = [
   "^\\s*running \\d+ test",
   "^\\s*test result: ok\\.",
 ]
-keep_lines_matching = [
-  "bench:",
-  "time:",
-  "error\\[",
-  "error:",
-  "warning:",
-  "thread.*panicked",
-  "FAILED",
-  "^\\s*-->",
-  "^\\s*\\d+ \\|",
-  "^\\s*\\| ",
-]
-max_lines = 60
 
 [[tests.cargo-bench]]
 name = "benchmark results kept, compile noise stripped"
