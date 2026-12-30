@@ -11,12 +11,13 @@ It lives outside the binary on purpose. Nothing here ships to users.
 ```sh
 python3 bench/run.py verify                      # tasks are sound; no model calls
 cargo build --release --features full
-python3 bench/run.py run --tokenix target/release/tokenix --reps 3
+python3 bench/run.py run --tokenix target/release/tokenix --model MODEL --reps 3
 python3 bench/run.py report bench-results.jsonl
 ```
 
 Needs `python3`, `pytest`, `git` and the `claude` CLI, signed in or with
-`ANTHROPIC_API_KEY` set. The model defaults to `haiku`.
+`ANTHROPIC_API_KEY` set. `--model` takes any model
+the CLI accepts and has no default.
 
 `run` stops starting new runs once `--max-total-usd` (default 5) is spent, and
 caps each run at `--max-run-usd` (default 0.50). `--dry-run` prints the plan.
@@ -85,7 +86,7 @@ The pilot has five tasks, one per kind.
 
 ## Limits of the pilot
 
-- Five small synthetic tasks, which Haiku solves every time. That ceiling hides
+- Five small synthetic tasks, which even a small model solves every time. That ceiling hides
   any effect on quality, and tool output is a small share of each run. Real
   repositories and harder tasks are the next step.
 - A paired interval over five tasks is wide. Treat anything it shows as a

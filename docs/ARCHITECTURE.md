@@ -36,8 +36,8 @@ you are about to touch.
 | `pack.rs` | `tokenix pack` — budgeted repo map, `order_by_priority` (reason → PageRank → path) |
 | `recall.rs` | Stash/retrieve of clipped output (plus surgical `slice_output` for `--lines`/`--head`/`--tail`/`--grep`), identical-output dedup |
 | `loopguard.rs` | Failure-loop note on `tokenix run`: same command + same failure output N times → one added stderr line. Digest-only state in `loop_guard.json` |
-| `gain.rs` | Savings analytics (deduplicating pre-phase rewrite handoffs and tracking `holdout`), `MODELS` pricing table |
-| `usage.rs` (forensics) | Spend + cost from agent transcripts (`message.usage`, incl. cache fields and the 1-hour cache-write split, billed 2x input) |
+| `gain.rs` | Savings analytics (deduplicating pre-phase rewrite handoffs and tracking `holdout`) |
+| `usage.rs` (forensics) | Token spend from agent transcripts (`message.usage`, incl. cache fields), plus the cost the agent itself logged |
 | `envfacts.rs` (forensics) | `tokenix facts` — recurring "command not found" + the runner form that worked, from transcripts. Report only |
 | `mcp.rs` / `mcp_proxy.rs` | MCP server: six tools (`symbols`, `graph`, `blast`, `modules`, `deps`, `tokenmap`), `tool_list()`; they return locations or diagrams, never code, and none reads files, runs commands or keeps notes / stdio passthrough that compresses results |
 | `harness.rs` | What each agent loads into every request: instruction files, skill listing, hooks, and the findings about them. Used by `doctor` and `prompt-audit`; see [Agent setup](#agent-setup-harnessrs) |
@@ -115,7 +115,7 @@ at 5 MB (one generation). Fallback is repo-local `.tokenix/hook.log`.
 
 ```
 Read:  never intercepted (exit 0). An outline hides comments, test bodies and
-       every use of a name; an LLM A/B (Haiku 4.5, 60 runs) showed multi-site
+       every use of a name; an LLM A/B (60 runs) showed multi-site
        renames left incomplete under it (2/6 complete vs 6/6 without). The
        re-read marker was removed for the same reason: the agent always gets
        the file. `tokenix read`/`symbols` stay available, opt-in only
@@ -130,7 +130,7 @@ Bash / PowerShell: matches a filter → rewrite to `tokenix run`
        (PowerShell: `& 'exe' run --shell pwsh '<cmd>'`, re-executed under pwsh;
        Bash on Windows: re-executed under the Git Bash in `MSYSTEM`/`EXEPATH`/
        `CLAUDE_CODE_GIT_BASH_PATH`, `cmd /C` only outside one — cmd broke
-       heredocs, `$(...)`, `2>/dev/null` and `echo` in a Haiku benchmark)
+       heredocs, `$(...)`, `2>/dev/null` and `echo` in an agent benchmark)
        otherwise → exit 0
 
 Index stale → Grep still gets its head_limit cap, then exit 0 for every tool.
@@ -248,11 +248,12 @@ a real BPE tokenizer is roadmap, not a dependency yet.
 **`gain` reports tokens, not money.** Tokens removed from a payload is a token
 measurement. Published work found token reduction and provider-billed cost are
 close to uncorrelated (r = 0.15) because cache traffic dominates a real bill. Do
-not add a savings-in-dollars headline until cache-aware accounting lands. Dollar
-figures live only behind explicit opt-ins (`gain --cost-estimate`,
-`gain --economics`, the TUI's `c` table); the Gain tab's headline used to print
-"≈ $X saved at Sonnet input rates" and no longer does. See
-`docs/research/2026-08-token-economy.md`.
+not turn savings into dollars. See `docs/research/2026-08-token-economy.md`.
+
+**No model names, no prices.** Both go stale with every release and a wrong price
+looks exactly like a right one. `usage` groups by whatever model id the transcript
+carries and shows a cost only when the agent logged it (`costUSD`): `—` when it
+logged none, `≥` when some records had none, `null` in JSON.
 
 **`gain`'s denominator includes the runs that saved nothing.** Every command that
 goes through `tokenix run` is logged — `action="intercepted"` when it shrank,

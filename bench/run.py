@@ -189,7 +189,7 @@ def hook_intercepts(*dirs: Path) -> int:
 
 def warm_up(args) -> None:
     """One throwaway call, so the first measured run does not pay to cache the
-    agent's own system prompt while later runs read it for a tenth of the price."""
+    agent's own system prompt while later runs read it from the cache."""
     with tempfile.TemporaryDirectory(prefix="tokenix-bench-") as tmp:
         cmd = [args.claude, "-p", "Reply with the single word ok.", "--model", args.model, "--output-format", "json",
                "--setting-sources", "project", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"]
@@ -380,7 +380,7 @@ def main() -> int:
     run.add_argument("--task", action="append", help="only this task (repeatable)")
     run.add_argument("--arm", action="append", choices=ARMS, help="only this arm (repeatable)")
     run.add_argument("--reps", type=int, default=3)
-    run.add_argument("--model", default="haiku")
+    run.add_argument("--model", required=True, help="model passed to the agent CLI")
     run.add_argument("--tokenix", help="path to the tokenix binary under test")
     run.add_argument("--claude", default="claude", help="the agent CLI")
     run.add_argument("--out", default="bench-results.jsonl")

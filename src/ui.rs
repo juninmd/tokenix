@@ -19,11 +19,6 @@ pub fn accent(s: &str) -> ColoredString {
     s.bright_cyan()
 }
 
-/// Success, positive metrics.
-pub fn ok(s: &str) -> ColoredString {
-    s.green()
-}
-
 // ── blocks ──────────────────────────────────────────────────────────────────
 
 const BOX_MIN_WIDTH: usize = 60;

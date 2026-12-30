@@ -310,8 +310,8 @@ open a UI.
 | **Modules** | Functional modules discovered from the symbol graph (`tokenix modules`) |
 | **Blast** | Symbols that depend on your uncommitted diff (`tokenix blast`). `s` picks the base (HEAD · HEAD~1 · origin/main), `d` the caller hops |
 | **Pack** | The budgeted repo map (`tokenix pack`), ready to paste: `b` budget · `p` profile · `c` changed files only · `y` copy |
-| **Gain** | Tokens removed with a reduction bar, split by source and by command. `c` adds a ≈USD table at list input rates · `a` all projects · `r` refresh |
-| **Usage** | Absolute token spend and ≈USD cost from agent transcripts. `s` cycles daily · model · 5-hour blocks · project · session |
+| **Gain** | Tokens removed with a reduction bar, split by source and by command. `a` all projects · `r` refresh |
+| **Usage** | Absolute token spend from agent transcripts, with the cost when the agent logs one. `s` cycles daily · model · 5-hour blocks · project · session |
 | **Filters** | All 534 bundled filters by tool, with a live input → output preview and a per-filter token gauge |
 | **Studio** | Record → preview → generate filters. Ranks the biggest unfiltered token sinks first (`⚠`), marks filtered commands (`✓`) and recordings (`●`) |
 | **Tokenmap** | The repository as a tree weighted by token count, heaviest paths first |
@@ -422,11 +422,11 @@ has the full evidence review.
 | `tokenix install-binary` | Copy the running executable to a per-user bin dir and put it on PATH |
 | `tokenix update` | Check for, install, or toggle automatic updates from GitHub releases (`--check`, `--auto`, `--enable-auto`, `--disable-auto`) |
 | `tokenix doctor` | Diagnose the install (filter inventory, filter config, recording state) and each agent's setup: tokens that instruction files and the skill listing add to every request, skills and plugins no recent session used, text loaded twice, files over the agent's limits, broken or duplicated hooks. Each finding comes with its fix; nothing is changed. `--json` for scripts. `TOKENIX_CONTEXT_WINDOW` sets the window the listing budgets are computed from. `--fix` sets aside (`.toml.bak`) your copies of bundled filters whose rules cannot compile, so the bundled version applies again |
-| `tokenix gain` | Tokens removed, split by source (command filters vs Grep cap), holdout control counts, and session shape. Dollar estimates only with `--cost-estimate` / `--economics` |
+| `tokenix gain` | Tokens removed, split by source (command filters vs Grep cap), holdout control counts, and session shape. |
 | `tokenix discover` | Replay current filters over past agent output: recoverable savings plus uncovered commands (`--agent`, `--top`, `--json`) |
 | `tokenix facts [PATH]` | Environment facts this repo's sessions keep rediscovering by failing at them (`pytest` not on PATH, `python -m pytest` works). Needs the failure in 3 sessions; retires when the bare tool works again. Report only: `--md` prints lines to paste into `AGENTS.md` / `CLAUDE.md` (`--min-sessions`, `--since-days`, `--agent`, `--all-projects`, `--json`) |
 | `tokenix trust` / `untrust` | Approve (SHA-256 pinned) or revoke this repo's executable inputs (`--status`) |
-| `tokenix usage` | Absolute token spend and ≈USD from agent transcripts (`daily\|weekly\|monthly\|session\|model\|project\|blocks`, `--all-projects`, `--statusline`, `--json`). Cache writes are priced by lifetime: 1.25x input for the 5-minute cache, 2x for the 1-hour one |
+| `tokenix usage` | Absolute token spend from agent transcripts (`daily\|weekly\|monthly\|session\|model\|project\|blocks`, `--all-projects`, `--statusline`, `--json`). Cost is only what the agent logged: tokenix ships no price table. `—` means none was logged, `≥` that some records had none |
 | `tokenix stats` | Index statistics (files, chunks, tokens, age) |
 | `tokenix tokenmap` | Directory tree weighted by token count, heaviest paths first (`--format html`) |
 | `tokenix benchmark` | Reproducible token-reduction benchmark, vanilla vs tokenix (`--json`) |
