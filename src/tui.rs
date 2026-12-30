@@ -1636,8 +1636,8 @@ impl Shell {
             format!("wire {missing} agent(s)")
         };
         let binary_note = match crate::global_bin_dir() {
-            Some(dir) if crate::dir_on_path(&dir) => format!("on PATH · {}", dir.display()),
-            Some(dir) => format!("add to PATH · {}", dir.display()),
+            Some(dir) if crate::dir_on_path(&dir) => format!("on PATH · {}", tilde(&dir)),
+            Some(dir) => format!("add to PATH · {}", tilde(&dir)),
             None => "cannot resolve the per-user bin directory".to_string(),
         };
         let ignore_note = format!("{} files from .gitignore", crate::AGENT_IGNORE_FILES.len());
@@ -2867,10 +2867,10 @@ fn detect_agents() -> Vec<AgentStatus> {
             "Antigravity",
             &[
                 (
-                    home.join(".gemini/config/plugins/tokenix/plugin.json"),
+                    home.join(".gemini/config/plugins/tokenix/hooks.json"),
                     "global",
                 ),
-                (repo.join(".agents/plugins/tokenix/plugin.json"), "local"),
+                (repo.join(".agents/plugins/tokenix/hooks.json"), "local"),
             ],
         ),
     ]
@@ -2901,9 +2901,20 @@ fn file_has_tokenix(path: &std::path::Path) -> bool {
 /// True when the text carries a tokenix hook command. A bare `tokenix` word is
 /// not enough: a permission such as `Bash(tokenix *)` would report the agent as
 /// installed after its hook was removed. Matches `tokenix hook`, also as
-/// `tokenix\" hook` inside an escaped JSON string.
+/// `tokenix\" hook` inside an escaped JSON string, and the header of the OpenCode
+/// plugin, which starts the binary without a command line.
 fn text_has_tokenix_hook(text: &str) -> bool {
-    text.contains("tokenix hook") || text.contains("tokenix\\\" hook")
+    text.contains("tokenix hook")
+        || text.contains("tokenix\\\" hook")
+        || text.starts_with("// Installed by `tokenix install-hook")
+}
+
+/// A path under the home directory, written with `~`.
+fn tilde(path: &std::path::Path) -> String {
+    match dirs::home_dir().and_then(|home| path.strip_prefix(home).ok().map(PathBuf::from)) {
+        Some(rest) => std::path::Path::new("~").join(rest).display().to_string(),
+        None => path.display().to_string(),
+    }
 }
 
 #[cfg(test)]
@@ -2918,6 +2929,9 @@ mod tests {
         assert!(text_has_tokenix_hook(r#"{"command":"tokenix hook"}"#));
         assert!(text_has_tokenix_hook(
             r#"{"command":"\"/bin/tokenix\" hook"}"#
+        ));
+        assert!(text_has_tokenix_hook(
+            "// Installed by `tokenix install-hook --tool opencode`\nimport x"
         ));
     }
 
@@ -3156,6 +3170,17 @@ mod tests {
 
             // Show the new tabs doing something, not their first frame.
             match tab {
+                // A failing test run says more than the first filter of the list.
+                Cmd::Filters => {
+                    let cargo = shell.groups().iter().position(|g| g.label == "cargo");
+                    shell.jump_sel(cargo.expect("cargo group"));
+                    shell.pane = Pane::Filters;
+                    let test = shell
+                        .visible_filters()
+                        .iter()
+                        .position(|&fi| shell.filters[fi].name == "cargo-test");
+                    shell.jump_sel(test.expect("cargo-test filter"));
+                }
                 Cmd::Symbols => {
                     shell.explorer.ensure_loaded();
                     shell.explorer.key(KeyCode::Char('/'));
