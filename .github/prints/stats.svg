@@ -180,7 +180,7 @@
 <text xml:space="preserve" x="0.00" y="301.60" fill="#e6e9ee">   Studio          </text>
 <text xml:space="preserve" x="159.60" y="301.60" fill="#5ccfe6">┃</text>
 <text xml:space="preserve" x="176.40" y="301.60" fill="#5ccfe6" font-weight="bold">▸ Index repository       </text>
-<text xml:space="preserve" x="386.40" y="301.60" fill="#8f98a7">reindex 620 files</text>
+<text xml:space="preserve" x="386.40" y="301.60" fill="#8f98a7">reindex 617 files</text>
 <text xml:space="preserve" x="722.40" y="301.60" fill="#3d4653">│</text>
 <rect x="0.00" y="306.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="306.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -238,7 +238,7 @@
 <text xml:space="preserve" x="159.60" y="373.60" fill="#5ccfe6">┃</text>
 <text xml:space="preserve" x="722.40" y="373.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="739.20" y="373.60" fill="#8f98a7">files   </text>
-<text xml:space="preserve" x="806.40" y="373.60" fill="#e6e9ee">         620           </text>
+<text xml:space="preserve" x="806.40" y="373.60" fill="#e6e9ee">         617           </text>
 <rect x="0.00" y="378.00" width="722.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="722.40" y="378.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="730.80" y="378.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -248,7 +248,7 @@
 <text xml:space="preserve" x="0.00" y="391.60" fill="#e6e9ee">   Audit                                                                              </text>
 <text xml:space="preserve" x="722.40" y="391.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="739.20" y="391.60" fill="#8f98a7">chunks  </text>
-<text xml:space="preserve" x="806.40" y="391.60" fill="#e6e9ee">       4,685           </text>
+<text xml:space="preserve" x="806.40" y="391.60" fill="#e6e9ee">       4,511           </text>
 <rect x="0.00" y="396.00" width="722.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="722.40" y="396.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="730.80" y="396.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -257,7 +257,7 @@
 <rect x="999.60" y="396.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="722.40" y="409.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="739.20" y="409.60" fill="#8f98a7">tokens  </text>
-<text xml:space="preserve" x="806.40" y="409.60" fill="#e6e9ee">     723,063           </text>
+<text xml:space="preserve" x="806.40" y="409.60" fill="#e6e9ee">     702,316           </text>
 <rect x="0.00" y="414.00" width="722.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="722.40" y="414.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="730.80" y="414.00" width="268.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
