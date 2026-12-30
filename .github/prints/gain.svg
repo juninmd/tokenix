@@ -60,14 +60,14 @@
 <rect x="0.00" y="72.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="72.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="72.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="176.40" y="72.00" width="50.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="226.80" y="72.00" width="260.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="176.40" y="72.00" width="58.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="235.20" y="72.00" width="252.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="487.20" y="72.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="495.60" y="72.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="504.00" y="72.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="512.40" y="72.00" width="92.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="604.80" y="72.00" width="50.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="655.20" y="72.00" width="92.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="604.80" y="72.00" width="58.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="663.60" y="72.00" width="84.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="747.60" y="72.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="756.00" y="72.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="764.40" y="72.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -76,10 +76,10 @@
 <rect x="873.60" y="72.00" width="126.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="72.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="159.60" y="85.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="176.40" y="85.60" fill="#87d96c" font-weight="bold">13,804</text>
+<text xml:space="preserve" x="176.40" y="85.60" fill="#87d96c" font-weight="bold">318,452</text>
 <text xml:space="preserve" x="495.60" y="85.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="512.40" y="85.60" fill="#8f98a7">original   </text>
-<text xml:space="preserve" x="604.80" y="85.60" fill="#ffc66d">18,366</text>
+<text xml:space="preserve" x="604.80" y="85.60" fill="#ffc66d">326,127</text>
 <text xml:space="preserve" x="756.00" y="85.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="772.80" y="85.60" fill="#8f98a7">optimized  </text>
 <text xml:space="preserve" x="865.20" y="85.60" fill="#5ccfe6">8</text>
@@ -106,10 +106,10 @@
 <text xml:space="preserve" x="8.40" y="103.60" fill="#3d4653">2 </text>
 <text xml:space="preserve" x="25.20" y="103.60" fill="#8f98a7">Code</text>
 <text xml:space="preserve" x="159.60" y="103.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="176.40" y="103.60" fill="#8f98a7">75.2% less than without tokenix</text>
+<text xml:space="preserve" x="176.40" y="103.60" fill="#8f98a7">97.6% less than without tokenix</text>
 <text xml:space="preserve" x="495.60" y="103.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="512.40" y="103.60" fill="#8f98a7">optimized  </text>
-<text xml:space="preserve" x="604.80" y="103.60" fill="#5ccfe6">4,562</text>
+<text xml:space="preserve" x="604.80" y="103.60" fill="#5ccfe6">7,675</text>
 <text xml:space="preserve" x="756.00" y="103.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="772.80" y="103.60" fill="#8f98a7">passed     </text>
 <text xml:space="preserve" x="865.20" y="103.60" fill="#e6e9ee">2               </text>
@@ -130,14 +130,14 @@
 <rect x="0.00" y="126.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="126.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="126.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="176.40" y="126.00" width="218.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="394.80" y="126.00" width="75.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="176.40" y="126.00" width="285.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="462.00" y="126.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="470.40" y="126.00" width="16.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="487.20" y="126.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="495.60" y="126.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="504.00" y="126.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="512.40" y="126.00" width="50.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="562.80" y="126.00" width="168.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="512.40" y="126.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="520.80" y="126.00" width="210.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="730.80" y="126.00" width="16.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="747.60" y="126.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="756.00" y="126.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -148,11 +148,11 @@
 <rect x="999.60" y="126.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="139.60" fill="#e6e9ee">   Modules         </text>
 <text xml:space="preserve" x="159.60" y="139.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="176.40" y="139.60" fill="#87d96c">━━━━━━━━━━━━━━━━━━━━━━━━━━</text>
-<text xml:space="preserve" x="394.80" y="139.60" fill="#3d4653">─────────</text>
+<text xml:space="preserve" x="176.40" y="139.60" fill="#87d96c">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</text>
+<text xml:space="preserve" x="462.00" y="139.60" fill="#3d4653">─</text>
 <text xml:space="preserve" x="495.60" y="139.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="512.40" y="139.60" fill="#5ccfe6">━━━━━━</text>
-<text xml:space="preserve" x="562.80" y="139.60" fill="#3d4653">────────────────────</text>
+<text xml:space="preserve" x="512.40" y="139.60" fill="#5ccfe6">━</text>
+<text xml:space="preserve" x="520.80" y="139.60" fill="#3d4653">─────────────────────────</text>
 <text xml:space="preserve" x="756.00" y="139.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="772.80" y="139.60" fill="#5ccfe6">━━━━━━━━━━━━━━━━━━━━</text>
 <text xml:space="preserve" x="940.80" y="139.60" fill="#3d4653">─────</text>
@@ -193,7 +193,7 @@
 <text xml:space="preserve" x="8.40" y="229.60" fill="#3d4653">3 </text>
 <text xml:space="preserve" x="25.20" y="229.60" fill="#8f98a7">Savings</text>
 <text xml:space="preserve" x="159.60" y="229.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="176.40" y="229.60" fill="#5ccfe6" font-weight="bold">       709,261  </text>
+<text xml:space="preserve" x="176.40" y="229.60" fill="#5ccfe6" font-weight="bold">       723,063  </text>
 <text xml:space="preserve" x="310.80" y="229.60" fill="#8f98a7">tokens indexed</text>
 <rect x="0.00" y="234.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="8.40" y="234.00" width="142.80" height="18.00" fill="#5ccfe6" shape-rendering="crispEdges"/>
@@ -209,10 +209,10 @@
 <rect x="999.60" y="234.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="8.40" y="247.60" fill="#0b0d10" font-weight="bold">  Gain           </text>
 <text xml:space="preserve" x="159.60" y="247.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="176.40" y="247.60" fill="#5ccfe6">           617  </text>
+<text xml:space="preserve" x="176.40" y="247.60" fill="#5ccfe6">           620  </text>
 <text xml:space="preserve" x="310.80" y="247.60" fill="#8f98a7">files</text>
 <text xml:space="preserve" x="352.80" y="247.60" fill="#e6e9ee">  ·  </text>
-<text xml:space="preserve" x="394.80" y="247.60" fill="#5ccfe6">4546</text>
+<text xml:space="preserve" x="394.80" y="247.60" fill="#5ccfe6">4685</text>
 <text xml:space="preserve" x="428.40" y="247.60" fill="#8f98a7"> chunks</text>
 <rect x="0.00" y="252.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="252.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -241,7 +241,7 @@
 <text xml:space="preserve" x="159.60" y="301.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="168.00" y="301.60" fill="#e6e9ee">   Bash            </text>
 <text xml:space="preserve" x="327.60" y="301.60" fill="#8f98a7">    8 </text>
-<text xml:space="preserve" x="378.00" y="301.60" fill="#87d96c">   13,804  </text>
+<text xml:space="preserve" x="378.00" y="301.60" fill="#87d96c">  318,452  </text>
 <text xml:space="preserve" x="470.40" y="301.60" fill="#5ccfe6">━━━━━━━━━━━━━━</text>
 <rect x="0.00" y="306.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="306.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -288,8 +288,8 @@
 <text xml:space="preserve" x="176.40" y="373.60" fill="#8f98a7">   1  </text>
 <text xml:space="preserve" x="226.80" y="373.60" fill="#e6e9ee">git diff HEAD~3    </text>
 <text xml:space="preserve" x="386.40" y="373.60" fill="#8f98a7">    1 </text>
-<text xml:space="preserve" x="436.80" y="373.60" fill="#87d96c">     4,944  </text>
-<text xml:space="preserve" x="537.60" y="373.60" fill="#8f98a7"> 35.8%  </text>
+<text xml:space="preserve" x="436.80" y="373.60" fill="#87d96c">   155,537  </text>
+<text xml:space="preserve" x="537.60" y="373.60" fill="#8f98a7"> 48.8%  </text>
 <text xml:space="preserve" x="604.80" y="373.60" fill="#5ccfe6">━━━━━━━━━━━━</text>
 <rect x="0.00" y="378.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="378.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -299,19 +299,17 @@
 <rect x="386.40" y="378.00" width="50.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="436.80" y="378.00" width="100.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="537.60" y="378.00" width="67.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="604.80" y="378.00" width="84.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="688.80" y="378.00" width="16.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="604.80" y="378.00" width="100.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="705.60" y="378.00" width="294.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="378.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="391.60" fill="#e6e9ee">   Audit           </text>
 <text xml:space="preserve" x="159.60" y="391.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="176.40" y="391.60" fill="#8f98a7">   2  </text>
-<text xml:space="preserve" x="226.80" y="391.60" fill="#e6e9ee">git log            </text>
-<text xml:space="preserve" x="386.40" y="391.60" fill="#8f98a7">    3 </text>
-<text xml:space="preserve" x="436.80" y="391.60" fill="#87d96c">     4,237  </text>
-<text xml:space="preserve" x="537.60" y="391.60" fill="#8f98a7"> 30.7%  </text>
-<text xml:space="preserve" x="604.80" y="391.60" fill="#5ccfe6">━━━━━━━━━━</text>
-<text xml:space="preserve" x="688.80" y="391.60" fill="#3d4653">──</text>
+<text xml:space="preserve" x="226.80" y="391.60" fill="#e6e9ee">git show HEAD      </text>
+<text xml:space="preserve" x="386.40" y="391.60" fill="#8f98a7">    1 </text>
+<text xml:space="preserve" x="436.80" y="391.60" fill="#87d96c">   155,109  </text>
+<text xml:space="preserve" x="537.60" y="391.60" fill="#8f98a7"> 48.7%  </text>
+<text xml:space="preserve" x="604.80" y="391.60" fill="#5ccfe6">━━━━━━━━━━━━</text>
 <rect x="0.00" y="396.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="396.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="396.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -320,18 +318,16 @@
 <rect x="386.40" y="396.00" width="50.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="436.80" y="396.00" width="100.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="537.60" y="396.00" width="67.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="604.80" y="396.00" width="42.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="646.80" y="396.00" width="58.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="604.80" y="396.00" width="100.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="705.60" y="396.00" width="294.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="396.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="159.60" y="409.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="176.40" y="409.60" fill="#8f98a7">   3  </text>
-<text xml:space="preserve" x="226.80" y="409.60" fill="#e6e9ee">cargo metadata     </text>
-<text xml:space="preserve" x="386.40" y="409.60" fill="#8f98a7">    1 </text>
-<text xml:space="preserve" x="436.80" y="409.60" fill="#87d96c">     2,103  </text>
-<text xml:space="preserve" x="537.60" y="409.60" fill="#8f98a7"> 15.2%  </text>
-<text xml:space="preserve" x="604.80" y="409.60" fill="#5ccfe6">━━━━━</text>
-<text xml:space="preserve" x="646.80" y="409.60" fill="#3d4653">───────</text>
+<text xml:space="preserve" x="226.80" y="409.60" fill="#e6e9ee">git log            </text>
+<text xml:space="preserve" x="386.40" y="409.60" fill="#8f98a7">    3 </text>
+<text xml:space="preserve" x="436.80" y="409.60" fill="#87d96c">     4,604  </text>
+<text xml:space="preserve" x="537.60" y="409.60" fill="#8f98a7">  1.4%  </text>
+<text xml:space="preserve" x="604.80" y="409.60" fill="#3d4653">────────────</text>
 <rect x="0.00" y="414.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="414.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="414.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -340,18 +336,16 @@
 <rect x="386.40" y="414.00" width="50.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="436.80" y="414.00" width="100.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="537.60" y="414.00" width="67.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="604.80" y="414.00" width="25.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="630.00" y="414.00" width="75.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="604.80" y="414.00" width="100.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="705.60" y="414.00" width="294.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="414.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="159.60" y="427.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="176.40" y="427.60" fill="#8f98a7">   4  </text>
-<text xml:space="preserve" x="226.80" y="427.60" fill="#e6e9ee">git show HEAD      </text>
+<text xml:space="preserve" x="226.80" y="427.60" fill="#e6e9ee">cargo metadata     </text>
 <text xml:space="preserve" x="386.40" y="427.60" fill="#8f98a7">    1 </text>
-<text xml:space="preserve" x="436.80" y="427.60" fill="#87d96c">     1,421  </text>
-<text xml:space="preserve" x="537.60" y="427.60" fill="#8f98a7"> 10.3%  </text>
-<text xml:space="preserve" x="604.80" y="427.60" fill="#5ccfe6">━━━</text>
-<text xml:space="preserve" x="630.00" y="427.60" fill="#3d4653">─────────</text>
+<text xml:space="preserve" x="436.80" y="427.60" fill="#87d96c">     2,103  </text>
+<text xml:space="preserve" x="537.60" y="427.60" fill="#8f98a7">  0.7%  </text>
+<text xml:space="preserve" x="604.80" y="427.60" fill="#3d4653">────────────</text>
 <rect x="0.00" y="432.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="432.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="432.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -360,8 +354,7 @@
 <rect x="386.40" y="432.00" width="50.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="436.80" y="432.00" width="100.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="537.60" y="432.00" width="67.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="604.80" y="432.00" width="25.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="630.00" y="432.00" width="75.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="604.80" y="432.00" width="100.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="705.60" y="432.00" width="294.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="432.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="159.60" y="445.60" fill="#3d4653">│</text>
@@ -369,9 +362,8 @@
 <text xml:space="preserve" x="226.80" y="445.60" fill="#e6e9ee">cargo tree         </text>
 <text xml:space="preserve" x="386.40" y="445.60" fill="#8f98a7">    1 </text>
 <text xml:space="preserve" x="436.80" y="445.60" fill="#87d96c">     1,090  </text>
-<text xml:space="preserve" x="537.60" y="445.60" fill="#8f98a7">  7.9%  </text>
-<text xml:space="preserve" x="604.80" y="445.60" fill="#5ccfe6">━━━</text>
-<text xml:space="preserve" x="630.00" y="445.60" fill="#3d4653">─────────</text>
+<text xml:space="preserve" x="537.60" y="445.60" fill="#8f98a7">  0.3%  </text>
+<text xml:space="preserve" x="604.80" y="445.60" fill="#3d4653">────────────</text>
 <rect x="0.00" y="450.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="450.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="450.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -388,7 +380,7 @@
 <text xml:space="preserve" x="226.80" y="463.60" fill="#e6e9ee">git status         </text>
 <text xml:space="preserve" x="386.40" y="463.60" fill="#8f98a7">    1 </text>
 <text xml:space="preserve" x="436.80" y="463.60" fill="#87d96c">         9  </text>
-<text xml:space="preserve" x="537.60" y="463.60" fill="#8f98a7">  0.1%  </text>
+<text xml:space="preserve" x="537.60" y="463.60" fill="#8f98a7">  0.0%  </text>
 <text xml:space="preserve" x="604.80" y="463.60" fill="#3d4653">────────────</text>
 <rect x="0.00" y="468.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="468.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -397,12 +389,9 @@
 <text xml:space="preserve" x="159.60" y="481.60" fill="#3d4653">│</text>
 <rect x="0.00" y="486.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="486.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="168.00" y="486.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="176.40" y="486.00" width="327.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="504.00" y="486.00" width="495.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="168.00" y="486.00" width="831.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="486.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="159.60" y="499.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="176.40" y="499.60" fill="#8f98a7">press c for the per-model cost estimate</text>
 <rect x="0.00" y="504.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="504.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="504.00" width="831.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -432,17 +421,14 @@
 <rect x="100.80" y="594.00" width="58.80" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="594.00" width="25.20" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="184.80" y="594.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<rect x="193.20" y="594.00" width="42.00" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<rect x="235.20" y="594.00" width="25.20" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<rect x="260.40" y="594.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<rect x="268.80" y="594.00" width="109.20" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<rect x="378.00" y="594.00" width="25.20" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<rect x="403.20" y="594.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<rect x="411.60" y="594.00" width="67.20" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<rect x="478.80" y="594.00" width="25.20" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<rect x="504.00" y="594.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<rect x="512.40" y="594.00" width="42.00" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<rect x="554.40" y="594.00" width="268.80" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
+<rect x="193.20" y="594.00" width="109.20" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
+<rect x="302.40" y="594.00" width="25.20" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
+<rect x="327.60" y="594.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
+<rect x="336.00" y="594.00" width="67.20" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
+<rect x="403.20" y="594.00" width="25.20" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
+<rect x="428.40" y="594.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
+<rect x="436.80" y="594.00" width="42.00" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
+<rect x="478.80" y="594.00" width="344.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="823.20" y="594.00" width="16.80" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="840.00" y="594.00" width="100.80" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="940.80" y="594.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
@@ -452,14 +438,12 @@
 <text xml:space="preserve" x="25.20" y="607.60" fill="#8f98a7"> tab</text>
 <text xml:space="preserve" x="84.00" y="607.60" fill="#e6e9ee" font-weight="bold">↑↓</text>
 <text xml:space="preserve" x="100.80" y="607.60" fill="#8f98a7"> scroll</text>
-<text xml:space="preserve" x="184.80" y="607.60" fill="#e6e9ee" font-weight="bold">c</text>
-<text xml:space="preserve" x="193.20" y="607.60" fill="#8f98a7"> cost</text>
-<text xml:space="preserve" x="260.40" y="607.60" fill="#e6e9ee" font-weight="bold">a</text>
-<text xml:space="preserve" x="268.80" y="607.60" fill="#8f98a7"> all-projects</text>
-<text xml:space="preserve" x="403.20" y="607.60" fill="#e6e9ee" font-weight="bold">r</text>
-<text xml:space="preserve" x="411.60" y="607.60" fill="#8f98a7"> refresh</text>
-<text xml:space="preserve" x="504.00" y="607.60" fill="#e6e9ee" font-weight="bold">q</text>
-<text xml:space="preserve" x="512.40" y="607.60" fill="#8f98a7"> quit</text>
+<text xml:space="preserve" x="184.80" y="607.60" fill="#e6e9ee" font-weight="bold">a</text>
+<text xml:space="preserve" x="193.20" y="607.60" fill="#8f98a7"> all-projects</text>
+<text xml:space="preserve" x="327.60" y="607.60" fill="#e6e9ee" font-weight="bold">r</text>
+<text xml:space="preserve" x="336.00" y="607.60" fill="#8f98a7"> refresh</text>
+<text xml:space="preserve" x="428.40" y="607.60" fill="#e6e9ee" font-weight="bold">q</text>
+<text xml:space="preserve" x="436.80" y="607.60" fill="#8f98a7"> quit</text>
 <text xml:space="preserve" x="823.20" y="607.60" fill="#e6e9ee" font-weight="bold">^P</text>
 <text xml:space="preserve" x="840.00" y="607.60" fill="#8f98a7"> commands   </text>
 <text xml:space="preserve" x="940.80" y="607.60" fill="#e6e9ee" font-weight="bold">?</text>

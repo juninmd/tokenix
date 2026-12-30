@@ -390,13 +390,6 @@ enum Commands {
         path: PathBuf,
         #[arg(long, help = "Show per-call history")]
         history: bool,
-        #[arg(long, help = "Show the per-model cost-estimate table")]
-        cost_estimate: bool,
-        #[arg(
-            long,
-            help = "Price savings against your OWN transcript spend mix (real $ saved)"
-        )]
-        economics: bool,
         #[arg(
             long,
             help = "Aggregate savings across all indexed projects (ignores --path)"
@@ -404,7 +397,7 @@ enum Commands {
         global: bool,
     },
     #[cfg(feature = "forensics")]
-    /// Show absolute token spend and USD cost from agent transcripts
+    /// Show absolute token spend from agent transcripts, with the cost they log
     Usage {
         /// Breakdown dimension
         #[arg(value_enum, default_value = "daily")]
@@ -418,9 +411,6 @@ enum Commands {
         /// Aggregate across all projects (default: current repo only)
         #[arg(long)]
         all_projects: bool,
-        /// How to derive cost: auto | calculate | display
-        #[arg(long, value_enum, default_value = "auto")]
-        cost_mode: usage::CostMode,
         /// Emit a compact one-line summary for a status bar hook
         #[arg(long)]
         statusline: bool,
@@ -786,7 +776,7 @@ enum RecordAction {
 /// The shell entry a direct command should be redirected to, or `None` when it
 /// must keep printing: not a terminal, `--no-tui`/`TOKENIX_NO_TUI`, or the
 /// invocation asked for output the tab cannot represent (JSON, a status line,
-/// a file/HTML target, a drill-down index, `--history`, `--economics`, …).
+/// a file/HTML target, a drill-down index, `--history`, …).
 ///
 /// This table is the single place that decides CLI-vs-shell. Agent-facing
 /// commands are absent on purpose — a hook, `run`, `mcp` or `query` must never
@@ -818,19 +808,15 @@ fn tui_target(command: &Commands) -> Option<(bool, tui::Entry)> {
         ),
         Commands::Gain {
             history,
-            cost_estimate,
-            economics,
             global,
             path,
         } => (
-            // The Gain tab renders the headline + source split + tables and
-            // toggles the cost table; per-call history and the transcript-mix
-            // economics view have no tab equivalent, so they stay on stdout.
-            *history || *economics || elsewhere(path),
+            // The Gain tab renders the headline + source split + tables;
+            // per-call history has no tab equivalent, so it stays on stdout.
+            *history || elsewhere(path),
             tui::Entry {
                 tab: tui::Cmd::Gain,
                 global: *global,
-                gain_cost: *cost_estimate,
                 ..tui::Entry::default()
             },
         ),
@@ -839,24 +825,15 @@ fn tui_target(command: &Commands) -> Option<(bool, tui::Entry)> {
             since,
             until,
             all_projects,
-            cost_mode,
             statusline,
             json,
             path,
         } => (
-            *json
-                || *statusline
-                || since.is_some()
-                || until.is_some()
-                || elsewhere(path)
-                // The tab re-runs `usage <group> [--all-projects]`; anything
-                // else the invocation asked for would be silently dropped.
-                || !matches!(cost_mode, usage::CostMode::Auto),
+            *json || *statusline || since.is_some() || until.is_some() || elsewhere(path),
             tui::Entry {
                 tab: tui::Cmd::Usage,
                 usage_group: usage_tab_index(group)?,
                 global: *all_projects,
-                ..tui::Entry::default()
             },
         ),
         Commands::Discover {
@@ -1141,14 +1118,12 @@ fn main() -> Result<()> {
         Commands::Gain {
             path,
             history,
-            cost_estimate,
-            economics,
             global,
         } => {
             if global {
-                cmd_gain_global(history, cost_estimate, economics)
+                cmd_gain_global(history)
             } else {
-                cmd_gain(&path, history, cost_estimate, economics)
+                cmd_gain(&path, history)
             }
         }
         #[cfg(feature = "forensics")]
@@ -1157,7 +1132,6 @@ fn main() -> Result<()> {
             since,
             until,
             all_projects,
-            cost_mode,
             statusline,
             json,
             path,
@@ -1166,7 +1140,6 @@ fn main() -> Result<()> {
             since,
             until,
             all_projects,
-            cost_mode,
             statusline,
             json,
             path,
@@ -2312,41 +2285,6 @@ fn print_session_stats(s: &gain::SessionStats) {
     );
 }
 
-/// Render the `gain --economics` section: real $ saved priced against the
-/// user's own transcript spend mix (vs the list-price hypotheticals of
-/// --cost-estimate).
-fn print_economics_section(tokens_saved: i64) {
-    println!();
-    println!(
-        "  {}",
-        "ECONOMICS  (priced against YOUR spend)".bold().underline()
-    );
-    match gain::economics(tokens_saved) {
-        Some(eco) => {
-            println!(
-                "  saved ≈ {}  ·  {} of your actual spend (${:.2})",
-                format!("${:.2}", eco.saved_usd).green().bold(),
-                format!("{:.1}%", eco.pct_of_spend).green(),
-                eco.spend_usd
-            );
-            println!(
-                "  {}",
-                format!(
-                    "  {} tokens saved vs {} consumed — cost-per-token derived from your \
-                     transcripts' input/output/cache mix, not list prices",
-                    format_num(eco.saved_tokens),
-                    format_num(eco.total_tokens as i64)
-                )
-                .dimmed()
-            );
-        }
-        None => println!(
-            "  {}",
-            "No transcript usage found to price against (see `tokenix usage`).".dimmed()
-        ),
-    }
-}
-
 /// Warn when the TOKENIX_DISABLED escape hatch is being overused — every
 /// bypass is unfiltered output the agent paid full price for.
 fn print_bypass_warning(stats: &gain::GainStats) {
@@ -2366,7 +2304,7 @@ fn print_bypass_warning(stats: &gain::GainStats) {
     }
 }
 
-fn cmd_gain(path: &Path, history: bool, cost_estimate: bool, economics: bool) -> Result<()> {
+fn cmd_gain(path: &Path, history: bool) -> Result<()> {
     let repo_root = find_repo_root(path);
     let stats = gain::compute_gain(&repo_root);
 
@@ -2467,62 +2405,6 @@ fn cmd_gain(path: &Path, history: bool, cost_estimate: bool, economics: bool) ->
         }
     }
 
-    // ── cost table ────────────────────────────────────────────────────────────
-    if cost_estimate {
-        println!();
-        println!(
-            "  {}",
-            "COST ESTIMATE  (input tokens · USD)".bold().underline()
-        );
-        println!(
-            "  {}",
-            format!(
-                "  Prices per 1M input tokens from public provider pricing pages. Collected: {}.",
-                gain::PRICING_COLLECTED_AT
-            )
-            .dimmed()
-        );
-        println!();
-
-        let rows: Vec<Vec<String>> = stats
-            .cost_rows
-            .iter()
-            .map(|row| {
-                let m = gain::MODELS.iter().find(|m| m.name == row.model).unwrap();
-                let marker = if row.reference { " ★" } else { "" };
-                vec![
-                    format!("{}{}", row.model, marker),
-                    format!("${:.2}", m.input_per_1m),
-                    format!("${:.4}", row.without_usd),
-                    format!("${:.4}", row.with_usd),
-                    ui::ok(&format!("${:.4}", row.saved_usd)).to_string(),
-                ]
-            })
-            .collect();
-        ui::print_table(
-            &["Model", "$/1M in", "Without", "With", "Saved"],
-            &rows,
-            &[1, 2, 3, 4],
-        );
-        println!(
-            "  {}",
-            format!(
-                "  ★ reference model · prices collected {}",
-                gain::PRICING_COLLECTED_AT
-            )
-            .dimmed()
-        );
-    } else {
-        println!();
-        println!(
-            "  {}",
-            "Run with --cost-estimate to show the per-model cost table.".dimmed()
-        );
-    }
-
-    if economics {
-        print_economics_section(stats.tokens_saved);
-    }
     print_bypass_warning(&stats);
 
     // ── by tool / by phase ────────────────────────────────────────────────────
@@ -2666,7 +2548,7 @@ fn print_by_command(by_command: &[(String, usize, i64)], tokens_saved: i64) {
     }
 }
 
-fn cmd_gain_global(history: bool, cost_estimate: bool, economics: bool) -> Result<()> {
+fn cmd_gain_global(history: bool) -> Result<()> {
     let global = gain::compute_global_gain();
     let stats = &global.aggregate;
 
@@ -2736,52 +2618,6 @@ fn cmd_gain_global(history: bool, cost_estimate: bool, economics: bool) -> Resul
     }
     print_session_stats(&stats.sessions);
 
-    // ── cost estimate ─────────────────────────────────────────────────────────
-    if cost_estimate {
-        println!();
-        println!(
-            "  {}",
-            "COST ESTIMATE  (input tokens · USD)".bold().underline()
-        );
-        let rows: Vec<Vec<String>> = stats
-            .cost_rows
-            .iter()
-            .map(|row| {
-                let m = gain::MODELS.iter().find(|m| m.name == row.model).unwrap();
-                let marker = if row.reference { " ★" } else { "" };
-                vec![
-                    format!("{}{}", row.model, marker),
-                    format!("${:.2}", m.input_per_1m),
-                    format!("${:.4}", row.without_usd),
-                    format!("${:.4}", row.with_usd),
-                    ui::ok(&format!("${:.4}", row.saved_usd)).to_string(),
-                ]
-            })
-            .collect();
-        ui::print_table(
-            &["Model", "$/1M in", "Without", "With", "Saved"],
-            &rows,
-            &[1, 2, 3, 4],
-        );
-        println!(
-            "  {}",
-            format!(
-                "  ★ reference model · prices collected {}",
-                gain::PRICING_COLLECTED_AT
-            )
-            .dimmed()
-        );
-    } else {
-        println!();
-        println!(
-            "  {}",
-            "Run with --cost-estimate to show the per-model cost table.".dimmed()
-        );
-    }
-
-    if economics {
-        print_economics_section(stats.tokens_saved);
-    }
     print_bypass_warning(stats);
 
     // ── by tool ───────────────────────────────────────────────────────────────
@@ -4852,7 +4688,7 @@ fn help_catalog() -> String {
         ),
         ("remove-hook", "", "Remove tokenix hooks"),
         ("doctor", "", "Diagnose filters and recordings"),
-        ("gain", "", "Token-savings analytics (--cost-estimate)"),
+        ("gain", "", "Token-savings analytics"),
         ("stats", "", "Index statistics"),
         ("tokenmap", "", "Token counts per file/folder tree"),
         (
@@ -4954,7 +4790,7 @@ fn help_catalog() -> String {
     for (ex, note) in [
         ("tokenix index .", "build the index"),
         ("tokenix install-hook --tool all", "wire into your AI tools"),
-        ("tokenix gain --cost-estimate", "see tokens & $ saved"),
+        ("tokenix gain", "see tokens saved"),
         ("tokenix doctor", "check filters and recordings"),
     ] {
         out.push_str(&format!(
@@ -5140,7 +4976,6 @@ mod tests {
             vec!["tokenix", "usage", "--since", "2026-01-01"],
             vec!["tokenix", "usage", "weekly"],
             vec!["tokenix", "gain", "--history"],
-            vec!["tokenix", "gain", "--economics"],
             vec!["tokenix", "tokenmap", "--format", "html"],
             vec!["tokenix", "filter", "list", "3"],
             // The shell only ever reports on the repo it was opened in.
@@ -5154,7 +4989,6 @@ mod tests {
             vec!["tokenix", "prompt-audit", "--recommend"],
             // A flag the tab cannot express must not be silently dropped by
             // the redirect — the tab would answer a different question.
-            vec!["tokenix", "usage", "--cost-mode", "calculate"],
             vec!["tokenix", "prompt-audit", "--agent", "codex"],
             vec!["tokenix", "discover", "--agent", "codex"],
         ] {
@@ -5197,9 +5031,8 @@ mod tests {
         assert_eq!(e.usage_group, 1);
         assert!(e.global);
 
-        let (_, e) =
-            tui_target(&parse(&["tokenix", "gain", "--global", "--cost-estimate"])).unwrap();
-        assert!(e.global && e.gain_cost);
+        let (_, e) = tui_target(&parse(&["tokenix", "gain", "--global"])).unwrap();
+        assert!(e.global);
     }
 
     #[test]
@@ -5271,7 +5104,7 @@ mod tests {
         // event the install path strips (Claude Code chokes on it). The fix routes
         // both events through the get_mut-based helper, mirroring remove_claude_code.
         let mut settings = serde_json::json!({
-            "model": "opus",
+            "model": "some-model",
             "hooks": {
                 "PreToolUse": [
                     { "matcher": "^Edit$", "hooks": [{"type": "command", "command": "other"}] },
@@ -5293,7 +5126,7 @@ mod tests {
                 .contains_key("PostToolUse"),
             "must not create a null PostToolUse event"
         );
-        assert_eq!(settings["model"], "opus", "unrelated keys preserved");
+        assert_eq!(settings["model"], "some-model", "unrelated keys preserved");
     }
 
     #[test]
@@ -5448,7 +5281,7 @@ mod tests {
     #[test]
     fn upsert_opencode_mcp_uses_v2_servers_and_migrates_legacy_entry() {
         let mut config = serde_json::json!({
-            "model": "openai/gpt-5.4",
+            "model": "some-provider/some-model",
             "mcp": {
                 "tokenix": {
                     "type": "local",
@@ -5464,7 +5297,7 @@ mod tests {
 
         upsert_opencode_mcp(&mut config, "/usr/local/bin/tokenix");
 
-        assert_eq!(config["model"], "openai/gpt-5.4");
+        assert_eq!(config["model"], "some-provider/some-model");
         assert_eq!(config["permission"]["bash"], "allow");
         assert_eq!(config["mcp"]["docs"]["command"][0], "uvx");
         assert!(
@@ -5524,14 +5357,14 @@ mod tests {
                     }
                 }
             },
-            "model": "openai/gpt-5.4"
+            "model": "some-provider/some-model"
         });
 
         let removed = remove_opencode_mcp(&mut config);
 
         assert!(removed);
         assert!(config.get("mcp").is_none());
-        assert_eq!(config["model"], "openai/gpt-5.4");
+        assert_eq!(config["model"], "some-provider/some-model");
     }
 
     #[cfg(feature = "agents-extra")]

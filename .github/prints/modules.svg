@@ -41,7 +41,7 @@
 <rect x="991.20" y="72.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="72.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="159.60" y="85.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="176.40" y="85.60" fill="#5ccfe6" font-weight="bold"># Modules — 12 group(s) over 13178 edges</text>
+<text xml:space="preserve" x="176.40" y="85.60" fill="#5ccfe6" font-weight="bold"># Modules — 12 group(s) over 13641 edges</text>
 <text xml:space="preserve" x="991.20" y="85.60" fill="#3d4653">▐</text>
 <rect x="0.00" y="90.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="8.40" y="90.00" width="16.80" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
@@ -69,8 +69,8 @@
 <text xml:space="preserve" x="0.00" y="121.60" fill="#e6e9ee">   Symbols         </text>
 <text xml:space="preserve" x="159.60" y="121.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="176.40" y="121.60" fill="#3d4653">- </text>
-<text xml:space="preserve" x="193.20" y="121.60" fill="#e6e9ee">filters.rs + compress.rs + conversation_audit.rs +14 — 353 symbols, cohesion 57% </text>
-<text xml:space="preserve" x="873.60" y="121.60" fill="#8f98a7">(1170 internal</text>
+<text xml:space="preserve" x="193.20" y="121.60" fill="#e6e9ee">filters.rs + compress.rs + conversation_audit.rs +16 — 333 symbols, cohesion 56% </text>
+<text xml:space="preserve" x="873.60" y="121.60" fill="#8f98a7">(1109 internal</text>
 <text xml:space="preserve" x="991.20" y="121.60" fill="#3d4653">▐</text>
 <rect x="0.00" y="126.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="8.40" y="126.00" width="142.80" height="18.00" fill="#5ccfe6" shape-rendering="crispEdges"/>
@@ -81,7 +81,7 @@
 <rect x="999.60" y="126.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="8.40" y="139.60" fill="#0b0d10" font-weight="bold">  Modules        </text>
 <text xml:space="preserve" x="159.60" y="139.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="168.00" y="139.60" fill="#e6e9ee">     key: Cmd, filter, FilterDef, apply_filter, get_effective_command, base_filter                </text>
+<text xml:space="preserve" x="168.00" y="139.60" fill="#e6e9ee">     key: Cmd, count_tokens, FilterDef, apply_filter, get_effective_command, base_filter          </text>
 <text xml:space="preserve" x="991.20" y="139.60" fill="#3d4653">▐</text>
 <rect x="0.00" y="144.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="144.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -92,24 +92,21 @@
 <text xml:space="preserve" x="0.00" y="157.60" fill="#e6e9ee">   Blast           </text>
 <text xml:space="preserve" x="159.60" y="157.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="168.00" y="157.60" fill="#e6e9ee">     files: </text>
-<text xml:space="preserve" x="268.80" y="157.60" fill="#7fb0ff">src/filters.rs, src/compress.rs, src/conversation_audit.rs, src/cmd_filter.rs, src/tui</text>
+<text xml:space="preserve" x="268.80" y="157.60" fill="#7fb0ff">src/filters.rs, src/compress.rs, src/conversation_audit.rs, src/tui.rs, src/cmd_filter</text>
 <text xml:space="preserve" x="991.20" y="157.60" fill="#3d4653">▐</text>
 <rect x="0.00" y="162.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="162.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="162.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="176.40" y="162.00" width="16.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="193.20" y="162.00" width="92.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="285.60" y="162.00" width="235.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="520.80" y="162.00" width="260.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="781.20" y="162.00" width="210.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="193.20" y="162.00" width="554.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="747.60" y="162.00" width="243.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="991.20" y="162.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="162.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="175.60" fill="#e6e9ee">   Pack            </text>
 <text xml:space="preserve" x="159.60" y="175.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="176.40" y="175.60" fill="#3d4653">- </text>
-<text xml:space="preserve" x="193.20" y="175.60" fill="#7fb0ff">src/tui.rs </text>
-<text xml:space="preserve" x="285.60" y="175.60" fill="#e6e9ee">— 263 symbols, cohesion 67% </text>
-<text xml:space="preserve" x="520.80" y="175.60" fill="#8f98a7">(2139 internal / 1036 crossing)</text>
+<text xml:space="preserve" x="193.20" y="175.60" fill="#e6e9ee">main.rs + mcp_audit.rs + usage.rs +25 — 251 symbols, cohesion 45% </text>
+<text xml:space="preserve" x="747.60" y="175.60" fill="#8f98a7">(797 internal / 958 crossing)</text>
 <text xml:space="preserve" x="991.20" y="175.60" fill="#3d4653">▐</text>
 <rect x="0.00" y="180.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="180.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -118,18 +115,18 @@
 <rect x="999.60" y="180.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="193.60" fill="#e6e9ee">   Tokenmap        </text>
 <text xml:space="preserve" x="159.60" y="193.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="168.00" y="193.60" fill="#e6e9ee">     key: lines, Shell, new_shell, main, run_command_and_compress, render_docs_svg                </text>
+<text xml:space="preserve" x="168.00" y="193.60" fill="#e6e9ee">     key: status, Status, next, replace, tokens, Agent                                            </text>
 <text xml:space="preserve" x="991.20" y="193.60" fill="#3d4653">▐</text>
 <rect x="0.00" y="198.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="198.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="198.00" width="100.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="268.80" y="198.00" width="672.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="940.80" y="198.00" width="50.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="268.80" y="198.00" width="604.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="873.60" y="198.00" width="117.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="991.20" y="198.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="198.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="159.60" y="211.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="168.00" y="211.60" fill="#e6e9ee">     files: </text>
-<text xml:space="preserve" x="268.80" y="211.60" fill="#7fb0ff">src/tui.rs, src/tui/explorer.rs, src/recordings.rs, src/compress.rs, src/main.rs</text>
+<text xml:space="preserve" x="268.80" y="211.60" fill="#7fb0ff">src/main.rs, src/mcp_audit.rs, src/usage.rs, src/pack.rs, src/indexer.rs</text>
 <text xml:space="preserve" x="991.20" y="211.60" fill="#3d4653">▐</text>
 <rect x="0.00" y="216.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="8.40" y="216.00" width="16.80" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
@@ -147,8 +144,8 @@
 <text xml:space="preserve" x="25.20" y="229.60" fill="#8f98a7">Savings</text>
 <text xml:space="preserve" x="159.60" y="229.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="176.40" y="229.60" fill="#3d4653">- </text>
-<text xml:space="preserve" x="193.20" y="229.60" fill="#e6e9ee">chunker.rs + graph.rs + store.rs +21 — 261 symbols, cohesion 47% </text>
-<text xml:space="preserve" x="739.20" y="229.60" fill="#8f98a7">(692 internal / 785 crossing)</text>
+<text xml:space="preserve" x="193.20" y="229.60" fill="#e6e9ee">chunker.rs + graph.rs + store.rs +18 — 232 symbols, cohesion 45% </text>
+<text xml:space="preserve" x="739.20" y="229.60" fill="#8f98a7">(640 internal / 781 crossing)</text>
 <text xml:space="preserve" x="991.20" y="229.60" fill="#3d4653">▐</text>
 <rect x="0.00" y="234.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="234.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -157,34 +154,34 @@
 <rect x="999.60" y="234.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="247.60" fill="#e6e9ee">   Gain            </text>
 <text xml:space="preserve" x="159.60" y="247.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="168.00" y="247.60" fill="#e6e9ee">     key: path, start, symbol, find, chunk_file, Chunk                                            </text>
+<text xml:space="preserve" x="168.00" y="247.60" fill="#e6e9ee">     key: path, start, symbol, chunk_file, Chunk, generate_outline                                </text>
 <text xml:space="preserve" x="991.20" y="247.60" fill="#3d4653">▐</text>
 <rect x="0.00" y="252.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="252.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="252.00" width="100.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="268.80" y="252.00" width="596.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="865.20" y="252.00" width="126.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="268.80" y="252.00" width="638.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="907.20" y="252.00" width="84.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="991.20" y="252.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="252.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="265.60" fill="#e6e9ee">   Usage           </text>
 <text xml:space="preserve" x="159.60" y="265.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="168.00" y="265.60" fill="#e6e9ee">     files: </text>
-<text xml:space="preserve" x="268.80" y="265.60" fill="#7fb0ff">src/chunker.rs, src/graph.rs, src/store.rs, src/indexer.rs, src/main.rs</text>
+<text xml:space="preserve" x="268.80" y="265.60" fill="#7fb0ff">src/chunker.rs, src/graph.rs, src/store.rs, src/indexer.rs, src/freshness.rs</text>
 <text xml:space="preserve" x="991.20" y="265.60" fill="#3d4653">▐</text>
 <rect x="0.00" y="270.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="270.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="270.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="176.40" y="270.00" width="16.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="193.20" y="270.00" width="537.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="730.80" y="270.00" width="243.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="974.40" y="270.00" width="16.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="193.20" y="270.00" width="520.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="714.00" y="270.00" width="243.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="957.60" y="270.00" width="33.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="991.20" y="270.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="270.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="283.60" fill="#e6e9ee">   Filters         </text>
 <text xml:space="preserve" x="159.60" y="283.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="176.40" y="283.60" fill="#3d4653">- </text>
-<text xml:space="preserve" x="193.20" y="283.60" fill="#e6e9ee">main.rs + modules.rs + store.rs +30 — 255 symbols, cohesion 56% </text>
-<text xml:space="preserve" x="730.80" y="283.60" fill="#8f98a7">(965 internal / 756 crossing)</text>
+<text xml:space="preserve" x="193.20" y="283.60" fill="#e6e9ee">graph.rs + store.rs + main.rs +30 — 232 symbols, cohesion 55% </text>
+<text xml:space="preserve" x="714.00" y="283.60" fill="#8f98a7">(929 internal / 774 crossing)</text>
 <text xml:space="preserve" x="991.20" y="283.60" fill="#3d4653">▐</text>
 <rect x="0.00" y="288.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="288.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -193,32 +190,33 @@
 <rect x="999.60" y="288.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="301.60" fill="#e6e9ee">   Studio          </text>
 <text xml:space="preserve" x="159.60" y="301.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="168.00" y="301.60" fill="#e6e9ee">     key: node, label, Report, edges, cmp, main                                                   </text>
+<text xml:space="preserve" x="168.00" y="301.60" fill="#e6e9ee">     key: node, report, Report, edges, main, cmp                                                  </text>
 <text xml:space="preserve" x="991.20" y="301.60" fill="#3d4653">▐</text>
 <rect x="0.00" y="306.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="306.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="306.00" width="100.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="268.80" y="306.00" width="562.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="831.60" y="306.00" width="159.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="268.80" y="306.00" width="579.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="848.40" y="306.00" width="142.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="991.20" y="306.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="306.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="319.60" fill="#e6e9ee">   Discover        </text>
 <text xml:space="preserve" x="159.60" y="319.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="168.00" y="319.60" fill="#e6e9ee">     files: </text>
-<text xml:space="preserve" x="268.80" y="319.60" fill="#7fb0ff">src/main.rs, src/modules.rs, src/store.rs, src/graph.rs, src/mcp.rs</text>
+<text xml:space="preserve" x="268.80" y="319.60" fill="#7fb0ff">src/graph.rs, src/store.rs, src/main.rs, src/modules.rs, src/blast.rs</text>
 <text xml:space="preserve" x="991.20" y="319.60" fill="#3d4653">▐</text>
 <rect x="0.00" y="324.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="324.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="324.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="176.40" y="324.00" width="16.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="193.20" y="324.00" width="554.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="747.60" y="324.00" width="243.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="193.20" y="324.00" width="537.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="730.80" y="324.00" width="252.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="982.80" y="324.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="991.20" y="324.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="324.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="159.60" y="337.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="176.40" y="337.60" fill="#3d4653">- </text>
-<text xml:space="preserve" x="193.20" y="337.60" fill="#e6e9ee">main.rs + mcp_audit.rs + usage.rs +17 — 215 symbols, cohesion 44% </text>
-<text xml:space="preserve" x="747.60" y="337.60" fill="#8f98a7">(711 internal / 902 crossing)</text>
+<text xml:space="preserve" x="193.20" y="337.60" fill="#e6e9ee">tui.rs + compress.rs + theme.rs +17 — 231 symbols, cohesion 45% </text>
+<text xml:space="preserve" x="730.80" y="337.60" fill="#8f98a7">(857 internal / 1043 crossing)</text>
 <text xml:space="preserve" x="991.20" y="337.60" fill="#3d4653">▐</text>
 <rect x="0.00" y="342.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="8.40" y="342.00" width="16.80" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
@@ -231,34 +229,32 @@
 <text xml:space="preserve" x="8.40" y="355.60" fill="#3d4653">4 </text>
 <text xml:space="preserve" x="25.20" y="355.60" fill="#8f98a7">Health</text>
 <text xml:space="preserve" x="159.60" y="355.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="168.00" y="355.60" fill="#e6e9ee">     key: name, tokens, Agent, main, print_human, find_project_root                               </text>
+<text xml:space="preserve" x="168.00" y="355.60" fill="#e6e9ee">     key: lines, filter, Row, draw, span, panel                                                   </text>
 <text xml:space="preserve" x="991.20" y="355.60" fill="#3d4653">▐</text>
 <rect x="0.00" y="360.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="360.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="360.00" width="100.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="268.80" y="360.00" width="579.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="848.40" y="360.00" width="142.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="268.80" y="360.00" width="722.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="991.20" y="360.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="360.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="373.60" fill="#e6e9ee">   Doctor          </text>
 <text xml:space="preserve" x="159.60" y="373.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="168.00" y="373.60" fill="#e6e9ee">     files: </text>
-<text xml:space="preserve" x="268.80" y="373.60" fill="#7fb0ff">src/main.rs, src/mcp_audit.rs, src/usage.rs, src/pack.rs, src/gain.rs</text>
+<text xml:space="preserve" x="268.80" y="373.60" fill="#7fb0ff">src/tui.rs, src/compress.rs, src/tui/theme.rs, src/tui/widgets.rs, src/filters/blocks.</text>
 <text xml:space="preserve" x="991.20" y="373.60" fill="#3d4653">▐</text>
 <rect x="0.00" y="378.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="378.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="378.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="176.40" y="378.00" width="16.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="193.20" y="378.00" width="537.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="730.80" y="378.00" width="243.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="974.40" y="378.00" width="16.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="193.20" y="378.00" width="579.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="772.80" y="378.00" width="218.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="991.20" y="378.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="378.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="391.60" fill="#e6e9ee">   Audit           </text>
 <text xml:space="preserve" x="159.60" y="391.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="176.40" y="391.60" fill="#3d4653">- </text>
-<text xml:space="preserve" x="193.20" y="391.60" fill="#e6e9ee">hook.rs + gain.rs + compress.rs +12 — 179 symbols, cohesion 55% </text>
-<text xml:space="preserve" x="730.80" y="391.60" fill="#8f98a7">(711 internal / 576 crossing)</text>
+<text xml:space="preserve" x="193.20" y="391.60" fill="#e6e9ee">filters.rs + main.rs + cmd_filter.rs +28 — 186 symbols, cohesion 32% </text>
+<text xml:space="preserve" x="772.80" y="391.60" fill="#8f98a7">(420 internal / 903 crossi</text>
 <text xml:space="preserve" x="991.20" y="391.60" fill="#3d4653">▐</text>
 <rect x="0.00" y="396.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="396.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -266,66 +262,64 @@
 <rect x="991.20" y="396.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="396.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="159.60" y="409.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="168.00" y="409.60" fill="#e6e9ee">     key: trim, command, Tool, log_hook_event, run_hook, graph_search_and_relations_dedupe_duplica</text>
+<text xml:space="preserve" x="168.00" y="409.60" fill="#e6e9ee">     key: name, Dir, find, cmd_tokenmap, run_doctor, section                                      </text>
 <text xml:space="preserve" x="991.20" y="409.60" fill="#3d4653">▐</text>
 <rect x="0.00" y="414.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="414.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="414.00" width="100.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="268.80" y="414.00" width="621.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="890.40" y="414.00" width="100.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="268.80" y="414.00" width="688.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="957.60" y="414.00" width="33.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="991.20" y="414.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="414.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="159.60" y="427.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="168.00" y="427.60" fill="#e6e9ee">     files: </text>
-<text xml:space="preserve" x="268.80" y="427.60" fill="#7fb0ff">src/hook.rs, src/gain.rs, src/compress.rs, tests/hook_e2e.rs, src/store.rs</text>
+<text xml:space="preserve" x="268.80" y="427.60" fill="#7fb0ff">src/filters.rs, src/main.rs, src/cmd_filter.rs, src/chunker.rs, src/self_update.rs</text>
 <text xml:space="preserve" x="991.20" y="427.60" fill="#3d4653">▐</text>
 <rect x="0.00" y="432.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="432.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="432.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="176.40" y="432.00" width="16.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="193.20" y="432.00" width="546.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="739.20" y="432.00" width="243.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="982.80" y="432.00" width="16.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="193.20" y="432.00" width="571.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="764.40" y="432.00" width="226.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="991.20" y="432.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="432.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="159.60" y="445.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="176.40" y="445.60" fill="#3d4653">- </text>
-<text xml:space="preserve" x="193.20" y="445.60" fill="#e6e9ee">filters.rs + recall.rs + main.rs +26 — 153 symbols, cohesion 38% </text>
-<text xml:space="preserve" x="739.20" y="445.60" fill="#8f98a7">(341 internal / 568 crossing)</text>
+<text xml:space="preserve" x="193.20" y="445.60" fill="#e6e9ee">hook.rs + hook_e2e.rs + compress.rs +12 — 160 symbols, cohesion 56% </text>
+<text xml:space="preserve" x="764.40" y="445.60" fill="#8f98a7">(731 internal / 580 crossin</text>
 <rect x="0.00" y="450.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="450.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="450.00" width="831.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="450.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="159.60" y="463.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="168.00" y="463.60" fill="#e6e9ee">     key: Entry, Dir, key, digest, redact_credentials, sample_inputs                               </text>
+<text xml:space="preserve" x="168.00" y="463.60" fill="#e6e9ee">     key: trim, command, Tool, Action, run_hook, log_hook_event                                    </text>
 <rect x="0.00" y="468.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="468.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="468.00" width="100.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="268.80" y="468.00" width="630.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="898.80" y="468.00" width="100.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="268.80" y="468.00" width="663.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="932.40" y="468.00" width="67.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="468.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="159.60" y="481.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="168.00" y="481.60" fill="#e6e9ee">     files: </text>
-<text xml:space="preserve" x="268.80" y="481.60" fill="#7fb0ff">src/filters.rs, src/recall.rs, src/main.rs, src/redact.rs, src/artifacts.rs</text>
+<text xml:space="preserve" x="268.80" y="481.60" fill="#7fb0ff">src/hook.rs, tests/hook_e2e.rs, src/compress.rs, src/gain.rs, src/cmd_filter.rs</text>
 <rect x="0.00" y="486.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="486.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="486.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="176.40" y="486.00" width="16.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="193.20" y="486.00" width="159.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="352.80" y="486.00" width="235.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="588.00" y="486.00" width="243.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="831.60" y="486.00" width="168.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="193.20" y="486.00" width="756.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="949.20" y="486.00" width="42.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="991.20" y="486.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="486.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="159.60" y="499.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="176.40" y="499.60" fill="#3d4653">- </text>
-<text xml:space="preserve" x="193.20" y="499.60" fill="#7fb0ff">benchmark/samples/ </text>
-<text xml:space="preserve" x="352.80" y="499.60" fill="#e6e9ee">— 146 symbols, cohesion 75% </text>
-<text xml:space="preserve" x="588.00" y="499.60" fill="#8f98a7">(556 internal / 187 crossing)</text>
+<text xml:space="preserve" x="193.20" y="499.60" fill="#e6e9ee">user_service.rs + auth_middleware.py + database_client.ts +15 — 148 symbols, cohesion 69% </text>
+<text xml:space="preserve" x="949.20" y="499.60" fill="#8f98a7">(562 </text>
 <rect x="0.00" y="504.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="504.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="504.00" width="831.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="504.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="159.60" y="517.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="168.00" y="517.60" fill="#e6e9ee">     key: all, User, Role, UserService, list, update                                               </text>
+<text xml:space="preserve" x="168.00" y="517.60" fill="#e6e9ee">     key: all, items, User, Role, UserService, list                                                </text>
 <rect x="0.00" y="522.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="522.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="522.00" width="100.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -339,20 +333,20 @@
 <rect x="159.60" y="540.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="540.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="176.40" y="540.00" width="16.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="193.20" y="540.00" width="638.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="831.60" y="540.00" width="159.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="193.20" y="540.00" width="562.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="756.00" y="540.00" width="235.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="991.20" y="540.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="540.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="159.60" y="553.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="176.40" y="553.60" fill="#3d4653">- </text>
-<text xml:space="preserve" x="193.20" y="553.60" fill="#e6e9ee">compress.rs + workflow_e2e.rs + discover.rs +15 — 119 symbols, cohesion 63% </text>
-<text xml:space="preserve" x="831.60" y="553.60" fill="#8f98a7">(732 internal / 430</text>
+<text xml:space="preserve" x="193.20" y="553.60" fill="#e6e9ee">main.rs + filters.rs + compress.rs +18 — 147 symbols, cohesion 43% </text>
+<text xml:space="preserve" x="756.00" y="553.60" fill="#8f98a7">(475 internal / 635 crossing</text>
 <rect x="0.00" y="558.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="558.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="558.00" width="831.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="558.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="159.60" y="571.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="168.00" y="571.60" fill="#e6e9ee">     key: run, tokenix, Run, Sandbox, main, hook                                                   </text>
+<text xml:space="preserve" x="168.00" y="571.60" fill="#e6e9ee">     key: Entry, parse, build_filter_prompt, should_check_update_on_start, tui_target, Commands    </text>
 <rect x="0.00" y="576.00" width="1008.00" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="0.00" y="594.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="8.40" y="594.00" width="16.80" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>

@@ -208,7 +208,6 @@ struct Shell {
     /// In-flight background gain computation (async so the UI never freezes
     /// while `compute_gain`/`compute_global_gain` runs).
     gain_rx: Option<Receiver<GainView>>,
-    gain_cost: bool,
     gain_global: bool,
     /// Frame counter for the loading spinner shared by every async tab.
     spinner: usize,
@@ -270,8 +269,6 @@ pub struct Entry {
     pub usage_group: usize,
     /// All-projects scope (`--all-projects`, `--global`).
     pub global: bool,
-    /// Gain tab: start with the per-model cost table open (`--cost-estimate`).
-    pub gain_cost: bool,
 }
 
 impl Default for Entry {
@@ -280,7 +277,6 @@ impl Default for Entry {
             tab: Cmd::Stats,
             usage_group: 0,
             global: false,
-            gain_cost: false,
         }
     }
 }
@@ -352,7 +348,6 @@ fn new_shell(entry: Entry) -> Shell {
         usage_global: entry.global,
         gain_cache: None,
         gain_rx: None,
-        gain_cost: entry.gain_cost,
         gain_global: entry.global,
         spinner: 0,
         repo_root: proj_root.clone(),
@@ -839,7 +834,6 @@ impl Shell {
 
     fn key_gain(&mut self, code: KeyCode) {
         match code {
-            KeyCode::Char('c') => self.gain_cost = !self.gain_cost,
             KeyCode::Char('a') => {
                 self.gain_global = !self.gain_global;
                 self.gain_cache = None;
@@ -1482,7 +1476,7 @@ impl Shell {
             Cmd::Studio => {
                 &["  r  record     s  stop     g  generate a filter     x  delete (twice)"]
             }
-            Cmd::Gain => &["  c  cost table     a  all projects     r  recompute"],
+            Cmd::Gain => &["  a  all projects     r  recompute"],
             Cmd::Usage => &["  s  daily · model · blocks · project · session     a  all projects"],
             _ => &["  ↑ ↓ scroll · r re-run the command"],
         };
@@ -2014,68 +2008,6 @@ impl Shell {
             lines.push(Line::from(""));
         }
 
-        if self.gain_cost {
-            lines.push(Line::from(vec![
-                Span::styled("cost estimate", Style::default().add_modifier(bold)),
-                Span::styled("  · USD per 1M input tokens", Style::default().dim()),
-            ]));
-            lines.push(Line::from(
-                format!(
-                    "  {:<24}{:>8}{:>11}{:>11}{:>11}",
-                    "model", "$/1M in", "without", "with", "saved"
-                )
-                .dim(),
-            ));
-            for row in &s.cost_rows {
-                let price = crate::gain::MODELS
-                    .iter()
-                    .find(|m| m.name == row.model)
-                    .map(|m| m.input_per_1m)
-                    .unwrap_or(0.0);
-                let marker = if row.reference { " ★" } else { "" };
-                let name_style = if row.reference {
-                    Style::default().cyan().add_modifier(bold)
-                } else {
-                    Style::default()
-                };
-                let saved_style = if row.reference {
-                    green.add_modifier(bold)
-                } else {
-                    green
-                };
-                lines.push(Line::from(vec![
-                    Span::styled(
-                        format!("  {:<24}", format!("{}{}", row.model, marker)),
-                        name_style,
-                    ),
-                    Span::raw(format!("{:>8}", format!("${price:.2}"))),
-                    Span::styled(
-                        format!("{:>11}", format!("${:.4}", row.without_usd)),
-                        Style::default().yellow(),
-                    ),
-                    Span::styled(
-                        format!("{:>11}", format!("${:.4}", row.with_usd)),
-                        Style::default().cyan(),
-                    ),
-                    Span::styled(
-                        format!("{:>11}", format!("${:.4}", row.saved_usd)),
-                        saved_style,
-                    ),
-                ]));
-            }
-            lines.push(Line::from(
-                format!(
-                    "  ★ reference model · public provider prices collected {}",
-                    crate::gain::PRICING_COLLECTED_AT
-                )
-                .dim(),
-            ));
-        } else {
-            lines.push(Line::from(
-                "press c for the per-model cost estimate".to_string().dim(),
-            ));
-        }
-
         let scroll = self.scroll_for(lines.len(), area);
         f.render_widget(
             Paragraph::new(Text::from(lines))
@@ -2379,7 +2311,7 @@ impl Shell {
                         .to_string()
                 }
                 Cmd::Gain => {
-                    "←→: tab · ↑↓: scroll · c: cost · a: all-projects · r: refresh · q: quit"
+                    "←→: tab · ↑↓: scroll · a: all-projects · r: refresh · q: quit"
                         .to_string()
                 }
                 Cmd::Usage => format!(
@@ -2646,8 +2578,7 @@ fn headline_lines(lines: &mut Vec<Line>, s: &crate::gain::GainStats) {
             Style::default().dim(),
         ),
     ]));
-    // No dollar figure here: list-price $ ignores cache traffic, which
-    // dominates a real bill (see AGENTS.md, "`gain` reports tokens").
+    // No dollar figure here (see AGENTS.md, "`gain` reports tokens").
     let mut reduction = vec![Span::raw("   ")];
     reduction.extend(widgets::bar(s.pct_saved / 100.0, 28, Color::Green));
     lines.push(Line::from(reduction));
@@ -2682,8 +2613,7 @@ fn headline_lines(lines: &mut Vec<Line>, s: &crate::gain::GainStats) {
 
 /// The headline numbers of the Gain tab: saved, before → after, calls.
 ///
-/// No dollar figure here: list-price $ ignores cache traffic, which dominates a
-/// real bill (see AGENTS.md, "`gain` reports tokens").
+/// No dollar figure here (see AGENTS.md, "`gain` reports tokens").
 fn draw_gain_tiles(f: &mut Frame, area: Rect, s: &crate::gain::GainStats, scope: &str) {
     let cols = Layout::horizontal([
         Constraint::Fill(4),
@@ -3138,10 +3068,9 @@ mod tests {
 
     #[test]
     fn ctrl_c_quits_from_anywhere() {
-        let mut s = new_shell(Entry::tab(Cmd::Gain));
-        s.gain_cost = false;
+        let mut s = new_shell(Entry::tab(Cmd::Pack));
         assert!(ctrl(&mut s, 'c'));
-        assert!(!s.gain_cost, "Ctrl+C toggled the cost table");
+        assert!(!s.pack_changed, "Ctrl+C toggled the changed-files option");
         s.searching = true;
         assert!(ctrl(&mut s, 'c'));
     }
@@ -3223,7 +3152,6 @@ mod tests {
                 tab: *tab,
                 usage_group: 0,
                 global: false,
-                gain_cost: false,
             });
 
             // Show the new tabs doing something, not their first frame.
@@ -3274,12 +3202,10 @@ mod tests {
             tab: Cmd::Usage,
             usage_group: 2,
             global: true,
-            gain_cost: true,
         });
         assert!(s.cmd == Cmd::Usage);
         assert_eq!(s.usage_group, 2);
         assert!(s.usage_global && s.gain_global);
-        assert!(s.gain_cost);
         // The seeded state must reach the captured argv, not just the struct.
         assert_eq!(
             s.dyn_argv().unwrap(),
