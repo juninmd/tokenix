@@ -702,3 +702,180 @@ fn install_and_remove_opencode_v2_global_and_local_roundtrip() {
 
     let _ = std::fs::remove_dir_all(&base);
 }
+
+/// A home directory of its own, so an installer never touches the real one.
+#[cfg(all(feature = "agents-extra", unix))]
+struct AgentHome(std::path::PathBuf);
+
+#[cfg(all(feature = "agents-extra", unix))]
+impl AgentHome {
+    fn new(name: &str) -> Self {
+        let base = std::env::temp_dir().join(format!("tokenix-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(base.join("repo/.git")).unwrap();
+        std::fs::create_dir_all(base.join("home")).unwrap();
+        std::fs::create_dir_all(base.join("bin")).unwrap();
+        Self(base)
+    }
+
+    fn file(&self, rel: &str) -> std::path::PathBuf {
+        self.0.join("home").join(rel)
+    }
+
+    /// Run tokenix for this home, with no agent CLI on the PATH.
+    fn tokenix(&self, args: &[&str]) -> std::process::Output {
+        Command::new(env!("CARGO_BIN_EXE_tokenix"))
+            .args(args)
+            .current_dir(self.0.join("repo"))
+            .env("HOME", self.0.join("home"))
+            .env("USERPROFILE", self.0.join("home"))
+            .env("TOKENIX_HOME", self.0.join("tokenix_home"))
+            .env("PATH", self.0.join("bin"))
+            .env_remove("XDG_CONFIG_HOME")
+            .output()
+            .expect("run tokenix")
+    }
+}
+
+#[cfg(all(feature = "agents-extra", unix))]
+impl Drop for AgentHome {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[cfg(all(feature = "agents-extra", unix))]
+const HOOK_FILES: [&str; 5] = [
+    ".claude/settings.json",
+    ".copilot/hooks/tokenix.json",
+    ".codex/hooks.json",
+    ".config/opencode/plugins/tokenix.ts",
+    ".gemini/config/plugins/tokenix/hooks.json",
+];
+
+// On Windows the home directory comes from the system, not from the
+// environment, so only Unix can point the installers somewhere else.
+#[cfg(all(feature = "agents-extra", unix))]
+#[test]
+fn install_all_wires_every_agent_without_the_antigravity_cli() {
+    let home = AgentHome::new("install-all");
+    let claude = home.file(".claude/settings.json");
+    std::fs::create_dir_all(claude.parent().unwrap()).unwrap();
+    std::fs::write(&claude, "\u{feff}{\"language\": \"pt\"}").unwrap();
+
+    let out = home.tokenix(&["install-hook", "--tool", "all"]);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{stderr}");
+    for file in HOOK_FILES {
+        assert!(home.file(file).is_file(), "{file}");
+    }
+    let settings: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&claude).unwrap()).unwrap();
+    assert_eq!(settings["language"], "pt", "the user's settings are kept");
+
+    let out = home.tokenix(&["remove-hook", "--tool", "all"]);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{stderr}");
+    assert!(!home.file(".gemini/config/plugins/tokenix").exists());
+}
+
+#[cfg(all(feature = "agents-extra", unix))]
+#[test]
+fn install_all_reports_a_failed_agent_and_still_wires_the_others() {
+    let home = AgentHome::new("install-partial");
+    let claude = home.file(".claude/settings.json");
+    std::fs::create_dir_all(claude.parent().unwrap()).unwrap();
+    std::fs::write(&claude, "{ not json").unwrap();
+
+    let out = home.tokenix(&["install-hook", "--tool", "all"]);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(!out.status.success(), "a failure is never masked");
+    assert!(stderr.contains("fail Claude Code: "), "{stderr}");
+    assert!(stderr.contains("1 of 6 targets"), "{stderr}");
+    assert_eq!(std::fs::read_to_string(&claude).unwrap(), "{ not json");
+    for file in &HOOK_FILES[1..] {
+        assert!(home.file(file).is_file(), "{file}");
+    }
+}
+
+/// Codex calls its shell tool "Bash" on Windows too, where it runs PowerShell.
+#[test]
+fn a_powershell_agent_gets_a_powershell_rewrite() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_tokenix"))
+        .arg("hook")
+        .current_dir(isolated_home())
+        .env("TOKENIX_HOME", isolated_home())
+        .env("TOKENIX_HOOK_SHELL", "powershell")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let payload = r#"{"tool_name":"Bash","tool_input":{"command":"cargo test 'ação'"}}"#;
+    let mut stdin = child.stdin.take().unwrap();
+    stdin.write_all(payload.as_bytes()).unwrap();
+    drop(stdin);
+    let out = child.wait_with_output().unwrap();
+    let answer: serde_json::Value = serde_json::from_slice(&out.stdout).expect("a rewrite");
+    let command = answer["hookSpecificOutput"]["updatedInput"]["command"]
+        .as_str()
+        .unwrap();
+    assert!(command.starts_with("& '"), "{command}");
+    assert!(
+        command.ends_with("run --shell pwsh 'cargo test ''ação'''"),
+        "{command}"
+    );
+}
+
+/// The script Codex runs on Windows hands the rewritten command back, and
+/// PowerShell can run what it hands back.
+#[cfg(windows)]
+#[test]
+fn the_codex_script_returns_a_rewrite_that_powershell_runs() {
+    let dir = isolated_home().join("codex script");
+    std::fs::create_dir_all(&dir).unwrap();
+    let script = dir.join("tokenix-codex-hook.ps1");
+    let bin = env!("CARGO_BIN_EXE_tokenix").replace('\\', "/");
+    std::fs::write(
+        &script,
+        include_str!("../assets/tokenix-codex-hook.ps1").replace("@TOKENIX_BIN@", &bin),
+    )
+    .unwrap();
+    let rewrite = |command: &str| -> String {
+        let mut child = Command::new("powershell")
+            .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
+            .arg(&script)
+            .arg("pre")
+            .current_dir(&dir)
+            .env("TOKENIX_HOME", isolated_home())
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let payload = serde_json::json!({"tool_name": "Bash", "tool_input": {"command": command}});
+        let mut stdin = child.stdin.take().unwrap();
+        stdin.write_all(payload.to_string().as_bytes()).unwrap();
+        drop(stdin);
+        let out = child.wait_with_output().unwrap();
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(0), "{stderr}");
+        let answer: serde_json::Value = serde_json::from_slice(&out.stdout)
+            .unwrap_or_else(|e| panic!("{e}: {:?} {stderr}", String::from_utf8_lossy(&out.stdout)));
+        answer["hookSpecificOutput"]["updatedInput"]["command"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    };
+
+    let accents = rewrite("cargo test 'ação'");
+    assert!(accents.ends_with("'cargo test ''ação'''"), "{accents}");
+
+    let out = Command::new("powershell")
+        .args(["-NoProfile", "-Command", &rewrite("cargo test --help")])
+        .env("TOKENIX_HOME", isolated_home())
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "{text}");
+    assert!(text.contains("cargo"), "{text}");
+}

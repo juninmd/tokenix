@@ -203,6 +203,8 @@ struct Shell {
     /// Install is armed and awaiting an Enter confirm.
     stats_confirm: bool,
     stats_msg: Option<String>,
+    /// Why the last install action failed, one reason per line.
+    stats_errors: Vec<String>,
     // Gain page ------------------------------------------------------------
     gain_cache: Option<GainView>,
     /// In-flight background gain computation (async so the UI never freezes
@@ -344,6 +346,7 @@ fn new_shell(entry: Entry) -> Shell {
         stats_sel: 0,
         stats_confirm: false,
         stats_msg: None,
+        stats_errors: Vec::new(),
         usage_group: entry.usage_group,
         usage_global: entry.global,
         gain_cache: None,
@@ -1204,11 +1207,13 @@ impl Shell {
             KeyCode::Down | KeyCode::Char('j') => {
                 self.stats_confirm = false;
                 self.stats_msg = None;
+                self.stats_errors.clear();
                 self.stats_sel = (self.stats_sel + 1) % Self::STATS_ACTIONS;
             }
             KeyCode::Up | KeyCode::Char('k') => {
                 self.stats_confirm = false;
                 self.stats_msg = None;
+                self.stats_errors.clear();
                 self.stats_sel = (self.stats_sel + Self::STATS_ACTIONS - 1) % Self::STATS_ACTIONS;
             }
             KeyCode::PageDown => self.scroll = self.scroll.saturating_add(10),
@@ -1220,6 +1225,7 @@ impl Shell {
                 0 => self.request_index = true,
                 // Install / generate actions write files, so a second Enter confirms.
                 sel => {
+                    self.stats_errors.clear();
                     if self.stats_confirm {
                         match sel {
                             1 => self.run_install(),
@@ -1263,13 +1269,20 @@ impl Shell {
     }
 
     fn run_install(&mut self) {
-        let _ = capture(&["install-hook", "--tool", "all"]);
+        let report = capture_output(&["install-hook", "--tool", "all"]);
         self.agents = detect_agents();
-        let installed = self.agents.iter().filter(|a| a.installed).count();
-        self.stats_msg = Some(format!(
-            "Hooks installed · {installed}/{} agents wired.",
-            self.agents.len()
-        ));
+        let result = match report {
+            Ok(o) => install_report(
+                &self.agents,
+                o.status.success(),
+                &String::from_utf8_lossy(&o.stderr),
+            ),
+            Err(e) => Err(vec![e]),
+        };
+        (self.stats_msg, self.stats_errors) = match result {
+            Ok(msg) => (Some(msg), Vec::new()),
+            Err(lines) => (None, lines),
+        };
     }
 
     /// Self-execute `tokenix install-binary` and surface its (short) report.
@@ -1662,6 +1675,12 @@ impl Shell {
             lines.push(Line::from(
                 format!("⚠ {warn}. Enter confirms").yellow().bold(),
             ));
+        } else if !self.stats_errors.is_empty() {
+            lines.push(Line::default());
+            lines.extend(self.stats_errors.iter().enumerate().map(|(i, reason)| {
+                let mark = if i == 0 { "✗" } else { " " };
+                Line::from(format!("{mark} {reason}").red())
+            }));
         } else if let Some(msg) = &self.stats_msg {
             lines.push(Line::default());
             lines.push(Line::from(format!("✓ {msg}").green()));
@@ -2713,24 +2732,7 @@ fn short_path(p: &str) -> String {
 /// Run the tokenix binary again with `args` and return its stdout (stderr if
 /// stdout is empty). Output is plain text — colors auto-disable off a TTY.
 fn capture(args: &[&str]) -> String {
-    // `TOKENIX_SELF_EXE` overrides the self-exec target. Needed by the headless
-    // doc renderer: under `cargo test` the current exe is the test harness, so
-    // re-execing it yields nothing and report tabs render empty.
-    let exe = match std::env::var_os("TOKENIX_SELF_EXE") {
-        Some(p) => std::path::PathBuf::from(p),
-        None => match std::env::current_exe() {
-            Ok(p) => p,
-            Err(e) => return format!("cannot locate tokenix binary: {e}"),
-        },
-    };
-    match std::process::Command::new(exe)
-        .args(args)
-        // The child must print, never open another shell. Its stdout is a pipe
-        // (so the TTY gate already declines), but this makes it explicit and
-        // survives any future change to how the redirect is decided.
-        .env(NO_TUI_ENV, "1")
-        .output()
-    {
+    match capture_output(args) {
         Ok(o) => {
             let out = String::from_utf8_lossy(&o.stdout);
             if out.trim().is_empty() {
@@ -2739,8 +2741,59 @@ fn capture(args: &[&str]) -> String {
                 out.into_owned()
             }
         }
-        Err(e) => format!("failed to run `tokenix {}`: {e}", args.join(" ")),
+        Err(e) => e,
     }
+}
+
+/// Run this executable with `args` and keep its exit status and both streams.
+fn capture_output(args: &[&str]) -> Result<std::process::Output, String> {
+    // `TOKENIX_SELF_EXE` overrides the self-exec target. Needed by the headless
+    // doc renderer: under `cargo test` the current exe is the test harness, so
+    // re-execing it yields nothing and report tabs render empty.
+    let exe = match std::env::var_os("TOKENIX_SELF_EXE") {
+        Some(p) => std::path::PathBuf::from(p),
+        None => {
+            std::env::current_exe().map_err(|e| format!("cannot locate tokenix binary: {e}"))?
+        }
+    };
+    std::process::Command::new(exe)
+        .args(args)
+        // The child must print, never open another shell. Its stdout is a pipe
+        // (so the TTY gate already declines), but this makes it explicit and
+        // survives any future change to how the redirect is decided.
+        .env(NO_TUI_ENV, "1")
+        .output()
+        .map_err(|e| format!("failed to run `tokenix {}`: {e}", args.join(" ")))
+}
+
+/// What to show after `install-hook --tool all`: a success only when the command
+/// succeeded and every agent is wired, otherwise the count and the reasons.
+fn install_report(agents: &[AgentStatus], ok: bool, stderr: &str) -> Result<String, Vec<String>> {
+    let wired = agents.iter().filter(|a| a.installed).count();
+    let count = format!("{wired}/{} agents wired.", agents.len());
+    if ok && wired == agents.len() {
+        return Ok(format!("Hooks installed · {count}"));
+    }
+    let mut lines = vec![count];
+    lines.extend(
+        stderr
+            .lines()
+            .filter_map(|l| l.strip_prefix(crate::AGENT_FAILURE_PREFIX))
+            .map(String::from),
+    );
+    if lines.len() == 1 {
+        let missing: Vec<&str> = agents
+            .iter()
+            .filter(|a| !a.installed)
+            .map(|a| a.name)
+            .collect();
+        lines.push(if missing.is_empty() {
+            stderr.trim().to_string()
+        } else {
+            format!("still without a hook: {}", missing.join(", "))
+        });
+    }
+    Err(lines)
 }
 
 /// `capture` for an owned argv — used by the background report worker thread,
@@ -2894,19 +2947,8 @@ fn status(name: &'static str, candidates: &[(std::path::PathBuf, &str)]) -> Agen
 
 fn file_has_tokenix(path: &std::path::Path) -> bool {
     std::fs::read_to_string(path)
-        .map(|s| text_has_tokenix_hook(&s))
+        .map(|s| crate::has_tokenix_hook(&s))
         .unwrap_or(false)
-}
-
-/// True when the text carries a tokenix hook command. A bare `tokenix` word is
-/// not enough: a permission such as `Bash(tokenix *)` would report the agent as
-/// installed after its hook was removed. Matches `tokenix hook`, also as
-/// `tokenix\" hook` inside an escaped JSON string, and the header of the OpenCode
-/// plugin, which starts the binary without a command line.
-fn text_has_tokenix_hook(text: &str) -> bool {
-    text.contains("tokenix hook")
-        || text.contains("tokenix\\\" hook")
-        || text.starts_with("// Installed by `tokenix install-hook")
 }
 
 /// A path under the home directory, written with `~`.
@@ -2922,17 +2964,42 @@ mod tests {
     use super::*;
 
     #[test]
-    fn tokenix_permission_is_not_an_installed_hook() {
-        assert!(!text_has_tokenix_hook(
-            r#"{"permissions":{"allow":["Bash(tokenix *)"]}}"#
-        ));
-        assert!(text_has_tokenix_hook(r#"{"command":"tokenix hook"}"#));
-        assert!(text_has_tokenix_hook(
-            r#"{"command":"\"/bin/tokenix\" hook"}"#
-        ));
-        assert!(text_has_tokenix_hook(
-            "// Installed by `tokenix install-hook --tool opencode`\nimport x"
-        ));
+    fn install_report_is_a_success_only_when_every_agent_is_wired() {
+        let agents = |wired: usize| -> Vec<AgentStatus> {
+            ["Claude Code", "Codex"]
+                .into_iter()
+                .enumerate()
+                .map(|(i, name)| AgentStatus {
+                    name,
+                    installed: i < wired,
+                    scope: String::new(),
+                })
+                .collect()
+        };
+        assert_eq!(
+            install_report(&agents(2), true, ""),
+            Ok("Hooks installed · 2/2 agents wired.".to_string())
+        );
+        let failed = install_report(
+            &agents(1),
+            false,
+            "fail Codex: hooks.json is not valid JSON\nError: 1 of 6 targets could not be set up",
+        )
+        .unwrap_err();
+        assert_eq!(
+            failed,
+            ["1/2 agents wired.", "Codex: hooks.json is not valid JSON"]
+        );
+        // No reason was given: name the agents.
+        assert_eq!(
+            install_report(&agents(1), true, "").unwrap_err(),
+            ["1/2 agents wired.", "still without a hook: Codex"]
+        );
+        // Every hook is in place, but another target failed.
+        assert_eq!(
+            install_report(&agents(2), false, "fail MCP server: denied").unwrap_err(),
+            ["2/2 agents wired.", "MCP server: denied"]
+        );
     }
 
     #[test]

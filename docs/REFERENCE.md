@@ -137,7 +137,8 @@ between them, `cycles --format mermaid` draws the cyclic edges, and
 
 **`tokenix install-hook` / `remove-hook`:**
 `--tool <claude-code|copilot|codex|mcp|opencode|antigravity|all>` (default `all`),
-`--local`
+`--local`. With `all`, a target that fails is named on stderr (`fail <agent>: <reason>`), the
+others are still set up, and the exit code is not zero.
 
 **`tokenix conversation-audit`:** `--agent`, `--min-chars N` (5000), `--limit N`
 (30), `--json`, `--generate`

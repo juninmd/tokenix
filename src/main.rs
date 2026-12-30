@@ -912,11 +912,15 @@ fn load_agent_config(path: &Path) -> Result<serde_json::Value> {
     if !path.exists() {
         return Ok(serde_json::json!({}));
     }
-    let raw = std::fs::read_to_string(path)?;
+    let raw = anyhow::Context::with_context(std::fs::read_to_string(path), || {
+        format!("cannot read {}", path.display())
+    })?;
+    // Windows editors and PowerShell save UTF-8 with a byte order mark.
+    let raw = raw.trim_start_matches('\u{feff}');
     if raw.trim().is_empty() {
         return Ok(serde_json::json!({}));
     }
-    serde_json::from_str(&raw).map_err(|e| {
+    serde_json::from_str(raw).map_err(|e| {
         anyhow::anyhow!(
             "{} is not valid JSON ({e}) — refusing to overwrite it. \
              Fix or move the file, then re-run.",
@@ -2910,20 +2914,49 @@ fn cmd_install_hook(tool: Tool, local: bool) -> Result<()> {
         Tool::OpenCode => install_opencode(local)?,
         #[cfg(feature = "agents-extra")]
         Tool::Antigravity => install_antigravity(local)?,
-        Tool::All => {
-            install_claude_code(local)?;
-            #[cfg(feature = "agents-extra")]
-            install_copilot(local)?;
-            #[cfg(feature = "agents-extra")]
-            install_codex()?;
-            #[cfg(feature = "agents-extra")]
-            install_mcp_server()?;
-            #[cfg(feature = "agents-extra")]
-            install_opencode(local)?;
-            #[cfg(feature = "agents-extra")]
-            install_antigravity(local)?;
+        Tool::All => for_every_agent(
+            "set up",
+            &[
+                ("Claude Code", install_claude_code),
+                #[cfg(feature = "agents-extra")]
+                ("Copilot", install_copilot),
+                #[cfg(feature = "agents-extra")]
+                ("Codex", |_| install_codex()),
+                #[cfg(feature = "agents-extra")]
+                ("MCP server", |_| install_mcp_server()),
+                #[cfg(feature = "agents-extra")]
+                ("OpenCode", install_opencode),
+                #[cfg(feature = "agents-extra")]
+                ("Antigravity", install_antigravity),
+            ],
+            local,
+        )?,
+    }
+    Ok(())
+}
+
+/// One agent's name and the function that installs or removes its hook.
+type AgentStep = (&'static str, fn(bool) -> Result<()>);
+
+/// Starts the stderr line that names an agent whose step failed; the dashboard
+/// reads these lines to show the reason.
+const AGENT_FAILURE_PREFIX: &str = "fail ";
+
+/// Run every step even when one fails: a problem in one agent's configuration
+/// must not leave the agents after it without a hook. Any failure is an error.
+fn for_every_agent(done: &str, steps: &[AgentStep], local: bool) -> Result<()> {
+    let mut failed = 0;
+    for (agent, step) in steps {
+        if let Err(e) = step(local) {
+            failed += 1;
+            eprintln!("{AGENT_FAILURE_PREFIX}{agent}: {e:#}");
         }
     }
+    anyhow::ensure!(
+        failed == 0,
+        "{failed} of {} targets could not be {done}; the others were",
+        steps.len()
+    );
     Ok(())
 }
 
@@ -3006,22 +3039,60 @@ fn is_tokenix_hook_entry(entry: &serde_json::Value) -> bool {
     }
 }
 
-/// True when the executable of `cmd` is the tokenix binary, quoted or not.
-fn is_tokenix_command(cmd: &str) -> bool {
+/// Split a hook command into its executable, quoted or not, and the rest.
+fn split_executable(cmd: &str) -> Option<(&str, &str)> {
     let cmd = cmd.trim();
-    let exe = match cmd.strip_prefix('"') {
-        Some(rest) => match rest.split_once('"') {
-            Some((exe, _)) => exe,
-            None => return false,
-        },
-        None => cmd.split_whitespace().next().unwrap_or(""),
+    match cmd.strip_prefix('"') {
+        Some(rest) => rest.split_once('"'),
+        None => Some(cmd.split_once(char::is_whitespace).unwrap_or((cmd, ""))),
+    }
+}
+
+/// True when the executable of `cmd` is the tokenix binary, also under the
+/// name of a release download (`tokenix-windows-x86_64.exe`).
+fn is_tokenix_command(cmd: &str) -> bool {
+    let Some((exe, _)) = split_executable(cmd) else {
+        return false;
     };
     let base = exe
         .rsplit(['/', '\\'])
         .next()
         .unwrap_or(exe)
         .to_ascii_lowercase();
-    matches!(base.as_str(), "tokenix" | "tokenix.exe")
+    let stem = base.strip_suffix(".exe").unwrap_or(&base);
+    stem == "tokenix"
+        || ["tokenix-linux-", "tokenix-macos-", "tokenix-windows-"]
+            .iter()
+            .any(|release| stem.starts_with(release))
+}
+
+/// The script that Codex runs on Windows, which starts `tokenix hook`.
+#[cfg(any(feature = "agents-extra", feature = "tui", test))]
+const CODEX_HOOK_PS1: &str = "tokenix-codex-hook.ps1";
+
+/// True when an agent's hook file runs a tokenix hook. Another tokenix command
+/// (`tokenix usage --statusline`) or a permission that names it is not a hook.
+#[cfg(any(feature = "tui", test))]
+fn has_tokenix_hook(text: &str) -> bool {
+    fn runs_hook(value: &serde_json::Value) -> bool {
+        match value {
+            serde_json::Value::Object(map) => map.iter().any(|(key, value)| {
+                (key == "command" && value.as_str().is_some_and(is_hook_command))
+                    || runs_hook(value)
+            }),
+            serde_json::Value::Array(items) => items.iter().any(runs_hook),
+            _ => false,
+        }
+    }
+    fn is_hook_command(cmd: &str) -> bool {
+        cmd.contains(CODEX_HOOK_PS1)
+            || (is_tokenix_command(cmd)
+                && split_executable(cmd)
+                    .is_some_and(|(_, args)| args.trim_start().starts_with("hook")))
+    }
+    // The OpenCode plugin is a script, recognized by its header.
+    text.starts_with("// Installed by `tokenix install-hook")
+        || parse_jsonc(text).is_ok_and(|config| runs_hook(&config))
 }
 
 fn ensure_hooks_object(settings: &mut serde_json::Value) {
@@ -3318,7 +3389,7 @@ function tx-symbols {{ & "{tokenix_bin}" symbols @args }}
 
     #[cfg(windows)]
     {
-        let hook_ps1_path = codex_dir.join("tokenix-codex-hook.ps1");
+        let hook_ps1_path = codex_dir.join(CODEX_HOOK_PS1);
         std::fs::write(&hook_ps1_path, codex_hook_ps1(&tokenix_bin))?;
         println!(
             "{} Codex hook wrapper ->  {}",
@@ -3337,6 +3408,7 @@ function tx-symbols {{ & "{tokenix_bin}" symbols @args }}
         hooks_path.display()
     );
 
+    println!("  Codex runs a new hook only after you trust it: open /hooks in Codex");
     println!("  To activate shell helpers:");
     println!("    bash/zsh:   echo 'source ~/.codex/tokenix-init.sh' >> ~/.bashrc");
     println!("    PowerShell: echo '. ~/.codex/tokenix-init.ps1' >> $PROFILE");
@@ -3345,53 +3417,7 @@ function tx-symbols {{ & "{tokenix_bin}" symbols @args }}
 
 #[cfg(all(windows, feature = "agents-extra"))]
 fn codex_hook_ps1(tokenix_bin: &str) -> String {
-    format!(
-        r#"param(
-  [Parameter(Mandatory = $true)]
-    [ValidateSet("pre")]
-  [string]$Phase
-)
-
-$ErrorActionPreference = "SilentlyContinue"
-$inputJson = [Console]::In.ReadToEnd()
-$tokenix = "{tokenix_bin}"
-$subcommand = "hook"
-
-$psi = [System.Diagnostics.ProcessStartInfo]::new()
-$psi.FileName = $tokenix
-$psi.Arguments = $subcommand
-$psi.UseShellExecute = $false
-$psi.RedirectStandardInput = $true
-$psi.RedirectStandardOutput = $true
-$psi.RedirectStandardError = $true
-
-$proc = [System.Diagnostics.Process]::Start($psi)
-$proc.StandardInput.Write($inputJson)
-$proc.StandardInput.Close()
-
-$stdoutTask = $proc.StandardOutput.ReadToEndAsync()
-$stderrTask = $proc.StandardError.ReadToEndAsync()
-
-if (-not $proc.WaitForExit(10000)) {{
-  try {{ $proc.Kill() }} catch {{}}
-  exit 0
-}}
-
-$stdout = $stdoutTask.GetAwaiter().GetResult()
-$stderr = $stderrTask.GetAwaiter().GetResult()
-
-if ($proc.ExitCode -eq 2) {{
-  if (-not [string]::IsNullOrWhiteSpace($stderr)) {{
-    [Console]::Error.Write($stderr)
-  }} elseif (-not [string]::IsNullOrWhiteSpace($stdout)) {{
-    [Console]::Error.Write($stdout)
-  }}
-  exit 2
-}}
-
-exit 0
-"#
-    )
+    include_str!("../assets/tokenix-codex-hook.ps1").replace("@TOKENIX_BIN@", tokenix_bin)
 }
 
 #[cfg(all(windows, feature = "agents-extra"))]
@@ -3454,7 +3480,8 @@ fn upsert_codex_hook(slot: &mut serde_json::Value, hook: serde_json::Value) {
 #[cfg(any(feature = "agents-extra", test))]
 fn is_codex_tokenix_entry(entry: &serde_json::Value) -> bool {
     let s = entry.to_string();
-    s.contains("tokenix-codex-hook.ps1")
+    s.contains(CODEX_HOOK_PS1)
+        || is_tokenix_hook_entry(entry)
         || s.contains(r#"tokenix\" hook"#)
         || s.contains("tokenix hook")
 }
@@ -3474,19 +3501,23 @@ fn cmd_remove_hook(tool: Tool, local: bool) -> Result<()> {
         Tool::OpenCode => remove_opencode(local)?,
         #[cfg(feature = "agents-extra")]
         Tool::Antigravity => remove_antigravity(local)?,
-        Tool::All => {
-            remove_claude_code(local)?;
-            #[cfg(feature = "agents-extra")]
-            remove_copilot(local)?;
-            #[cfg(feature = "agents-extra")]
-            remove_codex()?;
-            #[cfg(feature = "agents-extra")]
-            remove_mcp_server()?;
-            #[cfg(feature = "agents-extra")]
-            remove_opencode(local)?;
-            #[cfg(feature = "agents-extra")]
-            remove_antigravity(local)?;
-        }
+        Tool::All => for_every_agent(
+            "cleaned up",
+            &[
+                ("Claude Code", remove_claude_code),
+                #[cfg(feature = "agents-extra")]
+                ("Copilot", remove_copilot),
+                #[cfg(feature = "agents-extra")]
+                ("Codex", |_| remove_codex()),
+                #[cfg(feature = "agents-extra")]
+                ("MCP server", |_| remove_mcp_server()),
+                #[cfg(feature = "agents-extra")]
+                ("OpenCode", remove_opencode),
+                #[cfg(feature = "agents-extra")]
+                ("Antigravity", remove_antigravity),
+            ],
+            local,
+        )?,
     }
     Ok(())
 }
@@ -3497,8 +3528,7 @@ fn remove_claude_code(local: bool) -> Result<()> {
         println!("{} Claude Code settings not found.", "~".yellow());
         return Ok(());
     }
-    let raw = std::fs::read_to_string(&settings_path)?;
-    let mut settings: serde_json::Value = serde_json::from_str(&raw)?;
+    let mut settings = load_agent_config(&settings_path)?;
     // Use the non-vivifying helper: indexing `settings["hooks"]["PostToolUse"]`
     // with IndexMut would INSERT a `"PostToolUse": null` for a missing key, which
     // is exactly the null hook event the install path strips (Claude Code chokes
@@ -4147,8 +4177,7 @@ fn remove_mcp_server() -> Result<()> {
         return Ok(());
     }
 
-    let raw = std::fs::read_to_string(&config_path)?;
-    let mut config: serde_json::Value = serde_json::from_str(&raw)?;
+    let mut config = load_agent_config(&config_path)?;
 
     if let Some(servers) = config["mcpServers"].as_object_mut() {
         if servers.remove("tokenix").is_some() {
@@ -4208,15 +4237,21 @@ fn write_antigravity_plugin(plugin_dir: &Path, hook_cmd: &str) -> Result<()> {
     Ok(())
 }
 
+/// Run `agy plugin <args>`. `false` when the Antigravity CLI is not installed:
+/// the app and the IDE load the plugin directory without it.
 #[cfg(feature = "agents-extra")]
-fn run_agy_plugin(args: &[&str]) -> Result<()> {
-    let output = std::process::Command::new("agy")
+fn run_agy_plugin(args: &[&str]) -> Result<bool> {
+    let output = match std::process::Command::new("agy")
         .args(["plugin"])
         .args(args)
         .output()
-        .map_err(|e| anyhow::anyhow!("Cannot run Antigravity CLI (`agy`): {e}"))?;
+    {
+        Ok(output) => output,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(e) => anyhow::bail!("Cannot run Antigravity CLI (`agy`): {e}"),
+    };
     if output.status.success() {
-        return Ok(());
+        return Ok(true);
     }
     let stderr = String::from_utf8_lossy(&output.stderr);
     Err(anyhow::anyhow!(
@@ -4245,7 +4280,9 @@ fn install_antigravity(local: bool) -> Result<()> {
         if staging_dir.starts_with(std::env::temp_dir()) {
             let _ = std::fs::remove_dir_all(&staging_dir);
         }
-        result?;
+        if !result? {
+            write_antigravity_plugin(&plugin_dir, &hook_cmd)?;
+        }
         run_agy_plugin(&["validate", &plugin_dir.to_string_lossy()])?;
         let legacy_dir = legacy_antigravity_plugin_dir(&home);
         if legacy_dir.exists() {
@@ -4273,7 +4310,9 @@ fn remove_antigravity(local: bool) -> Result<()> {
     let plugin_dir = antigravity_plugin_dir(&home, &repo_root, local);
 
     if !local && plugin_dir.exists() {
-        run_agy_plugin(&["uninstall", "tokenix"])?;
+        if !run_agy_plugin(&["uninstall", "tokenix"])? {
+            std::fs::remove_dir_all(&plugin_dir)?;
+        }
         let legacy_dir = legacy_antigravity_plugin_dir(&home);
         if legacy_dir.exists() {
             std::fs::remove_dir_all(legacy_dir)?;
@@ -4898,6 +4937,35 @@ mod tests {
     }
 
     #[test]
+    fn installed_hooks_are_recognized_on_every_platform() {
+        for command in [
+            "tokenix hook",
+            "\"/usr/local/bin/tokenix\" hook",
+            "\"C:/Users/me/AppData/Local/tokenix/bin/tokenix.exe\" hook",
+            "\"C:/Users/me/bin/tokenix.exe\" hook-antigravity",
+            "\"C:/Users/me/Downloads/tokenix-windows-x86_64.exe\" hook",
+            "powershell -NoProfile -File \"C:/Users/me/.codex/tokenix-codex-hook.ps1\" pre",
+        ] {
+            let config = serde_json::json!({"hooks": {"PreToolUse": [{"hooks": [
+                {"type": "command", "command": command}
+            ]}]}});
+            assert!(has_tokenix_hook(&config.to_string()), "{command}");
+            let with_bom = format!("\u{feff}{config}");
+            assert!(has_tokenix_hook(&with_bom), "{command} with a BOM");
+        }
+        assert!(has_tokenix_hook(
+            "// Installed by `tokenix install-hook --tool opencode`\nimport x"
+        ));
+        for other in [
+            r#"{"permissions":{"allow":["Bash(tokenix *)"]}}"#,
+            r#"{"statusLine":{"command":"tokenix usage --statusline"}}"#,
+            r#"{"command":"/home/me/tokenix/scripts/guard.sh hook"}"#,
+        ] {
+            assert!(!has_tokenix_hook(other), "{other}");
+        }
+    }
+
+    #[test]
     fn update_check_runs_for_interactive_cli_but_not_agent_or_update_commands() {
         assert!(should_check_update_on_start(None));
         assert!(should_check_update_on_start(Some(&parse(&[
@@ -5067,6 +5135,7 @@ mod tests {
         assert!(ps1.contains("exit 0"));
         assert!(ps1.contains("exit 2"));
         assert!(ps1.contains("ReadToEndAsync()"));
+        assert!(ps1.contains("[Console]::Out.Write($stdout)"));
     }
 
     #[cfg(feature = "agents-extra")]
