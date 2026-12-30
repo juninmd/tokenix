@@ -1,0 +1,56 @@
+[filters.ffmpeg]
+description = "Compact ffmpeg and ffprobe output: no build information"
+match_command = "^ff(?:mpeg|probe)\\b"
+passthrough_when_emptied = true
+strip_ansi = true
+filter_stderr = true
+strip_lines_matching = [
+  "^\\s*$",
+  "^ff(?:mpeg|probe) version .* Copyright",
+  "^\\s+built with ",
+  "^\\s+configuration: --",
+  "^\\s+lib(?:avutil|avcodec|avformat|avdevice|avfilter|swscale|swresample|postproc)\\s+\\d+\\.",
+  "^Press \\[q\\] to stop",
+]
+
+# No build information.
+[[filters.ffmpeg.short]]
+after = "ffmpeg"
+add = ["-hide_banner"]
+unless = ["-hide_banner", "-version", "-buildconf"]
+
+[[filters.ffmpeg.short]]
+after = "ffprobe"
+add = ["-hide_banner"]
+unless = ["-hide_banner", "-version", "-buildconf"]
+
+[[tests.ffmpeg]]
+name = "streams kept, build information dropped"
+command = "ffprobe a.mp4"
+input = """
+ffprobe version 6.1.1 Copyright (c) 2007-2023 the FFmpeg developers
+  built with gcc 13 (Ubuntu 13.2.0-23ubuntu3)
+  configuration: --prefix=/usr --enable-gpl --enable-libx264
+  libavutil      58. 29.100 / 58. 29.100
+  libavcodec     60. 31.102 / 60. 31.102
+Input #0, mov,mp4, from 'a.mp4':
+  Duration: 00:00:01.00, start: 0.000000, bitrate: 70 kb/s
+  Stream #0:0: Video: h264, yuv444p, 320x240, 61 kb/s, 25 fps
+"""
+expected = """
+Input #0, mov,mp4, from 'a.mp4':
+  Duration: 00:00:01.00, start: 0.000000, bitrate: 70 kb/s
+  Stream #0:0: Video: h264, yuv444p, 320x240, 61 kb/s, 25 fps"""
+
+[[tests.ffmpeg]]
+name = "error kept"
+command = "ffmpeg -i nope.mp4 out.mp4"
+input = """
+[in#0 @ 0x5631aed1be00] Error opening input: No such file or directory
+Error opening input file nope.mp4.
+Error opening input files: No such file or directory
+"""
+expected = """
+[in#0 @ 0x5631aed1be00] Error opening input: No such file or directory
+Error opening input file nope.mp4.
+Error opening input files: No such file or directory"""

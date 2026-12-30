@@ -1,0 +1,40 @@
+[filters.yt-dlp]
+description = "Compact yt-dlp output"
+match_command = "^yt-dlp\\b"
+passthrough_when_emptied = true
+strip_ansi = true
+filter_stderr = true
+strip_lines_matching = [
+  "^\\s*$",
+  "^\\[download\\]\\s+\\d{1,2}\\.\\d%",
+]
+
+# No progress.
+[[filters.yt-dlp.short]]
+after = "yt-dlp"
+add = ["--no-progress"]
+unless = ["--no-progress", "--progress", "-q", "--quiet", "-j", "-J", "--dump-json", "--dump-single-json", "--version", "--help", "-h"]
+
+[[tests.yt-dlp]]
+name = "result kept"
+input = """
+[youtube] abc: Downloading webpage
+[download] Destination: a.mp4
+[download]   1.0% of   10.00MiB at    2.00MiB/s ETA 00:05
+[download]  50.0% of   10.00MiB at    2.00MiB/s ETA 00:02
+[download] 100% of   10.00MiB in 00:00:05 at 2.00MiB/s
+"""
+expected = """
+[youtube] abc: Downloading webpage
+[download] Destination: a.mp4
+[download] 100% of   10.00MiB in 00:00:05 at 2.00MiB/s"""
+
+[[tests.yt-dlp]]
+name = "error kept"
+input = """
+[generic] Extracting URL: http://127.0.0.1:8991/
+ERROR: Unsupported URL: http://127.0.0.1:8991/
+"""
+expected = """
+[generic] Extracting URL: http://127.0.0.1:8991/
+ERROR: Unsupported URL: http://127.0.0.1:8991/"""

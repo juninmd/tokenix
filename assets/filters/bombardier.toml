@@ -1,0 +1,60 @@
+[filters.bombardier]
+description = "Compact bombardier load-test output"
+match_command = "^bombardier\\b"
+passthrough_when_emptied = true
+strip_ansi = true
+strip_lines_matching = [
+  "^\\s*$",
+  "^\\s*\\d+ / \\d+\\s+[\\d.]+%",
+  "^Done!$",
+]
+
+# The target and the result, not the progress.
+[[filters.bombardier.short]]
+after = "bombardier"
+add = ["-p", "intro,result"]
+unless = ["-p", "--print", "-q", "--no-print", "-o", "--format"]
+
+[[tests.bombardier]]
+name = "result kept"
+input = """
+Bombarding http://127.0.0.1:8991/ with 500 request(s) using 5 connection(s)
+ 21 / 500    4.20% 104/s 00m04s
+ 44 / 500    8.80% 109/s 00m04s
+Statistics        Avg      Stdev        Max
+  Reqs/sec        93.61     141.19    1285.94
+  Latency       49.72ms   205.01ms      2.07s
+  HTTP codes:
+    1xx - 0, 2xx - 499, 3xx - 0, 4xx - 0, 5xx - 1
+    others - 0
+  Throughput:    51.78KB/s
+"""
+expected = """
+Bombarding http://127.0.0.1:8991/ with 500 request(s) using 5 connection(s)
+Statistics        Avg      Stdev        Max
+  Reqs/sec        93.61     141.19    1285.94
+  Latency       49.72ms   205.01ms      2.07s
+  HTTP codes:
+    1xx - 0, 2xx - 499, 3xx - 0, 4xx - 0, 5xx - 1
+    others - 0
+  Throughput:    51.78KB/s"""
+
+[[tests.bombardier]]
+name = "connection errors kept"
+input = """
+Statistics        Avg      Stdev        Max
+  Reqs/sec         0.00       0.00       0.00
+  HTTP codes:
+    1xx - 0, 2xx - 0, 3xx - 0, 4xx - 0, 5xx - 0
+    others - 500
+  Errors:
+    dial tcp 127.0.0.1:9: connect: connection refused - 500
+"""
+expected = """
+Statistics        Avg      Stdev        Max
+  Reqs/sec         0.00       0.00       0.00
+  HTTP codes:
+    1xx - 0, 2xx - 0, 3xx - 0, 4xx - 0, 5xx - 0
+    others - 500
+  Errors:
+    dial tcp 127.0.0.1:9: connect: connection refused - 500"""

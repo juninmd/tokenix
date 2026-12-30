@@ -16,6 +16,12 @@ strip_lines_matching = [
 ]
 on_empty = "tofu plan: no changes detected"
 
+# No refresh progress; the plan, warnings and errors stay.
+[[filters.tofu-plan.short]]
+after = "tofu plan"
+add = ["-concise"]
+unless = ["-concise", "-json"]
+
 [[tests.tofu-plan]]
 name = "changes plan keeps resource diff and Plan summary"
 input = """

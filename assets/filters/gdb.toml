@@ -1,0 +1,51 @@
+[filters.gdb]
+description = "gdb output without the license notice"
+match_command = "^gdb\\b"
+passthrough_when_emptied = true
+strip_ansi = true
+strip_lines_matching = [
+  "^\\s*$",
+  "^GNU gdb \\(",
+  "^Copyright \\(C\\) \\d+ Free Software Foundation",
+  "^License GPLv3\\+",
+  "^This is free software: you are free",
+  "^There is NO WARRANTY",
+  "^Type \"show (?:copying|configuration)\"",
+  "^This GDB was configured as",
+  "^For bug reporting instructions",
+  "^<https://www\\.gnu\\.org/software/gdb/bugs/>",
+  "^Find the GDB manual",
+  "^\\s+<http://www\\.gnu\\.org/software/gdb/documentation/>",
+  "^For help, type \"help\"",
+  "^Type \"apropos word\"",
+]
+
+# No license notice.
+[[filters.gdb.short]]
+after = "gdb"
+add = ["-q"]
+unless = ["-q", "-quiet", "--quiet", "-silent", "--silent", "--version", "-v", "--configuration"]
+
+[[tests.gdb]]
+name = "backtrace kept"
+input = """
+GNU gdb (Ubuntu 15.1-1ubuntu1) 15.1
+Copyright (C) 2024 Free Software Foundation, Inc.
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading symbols from ./a.out...
+Program received signal SIGSEGV, Segmentation fault.
+#0  0x0000555555555131 in main () at a.c:4
+"""
+expected = """
+Reading symbols from ./a.out...
+Program received signal SIGSEGV, Segmentation fault.
+#0  0x0000555555555131 in main () at a.c:4"""
+
+[[tests.gdb]]
+name = "missing program kept"
+input = """
+nope: No such file or directory.
+"""
+expected = """
+nope: No such file or directory."""

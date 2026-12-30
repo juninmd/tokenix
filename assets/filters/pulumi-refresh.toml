@@ -26,6 +26,12 @@ strip_lines_matching = [
 ]
 on_empty = "pulumi refresh: no drift"
 
+# No progress dots.
+[[filters.pulumi-refresh.short]]
+after = "pulumi refresh"
+add = ["--suppress-progress"]
+unless = ["--suppress-progress", "--json", "-j"]
+
 [[tests.pulumi-refresh]]
 name = "strips refresh header and passes drift rows"
 input = """

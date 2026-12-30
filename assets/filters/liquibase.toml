@@ -19,6 +19,12 @@ strip_lines_matching = [
   "^\\s*##"
 ]
 
+# No banner.
+[[filters.liquibase.short]]
+after = "liquibase"
+add = ["--show-banner=false"]
+unless = ["--show-banner", "--version", "--help"]
+
 [[tests.liquibase]]
 name = "strip ascii banner and info logs from subcommand"
 input = '''

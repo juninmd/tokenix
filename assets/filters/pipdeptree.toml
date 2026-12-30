@@ -7,6 +7,12 @@ strip_lines_matching = [
 ]
 on_empty = "pipdeptree: no dependencies"
 
+# Plain indentation instead of box-drawing characters.
+[[filters.pipdeptree.short]]
+after = "pipdeptree"
+add = ["--encoding", "ascii"]
+unless = ["--encoding", "--charset", "--json", "--json-tree", "--mermaid", "--graph-output", "-o", "--output"]
+
 [[tests.pipdeptree]]
 name = "tree kept and bounded"
 input = """

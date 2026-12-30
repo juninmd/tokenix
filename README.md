@@ -45,7 +45,7 @@
 
 | ⚡ Local Code Index | 🌲 Tree-sitter Symbol Graph | ✂️ Deterministic Output Filters |
 |:---|:---|:---|
-| A SQLite index of every file, chunked by symbol. It is not a search engine: it only feeds the symbol graph, outlines and `pack` (who calls what, where a symbol lives). No model, no background process, zero external services. | Deep AST symbol parsing with PageRank importance, bidirectional caller/callee tracing, and diff blast-radius impact analysis. | 536 bundled filters that ask each tool for its short format and remove known noise, with no line limits and no masked errors or exit codes. |
+| A SQLite index of every file, chunked by symbol. It is not a search engine: it only feeds the symbol graph, outlines and `pack` (who calls what, where a symbol lives). No model, no background process, zero external services. | Deep AST symbol parsing with PageRank importance, bidirectional caller/callee tracing, and diff blast-radius impact analysis. | 558 bundled filters that ask each tool for its short format and remove known noise, with no line limits and no masked errors or exit codes. |
 
 | 🛡️ Zero-Trust Security | 📉 Measured Token Savings | 🔌 Universal Agent Compatibility |
 |:---|:---|:---|
@@ -319,7 +319,7 @@ open a UI.
 | **Pack** | The budgeted repo map (`tokenix pack`), ready to paste: `b` budget · `p` profile · `c` changed files only · `y` copy |
 | **Gain** | Tokens removed with a reduction bar, split by source and by command. `a` all projects · `r` refresh |
 | **Usage** | Absolute token spend from agent transcripts, with the cost when the agent logs one. `s` cycles daily · model · 5-hour blocks · project · session |
-| **Filters** | All 536 bundled filters by tool, with a live input → output preview and a per-filter token gauge |
+| **Filters** | All 558 bundled filters by tool, with a live input → output preview and a per-filter token gauge |
 | **Studio** | Record → preview → generate filters. Ranks the biggest unfiltered token sinks first (`⚠`), marks filtered commands (`✓`) and recordings (`●`) |
 | **Tokenmap** | The repository as a tree weighted by token count, heaviest paths first |
 | **Discover** | Replays the current filters over past agent output: savings you could have had, plus commands no filter covers |
@@ -356,11 +356,11 @@ model.** The measurements are reproducible. They are *not* a claim about your bi
 | `tokenix read` outline vs the whole file, 31 real files (opt-in, not applied by the hook) | 346,892 → 58,154 | **83.2%** | `tokenix benchmark` |
 | Outline + targeted symbol workflow | 55,020 → 17,384 | **68.4%** | `tokenix benchmark` |
 | Command filters, verbose output | 1,891 → 331 | **82.5%** | `cargo test verbose_real_output -- --nocapture` |
-| Command filters, full golden corpus (1,173 cases) | 47,528 → 30,732 | **35.3%** | `cargo test filters_deliver_aggregate_token_savings -- --nocapture` |
+| Command filters, full golden corpus (1,218 cases) | 50,136 → 32,377 | **35.4%** | `cargo test filters_deliver_aggregate_token_savings -- --nocapture` |
 
 Baselines assume the agent would have read the whole file; there is no holdout group, so these are token measurements, not a causal effect. The benchmark rows use a small synthetic set from this repo and `benchmark/samples`, not a foreign codebase.
 
-Golden filter cases reproduce their expected output byte for byte (**1,173/1,173**).
+Golden filter cases reproduce their expected output byte for byte (**1,218/1,218**).
 
 <details>
 <summary><b>Why there is no dollar figure, and how to read these numbers</b></summary>
@@ -379,7 +379,7 @@ README reports tokens and calls them tokens. Cache-aware cost accounting is the 
 roadmap item. [`docs/research/2026-08-token-economy.md`](docs/research/2026-08-token-economy.md)
 has the full evidence review.
 
-- **The 35.3% corpus figure is pessimistic on purpose.** Half the golden corpus is
+- **The 35.4% corpus figure is pessimistic on purpose.** Half the golden corpus is
   failure-path cases a filter must pass through *unfiltered*, so errors are never
   masked as success.
 - **`tokenix benchmark`'s command arm reports about 26%** because its sample
@@ -544,7 +544,7 @@ between them, `cycles --format mermaid` draws the cyclic edges, and
 
 ## 🔧 Output filters
 
-536 bundled filters, 1,173 golden cases. **No filter limits lines.** Output is reduced
+558 bundled filters, 1,218 golden cases. **No filter limits lines.** Output is reduced
 in three steps, and each one only sees what the previous step left:
 
 1. **Ask the tool for its short format.** `git status` runs as

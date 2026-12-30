@@ -1,0 +1,42 @@
+[filters.papermill]
+description = "Compact papermill output"
+match_command = "^papermill\\b"
+passthrough_when_emptied = true
+strip_ansi = true
+filter_stderr = true
+strip_lines_matching = [
+  "^\\s*$",
+  "^Executing:\\s+\\d+%",
+]
+
+# No progress.
+[[filters.papermill.short]]
+after = "papermill"
+add = ["--no-progress-bar"]
+unless = ["--no-progress-bar", "--progress-bar", "--version", "--help"]
+
+[[tests.papermill]]
+name = "paths kept"
+input = """
+Input Notebook:  a.ipynb
+Output Notebook: b.ipynb
+Executing:   0%|          | 0/3 [00:00<?, ?cell/s]
+Executing: 100%|██████████| 3/3 [00:02<00:00,  1.20cell/s]
+"""
+expected = """
+Input Notebook:  a.ipynb
+Output Notebook: b.ipynb"""
+
+[[tests.papermill]]
+name = "failed cell kept"
+input = """
+papermill.exceptions.PapermillExecutionError:
+---------------------------------------------------------------------------
+Exception encountered at \"In [2]\":
+NameError: name 'x' is not defined
+"""
+expected = """
+papermill.exceptions.PapermillExecutionError:
+---------------------------------------------------------------------------
+Exception encountered at "In [2]":
+NameError: name 'x' is not defined"""

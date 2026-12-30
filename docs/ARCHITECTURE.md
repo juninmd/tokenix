@@ -295,7 +295,7 @@ shown there was run against the real binary; keep it that way.
 ## Output filters
 
 Resolution: `<repo>/.tokenix/filters` (trust-gated) → `~/.tokenix/filters` →
-bundled. Currently **536 filters / 1,173 golden cases**.
+bundled. Currently **558 filters / 1,218 golden cases**.
 
 **Hot path uses `load_filters_for_command()`, not `load_all_filters()`.** A
 prefilter narrows candidates before any regex compiles; `find_filter` matches via

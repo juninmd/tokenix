@@ -8,6 +8,12 @@ strip_lines_matching = [
 ]
 on_empty = "pmd: no violations"
 
+# No progress.
+[[filters.pmd.short]]
+after = "pmd check"
+add = ["--no-progress"]
+unless = ["--no-progress", "--progress"]
+
 [[tests.pmd]]
 name = "violations kept"
 input = """

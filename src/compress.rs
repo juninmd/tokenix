@@ -1004,7 +1004,20 @@ fn compress_command_streams(
         done.text = keep_final_newline(raw, done.text);
         done
     };
-    (stream(stdout_raw, false), stream(stderr_raw, true))
+    let stdout = stream(stdout_raw, false);
+    // A stream of nothing but named noise is shown when it is all there is, in
+    // case a rule was wrong. Beside the real output it says nothing.
+    if !stdout.text.trim().is_empty()
+        && crate::filters::is_only_known_noise(command_str, stderr_raw)
+    {
+        let nothing = Shaped {
+            text: String::new(),
+            kind: Kind::Whole,
+            omitted: true,
+        };
+        return (stdout, nothing);
+    }
+    (stdout, stream(stderr_raw, true))
 }
 
 /// Filters rejoin lines without a trailing terminator. When the agent's
@@ -1824,6 +1837,22 @@ mod tests {
             out, fake_compiler_error,
             "retrieve output must pass through untouched"
         );
+    }
+
+    #[test]
+    fn standard_error_with_only_named_noise_is_dropped_beside_real_output() {
+        let noise = "ChkTeX v1.7.8 - Copyright 1995-96 Jens T. Berger Thielemann.\n";
+        let run = |out: &str, err: &str| {
+            let (o, e) = compress_command_streams("chktex a.tex", out, err, false, None);
+            (o.text, e.text)
+        };
+        let found = "Warning 1 in a.tex line 3: Command terminated with space.\n";
+        assert_eq!(run(found, noise), (found.to_string(), String::new()));
+        // Alone, it is the only thing the agent would get to read.
+        assert!(run("", noise).1.contains("ChkTeX"));
+        // One line that no rule names keeps its place.
+        let mixed = format!("{noise}chktex: ERROR -- cannot open b.tex\n");
+        assert!(run(found, &mixed).1.contains("cannot open b.tex"));
     }
 
     #[test]

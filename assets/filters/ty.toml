@@ -9,6 +9,12 @@ strip_lines_matching = [
   "^ty \\d+\\.\\d+",
 ]
 
+# One line per finding, without the source excerpt.
+[[filters.ty.short]]
+after = "ty check"
+add = ["--output-format", "concise"]
+unless = ["--output-format", "--watch", "-W"]
+
 [[tests.ty]]
 name = "strips noise, keeps diagnostics"
 input = """

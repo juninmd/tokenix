@@ -11,6 +11,12 @@ strip_lines_matching = [
   "^Volume serial number",
 ]
 
+# Plain branches instead of box-drawing characters.
+[[filters.tree.short]]
+after = "tree"
+add = ["--charset", "ascii"]
+unless = ["--charset", "-J", "-X", "-H", "-A", "-S", "-i"]
+
 [[tests.tree]]
 name = "keeps bounded path map"
 command = "tree /A"

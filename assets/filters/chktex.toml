@@ -1,0 +1,39 @@
+[filters.chktex]
+description = "Compact ChkTeX output"
+match_command = "^chktex\\b"
+passthrough_when_emptied = true
+strip_ansi = true
+filter_stderr = true
+strip_lines_matching = [
+  "^\\s*$",
+  "^ChkTeX v\\d",
+  "^Compiled with PCRE",
+  "^See the manual for how to suppress",
+  "^The manual is available at",
+]
+
+[[tests.chktex]]
+name = "warnings and total kept"
+input = """
+Warning 26 in t1.tex line 3: You ought to remove spaces in front of punctuation.
+Hello ... world  
+     ^
+ChkTeX v1.7.8 - Copyright 1995-96 Jens T. Berger Thielemann.
+Compiled with PCRE regex support.
+No errors printed; 1 warning printed; No user suppressed warnings; No line suppressed warnings.
+See the manual for how to suppress some or all of these warnings/errors.
+The manual is available at https://www.nongnu.org/chktex/ChkTeX.pdf
+"""
+expected = """
+Warning 26 in t1.tex line 3: You ought to remove spaces in front of punctuation.
+Hello ... world  
+     ^
+No errors printed; 1 warning printed; No user suppressed warnings; No line suppressed warnings."""
+
+[[tests.chktex]]
+name = "missing file kept"
+input = """
+chktex: ERROR -- Unable to open the TeX file \"nope.tex\".
+"""
+expected = """
+chktex: ERROR -- Unable to open the TeX file "nope.tex"."""

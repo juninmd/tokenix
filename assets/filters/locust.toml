@@ -9,6 +9,12 @@ strip_lines_matching = [
   "^\\s*-{3,}",
 ]
 
+# Only the final statistics, not a table every two seconds.
+[[filters.locust.short]]
+after = "locust"
+add = ["--only-summary"]
+unless = ["--only-summary", "--print-stats", "--headful"]
+
 [[tests.locust]]
 name = "stats table kept, logs dropped"
 input = """

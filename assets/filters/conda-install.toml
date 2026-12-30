@@ -17,6 +17,47 @@ strip_lines_matching = [
   "^\\s*\\S+\\s+\\|\\s+\\d+ KB",
 ]
 
+# No progress.
+[[filters.conda-install.short]]
+after = "conda install"
+add = ["-q"]
+unless = ["-q", "--quiet", "--json"]
+
+[[filters.conda-install.short]]
+after = "conda create"
+add = ["-q"]
+unless = ["-q", "--quiet", "--json"]
+
+[[filters.conda-install.short]]
+after = "conda update"
+add = ["-q"]
+unless = ["-q", "--quiet", "--json"]
+
+[[filters.conda-install.short]]
+after = "conda remove"
+add = ["-q"]
+unless = ["-q", "--quiet", "--json"]
+
+[[filters.conda-install.short]]
+after = "mamba install"
+add = ["-q"]
+unless = ["-q", "--quiet", "--json"]
+
+[[filters.conda-install.short]]
+after = "mamba create"
+add = ["-q"]
+unless = ["-q", "--quiet", "--json"]
+
+[[filters.conda-install.short]]
+after = "mamba update"
+add = ["-q"]
+unless = ["-q", "--quiet", "--json"]
+
+[[filters.conda-install.short]]
+after = "mamba remove"
+add = ["-q"]
+unless = ["-q", "--quiet", "--json"]
+
 [[tests.conda-install]]
 name = "install plan kept, churn dropped"
 input = """

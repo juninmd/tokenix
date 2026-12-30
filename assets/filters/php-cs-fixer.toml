@@ -1,0 +1,60 @@
+[filters.php-cs-fixer]
+description = "Compact PHP CS Fixer output"
+match_command = "\\bphp-cs-fixer\\b"
+passthrough_when_emptied = true
+strip_ansi = true
+filter_stderr = true
+strip_lines_matching = [
+  "^\\s*$",
+  "^If you need help while solving warnings",
+  "^No PHP version requirement found in composer\\.json",
+  "^PHP CS Fixer \\d.* by ",
+  "^PHP runtime: ",
+  "^Running analysis on ",
+  "^Using cache file ",
+  "^\\s*\\d+/\\d+ \\[",
+]
+
+# No progress.
+[[filters.php-cs-fixer.short]]
+after = "php-cs-fixer fix"
+add = ["--show-progress=none"]
+unless = ["--show-progress", "--format", "-q", "--quiet"]
+
+[[filters.php-cs-fixer.short]]
+after = "php-cs-fixer check"
+add = ["--show-progress=none"]
+unless = ["--show-progress", "--format", "-q", "--quiet"]
+
+[[tests.php-cs-fixer]]
+name = "files to fix kept"
+input = """
+   1) src/T1.php
+
+Found 1 of 4 files that can be fixed in 0.006 seconds, 18.00 MB memory used
+If you need help while solving warnings, ask at https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/discussions/, we will help you!
+
+PHP CS Fixer 3.95.33 Adalbertus by Fabien Potencier, Dariusz Ruminski and contributors.
+PHP runtime: 8.3.6
+Loaded config default from \".php-cs-fixer.dist.php\".
+Running analysis on 3 cores with 10 files per process.
+ 0/1 [░░░░░░░░░░░░░░░░░░░░░░░░░░░░]   0%
+ 1/1 [▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓] 100%
+"""
+expected = """
+   1) src/T1.php
+Found 1 of 4 files that can be fixed in 0.006 seconds, 18.00 MB memory used
+Loaded config default from ".php-cs-fixer.dist.php"."""
+
+[[tests.php-cs-fixer]]
+name = "files that could not be parsed kept"
+input = """
+Found 0 of 1 files that can be fixed in 0.004 seconds, 18.00 MB memory used
+
+Files that were not fixed due to errors reported during linting before fixing:
+   1) src/Broken.php
+"""
+expected = """
+Found 0 of 1 files that can be fixed in 0.004 seconds, 18.00 MB memory used
+Files that were not fixed due to errors reported during linting before fixing:
+   1) src/Broken.php"""

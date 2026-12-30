@@ -14,6 +14,22 @@ strip_lines_matching = [
 ]
 on_empty = "aws s3: ok (no transfers)"
 
+# No progress.
+[[filters.aws-s3.short]]
+after = "aws s3 cp"
+add = ["--no-progress"]
+unless = ["--no-progress", "--quiet", "--only-show-errors"]
+
+[[filters.aws-s3.short]]
+after = "aws s3 sync"
+add = ["--no-progress"]
+unless = ["--no-progress", "--quiet", "--only-show-errors"]
+
+[[filters.aws-s3.short]]
+after = "aws s3 mv"
+add = ["--no-progress"]
+unless = ["--no-progress", "--quiet", "--only-show-errors"]
+
 [[tests.aws-s3]]
 name = "sync keeps transfer results, drops progress"
 command = "aws s3 sync dist s3://acme-assets"

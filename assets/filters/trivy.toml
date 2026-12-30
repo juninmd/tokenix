@@ -16,6 +16,32 @@ strip_lines_matching = [
 ]
 
 
+# No progress.
+[[filters.trivy.short]]
+after = "trivy image"
+add = ["--no-progress"]
+unless = ["--no-progress", "--quiet", "-q"]
+
+[[filters.trivy.short]]
+after = "trivy filesystem"
+add = ["--no-progress"]
+unless = ["--no-progress", "--quiet", "-q"]
+
+[[filters.trivy.short]]
+after = "trivy fs"
+add = ["--no-progress"]
+unless = ["--no-progress", "--quiet", "-q"]
+
+[[filters.trivy.short]]
+after = "trivy repository"
+add = ["--no-progress"]
+unless = ["--no-progress", "--quiet", "-q"]
+
+[[filters.trivy.short]]
+after = "trivy repo"
+add = ["--no-progress"]
+unless = ["--no-progress", "--quiet", "-q"]
+
 [[tests.trivy]]
 name = "findings kept, progress dropped"
 input = """

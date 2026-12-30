@@ -1,0 +1,37 @@
+[filters.markuplint]
+description = "Compact markuplint output"
+match_command = "^(?:npx\\s+)?markuplint\\b"
+passthrough_when_emptied = true
+strip_ansi = true
+strip_lines_matching = [
+  "^\\s*$",
+]
+
+# Grouped by file, without the source excerpt.
+[[filters.markuplint.short]]
+after = "markuplint"
+add = ["-f", "Simple"]
+unless = ["-f", "--format"]
+
+[[tests.markuplint]]
+name = "findings kept"
+input = """
+<markuplint> site/i1.html: ✗
+  2:74 ✖  The \"color\" attribute is deprecated  deprecated-attr
+  2:68 ✖  The \"font\" element is obsolete       deprecated-element
+
+  1:1  ✖  Require doctype                      doctype
+"""
+expected = """
+<markuplint> site/i1.html: ✗
+  2:74 ✖  The "color" attribute is deprecated  deprecated-attr
+  2:68 ✖  The "font" element is obsolete       deprecated-element
+  1:1  ✖  Require doctype                      doctype"""
+
+[[tests.markuplint]]
+name = "missing configuration kept"
+input = """
+Error: Config file not found: ./markuplint.json
+"""
+expected = """
+Error: Config file not found: ./markuplint.json"""

@@ -1,0 +1,35 @@
+[filters.feroxbuster]
+description = "Compact feroxbuster output"
+match_command = "^feroxbuster\\b"
+passthrough_when_emptied = true
+strip_ansi = true
+strip_lines_matching = [
+  "^\\s*$",
+]
+
+# No banner and progress bars.
+[[filters.feroxbuster.short]]
+after = "feroxbuster"
+add = ["--quiet"]
+unless = ["--quiet", "-q", "--silent", "--json", "--version", "-V", "--help"]
+
+[[tests.feroxbuster]]
+name = "results kept"
+input = """
+200      GET       12l       34w      512c http://127.0.0.1:8991/a.json
+
+301      GET        7l       11w      162c http://127.0.0.1:8991/js => http://127.0.0.1:8991/js/
+"""
+expected = """
+200      GET       12l       34w      512c http://127.0.0.1:8991/a.json
+301      GET        7l       11w      162c http://127.0.0.1:8991/js => http://127.0.0.1:8991/js/"""
+
+[[tests.feroxbuster]]
+name = "unreachable target kept"
+input = """
+Could not connect to http://127.0.0.1:9/, skipping...
+ERROR: Could not connect to any target provided
+"""
+expected = """
+Could not connect to http://127.0.0.1:9/, skipping...
+ERROR: Could not connect to any target provided"""

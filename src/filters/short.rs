@@ -75,17 +75,26 @@ impl Shortened {
         [stderr, stdout].iter().any(|text| {
             text.lines().take(40).any(|line| {
                 let lower = line.to_lowercase();
-                self.flags.iter().any(|flag| {
-                    let bare = flag
-                        .split('=')
-                        .next()
-                        .unwrap_or(flag)
-                        .trim_start_matches('-');
-                    lower.contains(&bare.to_lowercase())
-                }) && complaint.iter().any(|c| lower.contains(c))
+                self.flags.iter().any(|flag| names(line, flag))
+                    && complaint.iter().any(|c| lower.contains(c))
             })
         })
     }
+}
+
+/// The line talks about `flag`. Tools name a long flag with or without the
+/// dashes; a single letter only counts alone, or any sentence would name it.
+fn names(line: &str, flag: &str) -> bool {
+    let bare = flag
+        .split('=')
+        .next()
+        .unwrap_or(flag)
+        .trim_start_matches('-');
+    if bare.chars().count() > 1 {
+        return line.to_lowercase().contains(&bare.to_lowercase());
+    }
+    line.split(|c: char| !c.is_ascii_alphanumeric() && c != '-')
+        .any(|word| word.trim_start_matches('-') == bare)
 }
 
 /// The same command asking for the short output, or `None` when no part of it
@@ -295,10 +304,15 @@ fn matches(words: &[(usize, String)], after: &str) -> Option<usize> {
             return words.get(at - 1).map(|(end, _)| *end);
         }
         i += match (name, get(i + 1)) {
-            ("env" | "time" | "npx" | "bunx" | "pnpx" | "command" | "nice", _) => 1,
+            (
+                "env" | "time" | "npx" | "bunx" | "pnpx" | "uvx" | "command" | "nice" | "nohup"
+                | "sudo" | "doas",
+                _,
+            ) => 1,
             ("timeout", Some(d)) if d.starts_with(|c: char| c.is_ascii_digit()) => 2,
             ("uv" | "poetry" | "pipenv" | "pdm" | "rye" | "hatch", Some("run")) => 2,
             ("pnpm" | "yarn" | "bundle", Some("exec")) => 2,
+            ("pnpm" | "yarn", Some("dlx")) | ("bun", Some("x")) => 2,
             ("python" | "python3" | "py", Some("-m")) => 2,
             _ if super::is_env_assignment(word) => 1,
             _ => return None,
@@ -407,6 +421,34 @@ mod tests {
             "a.py:1:1: F401 `os` imported but unused\nFound 1 error.",
             ""
         ));
+    }
+
+    #[test]
+    fn privilege_and_download_runners_are_looked_through() {
+        let apt = [form("apt-get install", &["-q"], &[])];
+        assert_eq!(
+            shorten_with("sudo apt-get install -y jq", &apt).map(|s| s.command),
+            Some("sudo apt-get install -q -y jq".into())
+        );
+        assert_eq!(shorten_with("sudo -u x apt-get install jq", &apt), None);
+        let ty = [form("ty check", &["--output-format", "concise"], &[])];
+        for runner in ["uvx", "pnpm dlx", "bun x"] {
+            assert_eq!(
+                shorten_with(&format!("{runner} ty check ."), &ty).map(|s| s.command),
+                Some(format!("{runner} ty check --output-format concise ."))
+            );
+        }
+    }
+
+    #[test]
+    fn a_single_letter_flag_is_not_found_inside_other_words() {
+        let s = shorten_with(
+            "apt-get install x",
+            &[form("apt-get install", &["-q"], &[])],
+        )
+        .expect("shortened");
+        assert!(s.refused("", "E: Command line option 'q' [from -q] is unknown."));
+        assert!(!s.refused("", "E: Unknown package required by quilt"));
     }
 
     #[test]

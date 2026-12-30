@@ -15,6 +15,17 @@ strip_lines_matching = [
   "^\\s*│ ",
 ]
 
+# Path:line:col, severity, rule and message; the scan summary stays.
+[[filters.semgrep.short]]
+after = "semgrep scan"
+add = ["--emacs"]
+unless = ["--emacs", "--vim", "--json", "--sarif", "--text", "--gitlab-sast", "--gitlab-secrets", "--junit-xml", "--output", "-o", "--test", "--validate"]
+
+[[filters.semgrep.short]]
+after = "semgrep"
+add = ["--emacs"]
+unless = ["--emacs", "--vim", "--json", "--sarif", "--text", "--gitlab-sast", "--gitlab-secrets", "--junit-xml", "--output", "-o", "--test", "--validate", "ci", "login", "logout", "lsp", "mcp", "publish", "show", "test", "validate", "install-semgrep-pro", "--version", "--help"]
+
 [[tests.semgrep]]
 name = "findings kept"
 input = """

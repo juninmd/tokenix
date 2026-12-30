@@ -1,0 +1,39 @@
+[filters.clang]
+description = "Compact clang and clang++ output: no source excerpt, fix-its and totals kept"
+match_command = "^clang(?:\\+\\+)?(?:-\\d+)?(?:\\s|$)"
+passthrough_when_emptied = true
+strip_ansi = true
+filter_stderr = true
+strip_lines_matching = [
+  "^\\s*$",
+  "^\\s*\\d+ \\| ",
+  "^\\s+\\|[\\s~^]*$",
+]
+
+[[tests.clang]]
+name = "diagnostics, fix-it and total kept"
+input = """
+c1.c:2:24: error: incompatible integer to pointer conversion initializing 'char *' with an expression of type 'int' [-Wint-conversion]
+    2 | int main(){int x; char*p=3; printf(\"%d\",\"s\"); return y1;}
+      |                        ^ ~
+c1.c:2:41: warning: format specifies type 'int' but the argument has type 'char *' [-Wformat]
+    2 | int main(){int x; char*p=3; printf(\"%d\",\"s\"); return y1;}
+      |                                     ~~  ^~~
+      |                                     %s
+1 warning and 1 error generated.
+"""
+expected = """
+c1.c:2:24: error: incompatible integer to pointer conversion initializing 'char *' with an expression of type 'int' [-Wint-conversion]
+c1.c:2:41: warning: format specifies type 'int' but the argument has type 'char *' [-Wformat]
+      |                                     %s
+1 warning and 1 error generated."""
+
+[[tests.clang]]
+name = "linker error kept"
+input = """
+/usr/bin/ld: /tmp/main.o: undefined reference to 'missing_func'
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+"""
+expected = """
+/usr/bin/ld: /tmp/main.o: undefined reference to 'missing_func'
+clang: error: linker command failed with exit code 1 (use -v to see invocation)"""

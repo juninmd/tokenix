@@ -1,0 +1,47 @@
+[filters.luacheck]
+description = "Compact luacheck output"
+match_command = "^luacheck\\b"
+passthrough_when_emptied = true
+strip_ansi = true
+strip_lines_matching = [
+  "^\\s*$",
+  "^Checking .+ OK$",
+]
+
+# No line per clean file; findings and the total stay.
+[[filters.luacheck.short]]
+after = "luacheck"
+add = ["-q"]
+unless = ["-q", "-qq", "-qqq", "--quiet", "--formatter"]
+
+[[tests.luacheck]]
+name = "findings and total kept"
+input = """
+Checking a1.lua                                   2 warnings
+
+    a1.lua:1:7: unused variable x
+    a1.lua:2:7: accessing undefined variable y
+
+Checking ok1.lua                                  OK
+
+Total: 2 warnings / 0 errors in 2 files
+"""
+expected = """
+Checking a1.lua                                   2 warnings
+    a1.lua:1:7: unused variable x
+    a1.lua:2:7: accessing undefined variable y
+Total: 2 warnings / 0 errors in 2 files"""
+
+[[tests.luacheck]]
+name = "syntax error kept"
+input = """
+Checking b.lua                                    1 error
+
+    b.lua:3:1: expected 'end' near <eof>
+
+Total: 0 warnings / 1 error in 1 file
+"""
+expected = """
+Checking b.lua                                    1 error
+    b.lua:3:1: expected 'end' near <eof>
+Total: 0 warnings / 1 error in 1 file"""

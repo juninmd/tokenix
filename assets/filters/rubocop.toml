@@ -3,11 +3,20 @@ description = "Compact RuboCop output — offenses by file"
 match_command = "^rubocop\\b"
 passthrough_when_emptied = true
 strip_ansi = true
+filter_stderr = true
 strip_lines_matching = [
   "^\\s*$",
   "^Inspecting",
   "^\\.{10,}$",
   "^\\.+$",
+  # Advice about cops of newer versions, about 200 blocks, on every run.
+  "^The following cops were added to RuboCop, but are not configured",
+  "^Please also note that you can (?:also )?opt-in to new cops",
+  "^\\s*AllCops:$",
+  "^\\s+NewCops: enable$",
+  "^[A-Z]\\w+(?:/\\w+)+: # new in ",
+  "^  Enabled: true$",
+  "^For more information: https://docs\\.rubocop\\.org/rubocop/versioning",
 ]
 
 # One line per offense, grouped by file, with the total.
@@ -46,3 +55,27 @@ Inspecting 5 files
 5 files inspected, no offenses detected
 """
 expected = "5 files inspected, no offenses detected"
+
+[[tests.rubocop]]
+name = "advice about new cops dropped, offense kept"
+input = """
+The following cops were added to RuboCop, but are not configured. Please set Enabled to either `true` or `false` in your `.rubocop.yml` file.
+
+Please also note that you can opt-in to new cops by default by adding this to your config:
+  AllCops:
+    NewCops: enable
+
+Gemspec/AddRuntimeDependency: # new in 1.65
+  Enabled: true
+Style/ItBlockParameter: # new in 1.75
+  Enabled: true
+For more information: https://docs.rubocop.org/rubocop/versioning.html
+== a.rb ==
+C:  1:  5: [Correctable] Style/StringLiterals: Prefer single-quoted strings.
+
+1 file inspected, 1 offense detected, 1 offense autocorrectable
+"""
+expected = """
+== a.rb ==
+C:  1:  5: [Correctable] Style/StringLiterals: Prefer single-quoted strings.
+1 file inspected, 1 offense detected, 1 offense autocorrectable"""

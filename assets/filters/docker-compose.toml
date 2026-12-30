@@ -19,6 +19,17 @@ strip_lines_matching = [
   "^\\s*=> (?:CACHED |\\[internal\\] )",
 ]
 
+# No progress while pulling images.
+[[filters.docker-compose.short]]
+after = "docker compose run"
+add = ["--quiet-pull"]
+unless = ["--quiet-pull"]
+
+[[filters.docker-compose.short]]
+after = "docker compose create"
+add = ["--quiet-pull"]
+unless = ["--quiet-pull"]
+
 [[tests.docker-compose]]
 name = "failure shown"
 input = """

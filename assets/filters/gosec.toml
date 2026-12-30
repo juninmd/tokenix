@@ -11,6 +11,12 @@ strip_lines_matching = [
 ]
 
 
+# Findings and summary, without one log line per file.
+[[filters.gosec.short]]
+after = "gosec"
+add = ["-quiet"]
+unless = ["-quiet", "-fmt", "-out", "-stdout", "-verbose"]
+
 [[tests.gosec]]
 name = "finding keeps location line and source snippet"
 input = """

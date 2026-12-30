@@ -1,0 +1,59 @@
+[filters.deptrac]
+description = "Compact Deptrac output"
+match_command = "\\bdeptrac\\b"
+passthrough_when_emptied = true
+strip_ansi = true
+filter_stderr = true
+strip_lines_matching = [
+  "^\\s*$",
+  "^\\s*-{3,}[\\s-]*$",
+  "^\\s*\\d+/\\d+ \\[",
+]
+
+# No progress.
+[[filters.deptrac.short]]
+after = "deptrac analyse"
+add = ["--no-progress"]
+unless = ["--no-progress", "-q", "--quiet"]
+
+[[filters.deptrac.short]]
+after = "deptrac analyze"
+add = ["--no-progress"]
+unless = ["--no-progress", "-q", "--quiet"]
+
+[[tests.deptrac]]
+name = "violations and totals kept"
+input = """
+ -------------------------- ------------------------------------ 
+  Reason                     A                                    
+ -------------------------- ------------------------------------ 
+  DependsOnDisallowedLayer   A1 must not depend on B1             
+                             src/A1.php:1                         
+ -------------------------- ------------------------------------ 
+
+  Report
+  Violations           1
+  Errors               0
+
+ 2/2 [▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓] 100%
+"""
+expected = """
+  Reason                     A                                    
+  DependsOnDisallowedLayer   A1 must not depend on B1             
+                             src/A1.php:1                         
+  Report
+  Violations           1
+  Errors               0"""
+
+[[tests.deptrac]]
+name = "missing configuration kept"
+input = """
+In CannotLoadConfiguration.php line 29:
+
+  No Deptrac config found. Expected one of \"deptrac.php\" or \"deptrac.yaml\" in
+   the current directory.
+"""
+expected = """
+In CannotLoadConfiguration.php line 29:
+  No Deptrac config found. Expected one of "deptrac.php" or "deptrac.yaml" in
+   the current directory."""

@@ -26,6 +26,12 @@ strip_lines_matching = [
 ]
 on_empty = "pulumi up: no changes"
 
+# No progress dots.
+[[filters.pulumi-up.short]]
+after = "pulumi up"
+add = ["--suppress-progress"]
+unless = ["--suppress-progress", "--json", "-j"]
+
 [[tests.pulumi-up]]
 name = "strips update header and url banner"
 input = """

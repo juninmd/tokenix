@@ -1,0 +1,33 @@
+[filters.wpscan]
+description = "Compact WPScan output"
+match_command = "^wpscan\\b"
+passthrough_when_emptied = true
+strip_ansi = true
+strip_lines_matching = [
+  "^\\s*$",
+]
+
+# No banner.
+[[filters.wpscan.short]]
+after = "wpscan"
+add = ["--no-banner"]
+unless = ["--no-banner", "--banner", "--format", "-f", "--version", "--help", "-h", "--hh"]
+
+[[tests.wpscan]]
+name = "finding kept"
+input = """
+[+] URL: http://127.0.0.1:8991/ [127.0.0.1]
+
+[!] The version is out of date, the latest version is 6.9
+"""
+expected = """
+[+] URL: http://127.0.0.1:8991/ [127.0.0.1]
+[!] The version is out of date, the latest version is 6.9"""
+
+[[tests.wpscan]]
+name = "aborted scan kept"
+input = """
+Scan Aborted: The remote website is up, but does not seem to be running WordPress.
+"""
+expected = """
+Scan Aborted: The remote website is up, but does not seem to be running WordPress."""

@@ -12,6 +12,12 @@ strip_lines_matching = [
 ]
 
 
+# One line per finding, also when the configuration asks for excerpts.
+[[filters.mypy.short]]
+after = "mypy"
+add = ["--no-pretty"]
+unless = ["--pretty", "--no-pretty", "--output", "-O"]
+
 [[tests.mypy]]
 name = "errors shown"
 input = """

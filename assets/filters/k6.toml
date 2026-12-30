@@ -15,6 +15,12 @@ strip_lines_matching = [
   "^\\s+/  \\\\",
 ]
 
+# No banner and progress; thresholds, checks and metrics stay.
+[[filters.k6.short]]
+after = "k6 run"
+add = ["--quiet"]
+unless = ["--quiet", "-q", "--verbose", "-v"]
+
 [[tests.k6]]
 name = "checks and metrics kept, banner dropped"
 input = """
