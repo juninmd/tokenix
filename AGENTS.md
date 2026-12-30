@@ -5,7 +5,8 @@ Rust CLI that gives AI coding agents compact repository context: a local SQLite 
 Code, Copilot, Codex, Antigravity and OpenCode. No embeddings, no text search, and no model
 unless the user configures a reader (`~/.tokenix/reader.toml`, off by default).
 
-- User docs: `README.md` and one guide per agent in `docs/agents/`.
+- User docs: `README.md` (short, for a first visit), `docs/REFERENCE.md` (every command, flag,
+  variable and tab) and one guide per agent in `docs/agents/`.
 - The short output format of each tool: `docs/SHORT_FORMATS.md`.
 - Internals and the reasons behind them: `docs/ARCHITECTURE.md`. Read its section for the
   part you are changing before you change it.
@@ -21,6 +22,7 @@ cargo clippy --all-targets --locked -- -D warnings                  # lean build
 cargo clippy --all-targets --all-features --locked -- -D warnings   # full build
 ./scripts/verify.sh                       # every CI gate locally, in CI order
 ./scripts/readme-prints.sh                # redraws the README dashboard images
+python3 scripts/readme-hero.py            # redraws the README header
 ```
 
 Cargo features: the default build is the agent core (hook, MCP, index, graph, filters).
@@ -113,7 +115,8 @@ echo '{"tool_name":"Read","tool_input":{"file_path":"src/main.rs"}}' | tokenix h
 echo '{"tool_name":"Bash","tool_input":{"command":"cargo test"}}' | tokenix hook; echo $?
 ```
 
-**Change a feature.** Update `README.md` in the same change, plus the guide in `docs/agents/`
+**Change a feature.** Update `docs/REFERENCE.md` in the same change, and `README.md` when it
+mentions the feature, plus the guide in `docs/agents/`
 when an installer or an agent's payload changes, and `docs/ARCHITECTURE.md` when a design
 decision does.
 

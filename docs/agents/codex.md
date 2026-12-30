@@ -66,4 +66,4 @@ This strips the instructions block, deletes the helper files and removes only th
 `tokenix` entries from `hooks.json`. Delete the `source` line from your shell
 profile yourself.
 
-[← Back to the README](../../README.md#-agent-guides)
+[← Back to the README](../../README.md#connect-your-agent)

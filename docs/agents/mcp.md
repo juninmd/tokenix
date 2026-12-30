@@ -68,4 +68,4 @@ results. It leaves tool schemas alone, so per-tool permissions keep working:
 }
 ```
 
-[← Back to the README](../../README.md#-agent-guides)
+[← Back to the README](../../README.md#connect-your-agent)

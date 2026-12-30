@@ -25,13 +25,18 @@ pushd "$work/tokenix" >/dev/null
 "$bin" index . >/dev/null
 
 # Real commands through the real pipeline: this is what the Gain tab adds up. Diffs stay
-# in src: one that redrew these images would inflate the savings shown.
-for cmd in "git status" "git log -20" "git log -5 --stat" "git diff HEAD~3 -- src" "git show HEAD -- src" \
-  "cargo tree" "cargo metadata --format-version 1 --no-deps" "ls -la src" "git log -20" "git branch -a"; do
+# small: one large enough to become an outline would inflate the savings shown.
+for cmd in "git status" "git log -20" "git log -5 --stat" "git diff HEAD~1 -- src" "git show HEAD --stat" \
+  "cargo test --locked --bin tokenix" "cargo tree" "cargo metadata --format-version 1 --no-deps" "ls -la src" "git log -20" "git branch -a"; do
   "$bin" run "$cmd" >/dev/null 2>&1 || true
 done
-# The Doctor tab reads the agents of this home, so give it an empty one.
-HOME="$work/home" "$tests" render_docs_svg --ignored --quiet
+# Stats and Doctor read the agents of this home, so give them a fresh one, already set up.
+# Antigravity is left out: its installer needs its own CLI.
+for agent in claude-code codex copilot opencode; do
+  HOME="$work/home" "$bin" install-hook --tool "$agent" >/dev/null
+done
+mkdir -p "$work/home/.local/bin"
+HOME="$work/home" PATH="$work/home/.local/bin:$PATH" "$tests" render_docs_svg --ignored --quiet
 popd >/dev/null
 cp "$work"/tokenix/.github/prints/*.svg .github/prints/
 

@@ -10,7 +10,7 @@
 <rect x="999.60" y="0.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="8.40" y="13.60" fill="#e6e9ee" font-weight="bold">token</text>
 <text xml:space="preserve" x="50.40" y="13.60" fill="#5ccfe6" font-weight="bold">ix</text>
-<text xml:space="preserve" x="67.20" y="13.60" fill="#8f98a7">  v3.4.1</text>
+<text xml:space="preserve" x="67.20" y="13.60" fill="#8f98a7">  v5.0.0</text>
 <text xml:space="preserve" x="134.40" y="13.60" fill="#e6e9ee">                                                                                 tokenix</text>
 <text xml:space="preserve" x="873.60" y="13.60" fill="#87d96c">  ● </text>
 <text xml:space="preserve" x="907.20" y="13.60" fill="#8f98a7">index fresh</text>
@@ -21,30 +21,30 @@
 <rect x="92.40" y="36.00" width="67.20" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="36.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="36.00" width="67.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="235.20" y="36.00" width="58.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="294.00" y="36.00" width="50.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="235.20" y="36.00" width="67.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="302.40" y="36.00" width="42.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="344.40" y="36.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="352.80" y="36.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="361.20" y="36.00" width="33.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="394.80" y="36.00" width="42.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="436.80" y="36.00" width="193.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="361.20" y="36.00" width="50.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="411.60" y="36.00" width="58.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="470.40" y="36.00" width="159.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="630.00" y="36.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="638.40" y="36.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="646.80" y="36.00" width="109.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="756.00" y="36.00" width="151.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="907.20" y="36.00" width="92.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="756.00" y="36.00" width="210.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="966.00" y="36.00" width="33.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="36.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="8.40" y="49.60" fill="#3d4653">1 </text>
 <text xml:space="preserve" x="25.20" y="49.60" fill="#8f98a7">Overview</text>
-<text xml:space="preserve" x="159.60" y="49.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="49.60" fill="#5ccfe6" font-weight="bold"> by tool</text>
-<text xml:space="preserve" x="235.20" y="49.60" fill="#8f98a7">  1/358</text>
-<text xml:space="preserve" x="352.80" y="49.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="361.20" y="49.60" fill="#e6e9ee" font-weight="bold"> act</text>
-<text xml:space="preserve" x="394.80" y="49.60" fill="#8f98a7">  1/1</text>
+<text xml:space="preserve" x="159.60" y="49.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="49.60" fill="#e6e9ee" font-weight="bold"> by tool</text>
+<text xml:space="preserve" x="235.20" y="49.60" fill="#8f98a7">  41/380</text>
+<text xml:space="preserve" x="352.80" y="49.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="49.60" fill="#5ccfe6" font-weight="bold"> cargo</text>
+<text xml:space="preserve" x="411.60" y="49.60" fill="#8f98a7">  20/23</text>
 <text xml:space="preserve" x="638.40" y="49.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="646.80" y="49.60" fill="#e6e9ee" font-weight="bold"> sample input</text>
-<text xml:space="preserve" x="756.00" y="49.60" fill="#8f98a7">  act · 114 tokens</text>
+<text xml:space="preserve" x="756.00" y="49.60" fill="#8f98a7">  cargo-test · 137 tokens</text>
 <rect x="0.00" y="54.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="54.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="54.00" width="176.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -56,31 +56,28 @@
 <rect x="646.80" y="54.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="54.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="67.60" fill="#e6e9ee">   Stats           </text>
-<text xml:space="preserve" x="159.60" y="67.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="352.80" y="67.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="159.60" y="67.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="67.60" fill="#5ccfe6">┃</text>
 <text xml:space="preserve" x="638.40" y="67.60" fill="#3d4653">│</text>
 <rect x="0.00" y="72.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="72.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="168.00" y="72.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="176.40" y="72.00" width="159.60" height="18.00" fill="#5ccfe6" shape-rendering="crispEdges"/>
-<rect x="336.00" y="72.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="168.00" y="72.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="302.40" y="72.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="310.80" y="72.00" width="33.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="344.40" y="72.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="352.80" y="72.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="361.20" y="72.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="369.60" y="72.00" width="252.00" height="18.00" fill="#252b34" shape-rendering="crispEdges"/>
-<rect x="621.60" y="72.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="361.20" y="72.00" width="268.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="630.00" y="72.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="638.40" y="72.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="646.80" y="72.00" width="109.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="764.40" y="72.00" width="235.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="646.80" y="72.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="72.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<text xml:space="preserve" x="159.60" y="85.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="176.40" y="85.60" fill="#0b0d10" font-weight="bold"> act           1   </text>
-<text xml:space="preserve" x="352.80" y="85.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="369.60" y="85.60" fill="#e6e9ee"> act                          </text>
+<text xml:space="preserve" x="159.60" y="85.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="85.60" fill="#e6e9ee">  astro         </text>
+<text xml:space="preserve" x="302.40" y="85.60" fill="#8f98a7">1</text>
+<text xml:space="preserve" x="352.80" y="85.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="85.60" fill="#e6e9ee">  cargo-add                     </text>
 <text xml:space="preserve" x="638.40" y="85.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="85.60" fill="#e6e9ee"> [CI/build] 🚀</text>
-<text xml:space="preserve" x="764.40" y="85.60" fill="#e6e9ee">  Start image=node:20       </text>
+<text xml:space="preserve" x="646.80" y="85.60" fill="#e6e9ee">    Compiling my-crate v0.1.0             </text>
 <rect x="0.00" y="90.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="8.40" y="90.00" width="16.80" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="25.20" y="90.00" width="33.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
@@ -94,18 +91,17 @@
 <rect x="361.20" y="90.00" width="268.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="630.00" y="90.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="638.40" y="90.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="646.80" y="90.00" width="109.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="764.40" y="90.00" width="235.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="646.80" y="90.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="90.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="8.40" y="103.60" fill="#3d4653">2 </text>
 <text xml:space="preserve" x="25.20" y="103.60" fill="#8f98a7">Code</text>
-<text xml:space="preserve" x="159.60" y="103.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="103.60" fill="#e6e9ee">  actionlint    </text>
+<text xml:space="preserve" x="159.60" y="103.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="103.60" fill="#e6e9ee">  atlas         </text>
 <text xml:space="preserve" x="302.40" y="103.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="103.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="103.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="103.60" fill="#e6e9ee">  cargo-audit                   </text>
 <text xml:space="preserve" x="638.40" y="103.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="103.60" fill="#e6e9ee"> [CI/build] ⭐</text>
-<text xml:space="preserve" x="764.40" y="103.60" fill="#e6e9ee"> Run Set up job             </text>
+<text xml:space="preserve" x="646.80" y="103.60" fill="#e6e9ee">     Finished test [unoptimized +         </text>
 <rect x="0.00" y="108.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="108.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="108.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -116,17 +112,16 @@
 <rect x="361.20" y="108.00" width="268.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="630.00" y="108.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="638.40" y="108.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="646.80" y="108.00" width="126.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="781.20" y="108.00" width="218.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="646.80" y="108.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="108.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="121.60" fill="#e6e9ee">   Symbols         </text>
-<text xml:space="preserve" x="159.60" y="121.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="121.60" fill="#e6e9ee">  airflow       </text>
+<text xml:space="preserve" x="159.60" y="121.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="121.60" fill="#e6e9ee">  attw          </text>
 <text xml:space="preserve" x="302.40" y="121.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="121.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="121.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="121.60" fill="#e6e9ee">  cargo-bench                   </text>
 <text xml:space="preserve" x="638.40" y="121.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="121.60" fill="#e6e9ee"> [CI/build]   ✅</text>
-<text xml:space="preserve" x="781.20" y="121.60" fill="#e6e9ee">  Success - Set up job    </text>
+<text xml:space="preserve" x="646.80" y="121.60" fill="#e6e9ee"> debuginfo] target(s) in 2.3s             </text>
 <rect x="0.00" y="126.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="126.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="126.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -137,17 +132,16 @@
 <rect x="361.20" y="126.00" width="268.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="630.00" y="126.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="638.40" y="126.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="646.80" y="126.00" width="109.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="764.40" y="126.00" width="235.20" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="646.80" y="126.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="126.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="139.60" fill="#e6e9ee">   Modules         </text>
-<text xml:space="preserve" x="159.60" y="139.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="139.60" fill="#e6e9ee">  alembic       </text>
+<text xml:space="preserve" x="159.60" y="139.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="139.60" fill="#e6e9ee">  autoflake     </text>
 <text xml:space="preserve" x="302.40" y="139.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="139.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="139.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="139.60" fill="#e6e9ee">  cargo-build                   </text>
 <text xml:space="preserve" x="638.40" y="139.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="139.60" fill="#e6e9ee"> [CI/build] ⭐</text>
-<text xml:space="preserve" x="764.40" y="139.60" fill="#e6e9ee"> Run tests                  </text>
+<text xml:space="preserve" x="646.80" y="139.60" fill="#e6e9ee">      Running unittests src/lib.rs        </text>
 <rect x="0.00" y="144.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="144.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="144.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -161,12 +155,13 @@
 <rect x="646.80" y="144.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="144.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="157.60" fill="#e6e9ee">   Blast           </text>
-<text xml:space="preserve" x="159.60" y="157.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="157.60" fill="#e6e9ee">  alex          </text>
+<text xml:space="preserve" x="159.60" y="157.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="157.60" fill="#e6e9ee">  ava           </text>
 <text xml:space="preserve" x="302.40" y="157.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="157.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="157.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="157.60" fill="#e6e9ee">  cargo-check                   </text>
 <text xml:space="preserve" x="638.40" y="157.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="157.60" fill="#e6e9ee"> [CI/build]   | &gt; app@1.0.0 test          </text>
+<text xml:space="preserve" x="646.80" y="157.60" fill="#e6e9ee"> (target/debug/deps/my_crate-abc123)      </text>
 <rect x="0.00" y="162.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="162.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="162.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -180,12 +175,12 @@
 <rect x="646.80" y="162.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="162.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="175.60" fill="#e6e9ee">   Pack            </text>
-<text xml:space="preserve" x="159.60" y="175.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="175.60" fill="#e6e9ee">  ansible       </text>
-<text xml:space="preserve" x="302.40" y="175.60" fill="#8f98a7">3</text>
-<text xml:space="preserve" x="352.80" y="175.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="159.60" y="175.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="175.60" fill="#e6e9ee">  awk           </text>
+<text xml:space="preserve" x="302.40" y="175.60" fill="#8f98a7">1</text>
+<text xml:space="preserve" x="352.80" y="175.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="175.60" fill="#e6e9ee">  cargo-clippy                  </text>
 <text xml:space="preserve" x="638.40" y="175.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="175.60" fill="#e6e9ee"> [CI/build]   | FAIL src/app.test.js      </text>
 <rect x="0.00" y="180.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="180.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="180.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -199,12 +194,13 @@
 <rect x="646.80" y="180.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="180.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="193.60" fill="#e6e9ee">   Tokenmap        </text>
-<text xml:space="preserve" x="159.60" y="193.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="193.60" fill="#e6e9ee">  ant           </text>
-<text xml:space="preserve" x="302.40" y="193.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="193.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="159.60" y="193.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="193.60" fill="#e6e9ee">  aws           </text>
+<text xml:space="preserve" x="302.40" y="193.60" fill="#8f98a7">2</text>
+<text xml:space="preserve" x="352.80" y="193.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="193.60" fill="#e6e9ee">  cargo-deny                    </text>
 <text xml:space="preserve" x="638.40" y="193.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="193.60" fill="#e6e9ee"> [CI/build]   | ● adds numbers            </text>
+<text xml:space="preserve" x="646.80" y="193.60" fill="#e6e9ee"> running 5 tests                          </text>
 <rect x="0.00" y="198.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="198.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="198.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -217,12 +213,13 @@
 <rect x="638.40" y="198.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="646.80" y="198.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="198.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<text xml:space="preserve" x="159.60" y="211.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="211.60" fill="#e6e9ee">  apk           </text>
+<text xml:space="preserve" x="159.60" y="211.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="211.60" fill="#e6e9ee">  az            </text>
 <text xml:space="preserve" x="302.40" y="211.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="211.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="211.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="211.60" fill="#e6e9ee">  cargo-doc                     </text>
 <text xml:space="preserve" x="638.40" y="211.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="211.60" fill="#e6e9ee"> [CI/build]   |   Expected: 4             </text>
+<text xml:space="preserve" x="646.80" y="211.60" fill="#e6e9ee"> test test_add ... ok                     </text>
 <rect x="0.00" y="216.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="8.40" y="216.00" width="16.80" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="25.20" y="216.00" width="58.80" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
@@ -240,12 +237,13 @@
 <rect x="999.60" y="216.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="8.40" y="229.60" fill="#3d4653">3 </text>
 <text xml:space="preserve" x="25.20" y="229.60" fill="#8f98a7">Savings</text>
-<text xml:space="preserve" x="159.60" y="229.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="229.60" fill="#e6e9ee">  apt           </text>
+<text xml:space="preserve" x="159.60" y="229.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="229.60" fill="#e6e9ee">  bandit        </text>
 <text xml:space="preserve" x="302.40" y="229.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="229.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="229.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="229.60" fill="#e6e9ee">  cargo-expand                  </text>
 <text xml:space="preserve" x="638.40" y="229.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="229.60" fill="#e6e9ee"> [CI/build]   |   Received: 3             </text>
+<text xml:space="preserve" x="646.80" y="229.60" fill="#e6e9ee"> test test_fail ... FAILED                </text>
 <rect x="0.00" y="234.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="234.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="234.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -259,12 +257,12 @@
 <rect x="646.80" y="234.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="234.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="247.60" fill="#e6e9ee">   Gain            </text>
-<text xml:space="preserve" x="159.60" y="247.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="247.60" fill="#e6e9ee">  argocd        </text>
+<text xml:space="preserve" x="159.60" y="247.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="247.60" fill="#e6e9ee">  basedpyright  </text>
 <text xml:space="preserve" x="302.40" y="247.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="247.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="247.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="247.60" fill="#e6e9ee">  cargo-fix                     </text>
 <text xml:space="preserve" x="638.40" y="247.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="247.60" fill="#e6e9ee"> [CI/build]   |       at                  </text>
 <rect x="0.00" y="252.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="252.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="252.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -278,12 +276,13 @@
 <rect x="646.80" y="252.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="252.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="265.60" fill="#e6e9ee">   Usage           </text>
-<text xml:space="preserve" x="159.60" y="265.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="265.60" fill="#e6e9ee">  artillery     </text>
+<text xml:space="preserve" x="159.60" y="265.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="265.60" fill="#e6e9ee">  bat           </text>
 <text xml:space="preserve" x="302.40" y="265.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="265.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="265.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="265.60" fill="#e6e9ee">  cargo-fmt                     </text>
 <text xml:space="preserve" x="638.40" y="265.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="265.60" fill="#e6e9ee"> Object.&lt;anonymous&gt;                       </text>
+<text xml:space="preserve" x="646.80" y="265.60" fill="#e6e9ee"> failures:                                </text>
 <rect x="0.00" y="270.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="8.40" y="270.00" width="142.80" height="18.00" fill="#5ccfe6" shape-rendering="crispEdges"/>
 <rect x="151.20" y="270.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
@@ -299,12 +298,12 @@
 <rect x="646.80" y="270.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="270.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="8.40" y="283.60" fill="#0b0d10" font-weight="bold">  Filters        </text>
-<text xml:space="preserve" x="159.60" y="283.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="283.60" fill="#e6e9ee">  artisan       </text>
+<text xml:space="preserve" x="159.60" y="283.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="283.60" fill="#e6e9ee">  bats          </text>
 <text xml:space="preserve" x="302.40" y="283.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="283.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="283.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="283.60" fill="#e6e9ee">  cargo-install                 </text>
 <text xml:space="preserve" x="638.40" y="283.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="283.60" fill="#e6e9ee"> (src/app.test.js:5:19)                   </text>
 <rect x="0.00" y="288.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="288.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="288.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -318,12 +317,13 @@
 <rect x="646.80" y="288.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="288.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="301.60" fill="#e6e9ee">   Studio          </text>
-<text xml:space="preserve" x="159.60" y="301.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="301.60" fill="#e6e9ee">  astro         </text>
+<text xml:space="preserve" x="159.60" y="301.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="301.60" fill="#e6e9ee">  bazel         </text>
 <text xml:space="preserve" x="302.40" y="301.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="301.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="301.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="301.60" fill="#e6e9ee">  cargo-llvm-cov                </text>
 <text xml:space="preserve" x="638.40" y="301.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="301.60" fill="#e6e9ee"> [CI/build]   | Tests: 1 failed, 1 total  </text>
+<text xml:space="preserve" x="646.80" y="301.60" fill="#e6e9ee"> ---- test_fail stdout ----               </text>
 <rect x="0.00" y="306.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="306.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="306.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -334,10 +334,11 @@
 <rect x="361.20" y="306.00" width="268.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="630.00" y="306.00" width="378.00" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="319.60" fill="#e6e9ee">   Discover        </text>
-<text xml:space="preserve" x="159.60" y="319.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="319.60" fill="#e6e9ee">  atlas         </text>
+<text xml:space="preserve" x="159.60" y="319.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="319.60" fill="#e6e9ee">  behave        </text>
 <text xml:space="preserve" x="302.40" y="319.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="319.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="319.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="319.60" fill="#e6e9ee">  cargo-machete                 </text>
 <rect x="0.00" y="324.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="324.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="324.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -351,19 +352,20 @@
 <rect x="688.80" y="324.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="697.20" y="324.00" width="92.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="789.60" y="324.00" width="117.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<rect x="907.20" y="324.00" width="42.00" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<rect x="949.20" y="324.00" width="50.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
+<rect x="907.20" y="324.00" width="50.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
+<rect x="957.60" y="324.00" width="42.00" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="999.60" y="324.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<text xml:space="preserve" x="159.60" y="337.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="337.60" fill="#e6e9ee">  attw          </text>
+<text xml:space="preserve" x="159.60" y="337.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="337.60" fill="#e6e9ee">  biome         </text>
 <text xml:space="preserve" x="302.40" y="337.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="337.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="638.40" y="337.60" fill="#ffc66d" font-weight="bold">  114 </text>
+<text xml:space="preserve" x="352.80" y="337.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="337.60" fill="#e6e9ee">  cargo-nextest                 </text>
+<text xml:space="preserve" x="638.40" y="337.60" fill="#ffc66d" font-weight="bold">  137 </text>
 <text xml:space="preserve" x="688.80" y="337.60" fill="#8f98a7">→</text>
-<text xml:space="preserve" x="697.20" y="337.60" fill="#5ccfe6" font-weight="bold"> 75 tokens </text>
-<text xml:space="preserve" x="789.60" y="337.60" fill="#87d96c" font-weight="bold">· 34.2% saved </text>
-<text xml:space="preserve" x="907.20" y="337.60" fill="#87d96c">━━━━━</text>
-<text xml:space="preserve" x="949.20" y="337.60" fill="#3d4653">──────</text>
+<text xml:space="preserve" x="697.20" y="337.60" fill="#5ccfe6" font-weight="bold"> 83 tokens </text>
+<text xml:space="preserve" x="789.60" y="337.60" fill="#87d96c" font-weight="bold">· 39.4% saved </text>
+<text xml:space="preserve" x="907.20" y="337.60" fill="#87d96c">━━━━━━</text>
+<text xml:space="preserve" x="957.60" y="337.60" fill="#3d4653">─────</text>
 <rect x="0.00" y="342.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="8.40" y="342.00" width="16.80" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="25.20" y="342.00" width="50.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
@@ -378,10 +380,11 @@
 <rect x="630.00" y="342.00" width="378.00" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="8.40" y="355.60" fill="#3d4653">4 </text>
 <text xml:space="preserve" x="25.20" y="355.60" fill="#8f98a7">Health</text>
-<text xml:space="preserve" x="159.60" y="355.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="355.60" fill="#e6e9ee">  autoflake     </text>
+<text xml:space="preserve" x="159.60" y="355.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="355.60" fill="#e6e9ee">  black         </text>
 <text xml:space="preserve" x="302.40" y="355.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="355.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="355.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="355.60" fill="#e6e9ee">  cargo-outdated                </text>
 <rect x="0.00" y="360.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="360.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="360.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -397,13 +400,14 @@
 <rect x="873.60" y="360.00" width="126.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="360.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="373.60" fill="#e6e9ee">   Doctor          </text>
-<text xml:space="preserve" x="159.60" y="373.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="373.60" fill="#e6e9ee">  ava           </text>
+<text xml:space="preserve" x="159.60" y="373.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="373.60" fill="#e6e9ee">  bombardier    </text>
 <text xml:space="preserve" x="302.40" y="373.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="373.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="373.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="373.60" fill="#e6e9ee">  cargo-publish                 </text>
 <text xml:space="preserve" x="638.40" y="373.60" fill="#3d4653">│</text>
 <text xml:space="preserve" x="646.80" y="373.60" fill="#e6e9ee" font-weight="bold"> filtered output</text>
-<text xml:space="preserve" x="781.20" y="373.60" fill="#8f98a7">  75 tokens</text>
+<text xml:space="preserve" x="781.20" y="373.60" fill="#8f98a7">  83 tokens</text>
 <rect x="0.00" y="378.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="378.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="378.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -417,10 +421,11 @@
 <rect x="646.80" y="378.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="378.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <text xml:space="preserve" x="0.00" y="391.60" fill="#e6e9ee">   Audit           </text>
-<text xml:space="preserve" x="159.60" y="391.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="391.60" fill="#e6e9ee">  awk           </text>
+<text xml:space="preserve" x="159.60" y="391.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="391.60" fill="#e6e9ee">  brakeman      </text>
 <text xml:space="preserve" x="302.40" y="391.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="391.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="391.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="391.60" fill="#e6e9ee">  cargo-run                     </text>
 <text xml:space="preserve" x="638.40" y="391.60" fill="#3d4653">│</text>
 <rect x="0.00" y="396.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="396.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -434,12 +439,13 @@
 <rect x="638.40" y="396.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="646.80" y="396.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="396.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<text xml:space="preserve" x="159.60" y="409.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="409.60" fill="#e6e9ee">  aws           </text>
-<text xml:space="preserve" x="302.40" y="409.60" fill="#8f98a7">2</text>
-<text xml:space="preserve" x="352.80" y="409.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="159.60" y="409.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="409.60" fill="#e6e9ee">  brew          </text>
+<text xml:space="preserve" x="302.40" y="409.60" fill="#8f98a7">1</text>
+<text xml:space="preserve" x="352.80" y="409.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="409.60" fill="#e6e9ee">  cargo-tarpaulin               </text>
 <text xml:space="preserve" x="638.40" y="409.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="409.60" fill="#e6e9ee"> [CI/build]   | FAIL src/app.test.js      </text>
+<text xml:space="preserve" x="646.80" y="409.60" fill="#e6e9ee"> test test_fail ... FAILED                </text>
 <rect x="0.00" y="414.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="414.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="414.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -447,17 +453,20 @@
 <rect x="310.80" y="414.00" width="33.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="344.40" y="414.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="352.80" y="414.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="361.20" y="414.00" width="268.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="361.20" y="414.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="369.60" y="414.00" width="252.00" height="18.00" fill="#5ccfe6" shape-rendering="crispEdges"/>
+<rect x="621.60" y="414.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="630.00" y="414.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="638.40" y="414.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="646.80" y="414.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="414.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<text xml:space="preserve" x="159.60" y="427.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="427.60" fill="#e6e9ee">  az            </text>
+<text xml:space="preserve" x="159.60" y="427.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="427.60" fill="#e6e9ee">  bru           </text>
 <text xml:space="preserve" x="302.40" y="427.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="427.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="427.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="369.60" y="427.60" fill="#0b0d10" font-weight="bold"> cargo-test                   </text>
 <text xml:space="preserve" x="638.40" y="427.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="427.60" fill="#e6e9ee"> [CI/build]   | ● adds numbers            </text>
+<text xml:space="preserve" x="646.80" y="427.60" fill="#e6e9ee"> failures:                                </text>
 <rect x="0.00" y="432.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="432.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="432.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -470,12 +479,13 @@
 <rect x="638.40" y="432.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="646.80" y="432.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="432.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<text xml:space="preserve" x="159.60" y="445.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="445.60" fill="#e6e9ee">  bandit        </text>
+<text xml:space="preserve" x="159.60" y="445.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="445.60" fill="#e6e9ee">  buck2         </text>
 <text xml:space="preserve" x="302.40" y="445.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="445.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="445.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="445.60" fill="#e6e9ee">  cargo-tree                    </text>
 <text xml:space="preserve" x="638.40" y="445.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="445.60" fill="#e6e9ee"> [CI/build]   |   Expected: 4             </text>
+<text xml:space="preserve" x="646.80" y="445.60" fill="#e6e9ee"> ---- test_fail stdout ----               </text>
 <rect x="0.00" y="450.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="450.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="450.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -488,12 +498,13 @@
 <rect x="638.40" y="450.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="646.80" y="450.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="450.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<text xml:space="preserve" x="159.60" y="463.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="463.60" fill="#e6e9ee">  basedpyright  </text>
+<text xml:space="preserve" x="159.60" y="463.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="463.60" fill="#e6e9ee">  buf           </text>
 <text xml:space="preserve" x="302.40" y="463.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="463.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="463.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="463.60" fill="#e6e9ee">  cargo-udeps                   </text>
 <text xml:space="preserve" x="638.40" y="463.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="463.60" fill="#e6e9ee"> [CI/build]   |   Received: 3             </text>
+<text xml:space="preserve" x="646.80" y="463.60" fill="#e6e9ee"> panic in test_fail src/lib.rs:10:5:      </text>
 <rect x="0.00" y="468.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="468.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="468.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -506,12 +517,13 @@
 <rect x="638.40" y="468.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="646.80" y="468.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="468.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<text xml:space="preserve" x="159.60" y="481.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="481.60" fill="#e6e9ee">  bat           </text>
+<text xml:space="preserve" x="159.60" y="481.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="481.60" fill="#e6e9ee">  buildah       </text>
 <text xml:space="preserve" x="302.40" y="481.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="481.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="481.60" fill="#5ccfe6">┃</text>
+<text xml:space="preserve" x="361.20" y="481.60" fill="#e6e9ee">  cargo-update                  </text>
 <text xml:space="preserve" x="638.40" y="481.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="481.60" fill="#e6e9ee"> [CI/build]   |       at                  </text>
+<text xml:space="preserve" x="646.80" y="481.60" fill="#e6e9ee"> assertion `left == right` failed         </text>
 <rect x="0.00" y="486.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="486.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="486.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -524,12 +536,12 @@
 <rect x="638.40" y="486.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="646.80" y="486.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="486.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<text xml:space="preserve" x="159.60" y="499.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="499.60" fill="#e6e9ee">  bats          </text>
+<text xml:space="preserve" x="159.60" y="499.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="499.60" fill="#e6e9ee">  bun           </text>
 <text xml:space="preserve" x="302.40" y="499.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="499.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="499.60" fill="#5ccfe6">┃</text>
 <text xml:space="preserve" x="638.40" y="499.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="499.60" fill="#e6e9ee"> Object.&lt;anonymous&gt;                       </text>
+<text xml:space="preserve" x="646.80" y="499.60" fill="#e6e9ee">   left: 3                                </text>
 <rect x="0.00" y="504.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="504.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="504.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -542,12 +554,12 @@
 <rect x="638.40" y="504.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="646.80" y="504.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="504.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<text xml:space="preserve" x="159.60" y="517.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="517.60" fill="#e6e9ee">  bazel         </text>
-<text xml:space="preserve" x="302.40" y="517.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="517.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="159.60" y="517.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="517.60" fill="#e6e9ee">  bundle        </text>
+<text xml:space="preserve" x="302.40" y="517.60" fill="#8f98a7">2</text>
+<text xml:space="preserve" x="352.80" y="517.60" fill="#5ccfe6">┃</text>
 <text xml:space="preserve" x="638.40" y="517.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="517.60" fill="#e6e9ee"> (src/app.test.js:5:19)                   </text>
+<text xml:space="preserve" x="646.80" y="517.60" fill="#e6e9ee">  right: 4                                </text>
 <rect x="0.00" y="522.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="522.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="522.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -560,12 +572,12 @@
 <rect x="638.40" y="522.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="646.80" y="522.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="522.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<text xml:space="preserve" x="159.60" y="535.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="535.60" fill="#e6e9ee">  behave        </text>
+<text xml:space="preserve" x="159.60" y="535.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="535.60" fill="#e6e9ee">  c8            </text>
 <text xml:space="preserve" x="302.40" y="535.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="535.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="535.60" fill="#5ccfe6">┃</text>
 <text xml:space="preserve" x="638.40" y="535.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="535.60" fill="#e6e9ee"> [CI/build]   | Tests: 1 failed, 1 total  </text>
+<text xml:space="preserve" x="646.80" y="535.60" fill="#e6e9ee"> note: run with `RUST_BACKTRACE=1`        </text>
 <rect x="0.00" y="540.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="540.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="168.00" y="540.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -576,21 +588,19 @@
 <rect x="361.20" y="540.00" width="268.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="630.00" y="540.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="638.40" y="540.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="646.80" y="540.00" width="126.00" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="781.20" y="540.00" width="218.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="646.80" y="540.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="540.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<text xml:space="preserve" x="159.60" y="553.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="553.60" fill="#e6e9ee">  biome         </text>
+<text xml:space="preserve" x="159.60" y="553.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="168.00" y="553.60" fill="#e6e9ee">  cabal         </text>
 <text xml:space="preserve" x="302.40" y="553.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="553.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="352.80" y="553.60" fill="#5ccfe6">┃</text>
 <text xml:space="preserve" x="638.40" y="553.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="553.60" fill="#e6e9ee"> [CI/build]   ❌</text>
-<text xml:space="preserve" x="781.20" y="553.60" fill="#e6e9ee">  Failure - Run tests     </text>
+<text xml:space="preserve" x="646.80" y="553.60" fill="#e6e9ee"> environment variable to display a        </text>
 <rect x="0.00" y="558.00" width="159.60" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="159.60" y="558.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="168.00" y="558.00" width="134.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="302.40" y="558.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
-<rect x="310.80" y="558.00" width="33.60" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="168.00" y="558.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
+<rect x="176.40" y="558.00" width="159.60" height="18.00" fill="#252b34" shape-rendering="crispEdges"/>
+<rect x="336.00" y="558.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="344.40" y="558.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="352.80" y="558.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="361.20" y="558.00" width="268.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
@@ -598,12 +608,11 @@
 <rect x="638.40" y="558.00" width="8.40" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="646.80" y="558.00" width="352.80" height="18.00" fill="#14171c" shape-rendering="crispEdges"/>
 <rect x="999.60" y="558.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
-<text xml:space="preserve" x="159.60" y="571.60" fill="#5ccfe6">┃</text>
-<text xml:space="preserve" x="168.00" y="571.60" fill="#e6e9ee">  black         </text>
-<text xml:space="preserve" x="302.40" y="571.60" fill="#8f98a7">1</text>
-<text xml:space="preserve" x="352.80" y="571.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="159.60" y="571.60" fill="#3d4653">│</text>
+<text xml:space="preserve" x="176.40" y="571.60" fill="#e6e9ee"> cargo         23  </text>
+<text xml:space="preserve" x="352.80" y="571.60" fill="#5ccfe6">┃</text>
 <text xml:space="preserve" x="638.40" y="571.60" fill="#3d4653">│</text>
-<text xml:space="preserve" x="646.80" y="571.60" fill="#e6e9ee"> [CI/build] exitcode '1': failure         </text>
+<text xml:space="preserve" x="646.80" y="571.60" fill="#e6e9ee"> backtrace                                </text>
 <rect x="0.00" y="576.00" width="1008.00" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="0.00" y="594.00" width="8.40" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>
 <rect x="8.40" y="594.00" width="16.80" height="18.00" fill="#0b0d10" shape-rendering="crispEdges"/>

@@ -86,3 +86,22 @@ Each `chunk_*` function returns a `Vec<Chunk>`. A chunk has a `symbol`, `kind`, 
 ## License
 
 By contributing, you agree that your contributions will be licensed under the [MIT License](LICENSE).
+
+## CI and guardrails
+
+The repository uses the shared [juninmd/base-actions](https://github.com/juninmd/base-actions)
+reusable workflows (`@main`) for the security and quality baseline, alongside the
+project's own Rust CI and release pipeline. Every workflow declares explicit
+least-privilege `permissions`, per-job `timeout-minutes`, and `concurrency` on PR
+paths; third-party actions are pinned to full commit SHAs and
+`.github/zizmor.yml` enforces that policy (internal `juninmd/base-actions/*` by
+`@main`, everything else by hash).
+
+| Workflow | Reusable workflow / trigger | What it guards |
+|---|---|---|
+| **Validate** (`.github/workflows/validate.yml`) | `reusable-validate.yml@main` on `pull_request`, `push` to `main`, `workflow_dispatch` | PR validation, committed-secret check and dependency audit |
+| **Security Scan** (`.github/workflows/security.yml`) | `reusable-security-scan.yml@main` weekly and `workflow_dispatch` | Gitleaks + TruffleHog on the Git history |
+| **SAST** (`.github/workflows/sast.yml`) | `reusable-sast.yml@main` weekly and `workflow_dispatch` | Filesystem scan with TruffleHog, Trivy, Semgrep (report-first) and zizmor |
+| **Comments Scan** (`.github/workflows/comments-scan.yml`) | `reusable-comments-scan.yml@main` on `issue_comment`, `issues`, `pull_request_review`, `pull_request_review_comment` and `workflow_dispatch` (event-driven, no cron) | Secrets pasted into issues, PRs, reviews and comments |
+| **Release Drafter** (`.github/workflows/release-drafter.yml`) | `reusable-release-drafter.yml@main` on `push` to `main` | Drafts release notes from `.github/release-drafter.yml` and ensures labels |
+| **Rust / Homologation / Supply Chain / Scorecard** | Own workflows | `cargo fmt`/`clippy`/tests, release binary homologation, `cargo-deny` + `zizmor` + dependency review, weekly OpenSSF Scorecard |
