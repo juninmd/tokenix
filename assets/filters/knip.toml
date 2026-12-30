@@ -6,19 +6,13 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "^Unused ",
-  "^Unlisted ",
-  "^Unresolved ",
-  "^Duplicate ",
-  "^\\S+:\\d+",
-  "^\\S+\\.\\w+$",
-  "^\\S+\\s+\\S+",
-  "(?i)error",
-]
-max_lines = 80
 on_empty = "knip: no issues"
-token_budget = 2500
+
+# No progress.
+[[filters.knip.short]]
+after = "knip"
+add = ["--no-progress"]
+unless = ["--no-progress", "-n"]
 
 [[tests.knip]]
 name = "unused findings kept"

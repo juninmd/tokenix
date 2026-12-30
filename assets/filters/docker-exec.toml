@@ -6,16 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-keep_lines_matching = [
-  "error:",
-  "Error:",
-  "Failed",
-  "permission denied",
-  "no such file",
-  "executable file not found",
-  "container not found"
-]
-max_lines = 30
 
 
 [[tests.docker-exec]]

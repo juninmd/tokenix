@@ -13,18 +13,6 @@ strip_lines_matching = [
   "^\\S+> configure ",
   "^\\S+> Configuring ",
 ]
-keep_lines_matching = [
-  "rror:",
-  "^\\s{4,}\\S",
-  "(?i)warning",
-  "Linking ",
-  "Failed",
-  "Test suite .* (?:passed|failed)",
-  "examples?, \\d+ failures?",
-  "^\\S+> copy/register",
-]
-max_lines = 60
-token_budget = 2000
 
 [[tests.stack]]
 name = "compile error surfaced"

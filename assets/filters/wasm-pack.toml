@@ -11,17 +11,6 @@ strip_lines_matching = [
   "^\\[INFO\\]: Optimizing ",
   "^\\s*Compiling \\S+ v",
 ]
-keep_lines_matching = [
-  "Done in ",
-  "ready to publish",
-  "^error",
-  "^warning",
-  "(?i)error\\[",
-  "Failed",
-  "^\\[ERROR\\]",
-]
-max_lines = 60
-token_budget = 2000
 
 [[tests.wasm-pack]]
 name = "build success kept, info dropped"

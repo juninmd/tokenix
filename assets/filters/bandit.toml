@@ -14,17 +14,6 @@ strip_lines_matching = [
   "^Files skipped ",
   "^\\s+Location: .*:\\d+:\\d+$",
 ]
-keep_lines_matching = [
-  ">> Issue: ",
-  "Severity: ",
-  "^\\s+Location: ",
-  "Total issues",
-  "(?:High|Medium|Low): \\d+",
-  "No issues identified",
-  "(?i)error",
-]
-max_lines = 70
-token_budget = 2500
 
 [[tests.bandit]]
 name = "issue and severity totals kept"

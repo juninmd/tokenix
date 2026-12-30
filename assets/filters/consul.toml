@@ -6,15 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "^Node\\s",
-  "alive",
-  "failed",
-  "left",
-  "Synced",
-  "(?i)error",
-]
-max_lines = 80
 on_empty = "consul: ok"
 
 [[tests.consul]]

@@ -11,24 +11,6 @@ strip_lines_matching = [
   "^\\s*Generating static pages",
   "^\\s*Finalizing page optimization",
 ]
-keep_lines_matching = [
-  "Route",
-  "Size",
-  "First Load",
-  "error",
-  "Error",
-  "warn",
-  "Creating",
-  "Generating",
-  "Build error",
-  "Linting",
-  "Type checking",
-  "Failed to compile",
-  "^\\s*\\./",
-  "^\\s*>?\\s*\\d+ \\|",
-  "^\\s*\\|",
-]
-max_lines = 50
 
 [[tests.next-build]]
 name = "successful build"
@@ -44,7 +26,10 @@ Route (app)                              Size     First Load JS
 └ ○ /about                               2.3 kB         87 kB
 info  - Build completed in 15.2s
 """
-expected = "Route (app)                              Size     First Load JS"
+expected = """
+Route (app)                              Size     First Load JS
+┌ ○ /                                    1.2 kB         85 kB
+└ ○ /about                               2.3 kB         87 kB"""
 
 [[tests.next-build]]
 name = "build error keeps file, code frame and caret"

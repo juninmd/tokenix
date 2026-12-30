@@ -5,15 +5,8 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
   "^\\[\\d+/\\d+\\] \\w+\\.(compile|resolve)",
+  "^\\[\\d+/\\d+\\] ",
 ]
-keep_lines_matching = [
-  "targets? failed",
-  "\\d+ tests? failed",
-  "failed",
-  "BUILD ",
-  "(?i)error",
-]
-max_lines = 80
 on_empty = "mill: ok"
 
 [[tests.mill]]
@@ -29,9 +22,10 @@ expected = """1 targets failed
 app.test scala.AssertionError"""
 
 [[tests.mill]]
-name = "clean build collapses"
+name = "clean build is shown, not declared clean"
 input = """
 [1/100] app.compile
 [100/100] app.test.compile
 """
-expected = "mill: ok"
+expected = """
+mill: ok"""

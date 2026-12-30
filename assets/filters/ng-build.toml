@@ -1,0 +1,56 @@
+[filters.ng-build]
+description = "Compact Angular build output"
+match_command = "^(npx\\s+)?ng\\s+(build|b)\\b"
+passthrough_when_emptied = true
+strip_ansi = true
+strip_lines_matching = [
+  "^\\s*$",
+  "^\\s*(❯ )?Building\\.\\.\\.$",
+  "^\\s*╵\\s*~+\\s*$",
+]
+replace_patterns = [
+  ["\\s{2,}\\|", " |"],
+  ["\\|\\s{2,}", "| "],
+  [" - \\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z$", ""],
+]
+
+# No redrawn progress.
+[[filters.ng-build.short]]
+after = "ng build"
+add = ["--progress=false"]
+unless = ["--progress", "--no-progress"]
+
+[[tests.ng-build]]
+name = "type error keeps code, place and source"
+input = """
+ Building...
+Application bundle generation failed. [1.245 seconds] - 2026-10-02T20:02:01.757Z
+
+ [ERROR] TS2322: Type 'string' is not assignable to type 'number'. [plugin angular-compiler]
+
+    /app/src/app/app.ts:11:21:
+      11 │   protected readonly count: number = 'not-a-number';
+         ╵                      ~~~~~
+"""
+expected = """
+Application bundle generation failed. [1.245 seconds]
+ [ERROR] TS2322: Type 'string' is not assignable to type 'number'. [plugin angular-compiler]
+    /app/src/app/app.ts:11:21:
+      11 │   protected readonly count: number = 'not-a-number';"""
+
+[[tests.ng-build]]
+name = "bundle sizes stay"
+input = """
+ Building...
+Initial chunk files | Names         |  Raw size | Estimated transfer size
+main-VYJRYTPO.js    | main          | 190.01 kB |                51.90 kB
+
+Application bundle generation complete. [1.777 seconds] - 2026-10-02T20:01:32.621Z
+
+Output location: /app/dist/app
+"""
+expected = """
+Initial chunk files | Names | Raw size | Estimated transfer size
+main-VYJRYTPO.js | main | 190.01 kB | 51.90 kB
+Application bundle generation complete. [1.777 seconds]
+Output location: /app/dist/app"""

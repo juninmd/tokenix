@@ -8,14 +8,6 @@ strip_lines_matching = [
   "^SET ",
   "^SELECT pg_catalog",
 ]
-keep_lines_matching = [
-  "pg_dump: error",
-  "pg_dump: warning",
-  "(?i)error:",
-  "(?i)fatal:",
-  "permission denied",
-]
-max_lines = 60
 on_empty = "pg_dump: dump complete"
 
 [[tests.pg_dump]]

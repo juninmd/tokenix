@@ -2,25 +2,33 @@
 description = "Compact ./gradlew output — strip cached tasks and progress, keep diagnostics"
 match_command = "^(\\./)?gradlew(\\s|$)"
 strip_ansi = true
-match_output = [
-  { pattern = "BUILD SUCCESSFUL", message = "gradle: build successful", unless = "(?i)warning|error|failed" },
-]
+# Cached tasks and passing tests go; the verdict and anything not listed stay.
 strip_lines_matching = [
   "^\\s*$",
-  "^> Configuring project",
-  "^> Resolving dependencies",
-  "^> Transform ",
+  "^> (Configur(ing|e) project|Resolving dependencies|Transform )",
   "^Download(ing)?\\s+http",
   "^\\s*<-+>\\s*$",
-  "^> Task :.*UP-TO-DATE$",
-  "^> Task :.*NO-SOURCE$",
-  "^> Task :.*FROM-CACHE$",
+  "^\\s*<[-=]+> \\d+%",
+  "^> Task \\S+( UP-TO-DATE| NO-SOURCE| FROM-CACHE| SKIPPED)?$",
   "^Starting a Gradle Daemon",
   "^Daemon will be stopped",
+  "^\\S+ > .* PASSED$",
+  "^INSTRUMENTATION_",
+  "^Installing APK ",
+  "^\\d+ actionable tasks?:",
+  "^Wrote (HTML|XML|SARIF|text) report to ",
+  "^\\* (Try:|Get more help at )",
+  "^> (Run with --|Get more help at )",
+  "^(\\[\\w+\\] )?\\s*at (java\\.base/|java\\.|javax\\.|jdk\\.|sun\\.|com\\.sun\\.|org\\.junit\\.|junit\\.|org\\.opentest4j\\.|org\\.testng\\.|org\\.hamcrest\\.|org\\.assertj\\.|org\\.apache\\.maven\\.|org\\.gradle\\.|worker\\.org\\.gradle\\.|org\\.scalatest\\.|scala\\.|sbt\\.)",
+  "^\\s*\\.\\.\\. \\d+ (more|common frames omitted)",
 ]
-truncate_lines_at = 150
-max_lines = 60
 on_empty = "gradle: ok"
+
+# No redrawn progress.
+[[filters.gradlew.short]]
+after = "gradlew"
+add = ["--console=plain"]
+unless = ["--console", "-q", "--quiet"]
 
 [[tests.gradlew]]
 name = "successful build short-circuits"
@@ -33,7 +41,8 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 BUILD SUCCESSFUL in 8s
 7 actionable tasks: 1 executed, 6 up-to-date
 """
-expected = "gradle: build successful"
+expected = """
+BUILD SUCCESSFUL in 8s"""
 
 [[tests.gradlew]]
 name = "failing compile keeps javac diagnostic and task failure"
@@ -81,7 +90,6 @@ FAILURE: Build failed with an exception.
 BUILD FAILED in 12s
 """
 expected = """
-> Task :app:compileJava
 > Task :app:test FAILED
 com.example.MyTest > testAdd FAILED
     org.opentest4j.AssertionFailedError: expected: <3> but was: <4>

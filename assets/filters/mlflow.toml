@@ -9,15 +9,6 @@ strip_lines_matching = [
   "=== Creating ",
   "=== Fetching ",
 ]
-keep_lines_matching = [
-  "=== Run .* succeeded ===",
-  "=== Run .* failed ===",
-  "succeeded",
-  "failed",
-  "(?i)error",
-  "(?i)exception",
-]
-max_lines = 60
 on_empty = "mlflow: done"
 
 [[tests.mlflow]]

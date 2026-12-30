@@ -45,7 +45,7 @@
 
 | ⚡ Local Code Index | 🌲 Tree-sitter Symbol Graph | ✂️ Deterministic Output Filters |
 |:---|:---|:---|
-| A SQLite index of every file, chunked by symbol. It is not a search engine: it only feeds the symbol graph, outlines and `pack` (who calls what, where a symbol lives). No model, no background process, zero external services. | Deep AST symbol parsing with PageRank importance, bidirectional caller/callee tracing, and diff blast-radius impact analysis. | 534 bundled filters stripping noisy build/test logs without masking real errors or exit codes. |
+| A SQLite index of every file, chunked by symbol. It is not a search engine: it only feeds the symbol graph, outlines and `pack` (who calls what, where a symbol lives). No model, no background process, zero external services. | Deep AST symbol parsing with PageRank importance, bidirectional caller/callee tracing, and diff blast-radius impact analysis. | 536 bundled filters that ask each tool for its short format and remove known noise, with no line limits and no masked errors or exit codes. |
 
 | 🛡️ Zero-Trust Security | 📉 Measured Token Savings | 🔌 Universal Agent Compatibility |
 |:---|:---|:---|
@@ -228,7 +228,7 @@ $ tokenix blast            # vs HEAD; use --since origin/main for a branch
 
 ### 5. When you need the raw output
 
-- A clipped successful run ends with `[tokenix: N bytes not shown — tokenix retrieve <key> (--lines N-M / --grep PAT)]`.
+- A successful run that left something out ends with `[tokenix: N bytes not shown: tokenix retrieve <key>]`.
   `tokenix retrieve <key>` prints the exact original bytes, or pull only what you
   need (`--lines 10-40`, `--head 30`, `--tail 30`, `--grep error`).
 - A failed run tees its full output, with credentials masked, to `~/.tokenix/tee/`,
@@ -256,7 +256,8 @@ max_file_bytes = 1500000           # files above this are skipped whole
 
 ### 7. Add your own output filters
 
-A filter is a TOML rule, never a model. Start from your real output:
+A filter is a TOML rule, never a model. Look for the tool's own
+short format first ([list](docs/SHORT_FORMATS.md)), and filter what is left. Start from your real output:
 
 ```bash
 tokenix discover                     # which commands in your history cost the most
@@ -318,7 +319,7 @@ open a UI.
 | **Pack** | The budgeted repo map (`tokenix pack`), ready to paste: `b` budget · `p` profile · `c` changed files only · `y` copy |
 | **Gain** | Tokens removed with a reduction bar, split by source and by command. `a` all projects · `r` refresh |
 | **Usage** | Absolute token spend from agent transcripts, with the cost when the agent logs one. `s` cycles daily · model · 5-hour blocks · project · session |
-| **Filters** | All 534 bundled filters by tool, with a live input → output preview and a per-filter token gauge |
+| **Filters** | All 536 bundled filters by tool, with a live input → output preview and a per-filter token gauge |
 | **Studio** | Record → preview → generate filters. Ranks the biggest unfiltered token sinks first (`⚠`), marks filtered commands (`✓`) and recordings (`●`) |
 | **Tokenmap** | The repository as a tree weighted by token count, heaviest paths first |
 | **Discover** | Replays the current filters over past agent output: savings you could have had, plus commands no filter covers |
@@ -354,12 +355,12 @@ model.** The measurements are reproducible. They are *not* a claim about your bi
 | Real sessions (7,807 hook calls, one developer's machine) | 475,360 → 169,175 | **67.4%** | `tokenix gain` |
 | `tokenix read` outline vs the whole file, 31 real files (opt-in, not applied by the hook) | 346,892 → 58,154 | **83.2%** | `tokenix benchmark` |
 | Outline + targeted symbol workflow | 55,020 → 17,384 | **68.4%** | `tokenix benchmark` |
-| Command filters, verbose output | 1,891 → 369 | **80.5%** | `cargo test verbose_real_output -- --nocapture` |
-| Command filters, full golden corpus (1,167 cases) | 46,804 → 27,728 | **40.8%** | `cargo test filters_deliver_aggregate_token_savings -- --nocapture` |
+| Command filters, verbose output | 1,891 → 331 | **82.5%** | `cargo test verbose_real_output -- --nocapture` |
+| Command filters, full golden corpus (1,173 cases) | 47,528 → 30,732 | **35.3%** | `cargo test filters_deliver_aggregate_token_savings -- --nocapture` |
 
 Baselines assume the agent would have read the whole file; there is no holdout group, so these are token measurements, not a causal effect. The benchmark rows use a small synthetic set from this repo and `benchmark/samples`, not a foreign codebase.
 
-Golden filter cases reproduce their expected output byte for byte (**1,167/1,167**).
+Golden filter cases reproduce their expected output byte for byte (**1,173/1,173**).
 
 <details>
 <summary><b>Why there is no dollar figure, and how to read these numbers</b></summary>
@@ -378,7 +379,7 @@ README reports tokens and calls them tokens. Cache-aware cost accounting is the 
 roadmap item. [`docs/research/2026-08-token-economy.md`](docs/research/2026-08-token-economy.md)
 has the full evidence review.
 
-- **The 40.8% corpus figure is pessimistic on purpose.** Half the golden corpus is
+- **The 35.3% corpus figure is pessimistic on purpose.** Half the golden corpus is
   failure-path cases a filter must pass through *unfiltered*, so errors are never
   masked as success.
 - **`tokenix benchmark`'s command arm reports about 26%** because its sample
@@ -476,7 +477,9 @@ prints plain text instead of opening the dashboard.
 | `TOKENIX_DISABLED=1` | Bypass the hook for one command |
 | `TOKENIX_RAW=1` | Same as `tokenix run --raw` |
 | `TOKENIX_HOLDOUT` | Sampling rate (`0.0`–`1.0` or `true`) that logs a pass-through control group (`action="holdout"`) so you can measure real turn/cost deltas |
-| `TOKENIX_MAX_OUTPUT_TOKENS` | Global output ceiling (default 8000, `0` disables) |
+| `TOKENIX_MAX_OUTPUT_TOKENS` | Size above which an output that does not repeat is outlined (default 8000, `0` disables) |
+| `TOKENIX_SHORT=0` | Do not ask tools for their short output format |
+| `TOKENIX_READER=0` | Ignore `~/.tokenix/reader.toml` for this run |
 | `TOKENIX_BRANCH_AWARE=true` | One SQLite DB per git branch |
 | `TOKENIX_GREP_HEAD_LIMIT` | `head_limit` injected into unbounded Grep (default 100, `0` disables) |
 | `TOKENIX_AUTO_REFRESH=0` | Turn off the inline refresh before index commands |
@@ -541,43 +544,79 @@ between them, `cycles --format mermaid` draws the cyclic edges, and
 
 ## 🔧 Output filters
 
-534 bundled filters, 1,167 golden cases. A filter matches a command and shapes its
-output:
+536 bundled filters, 1,173 golden cases. **No filter limits lines.** Output is reduced
+in three steps, and each one only sees what the previous step left:
+
+1. **Ask the tool for its short format.** `git status` runs as
+   `git status --short --branch`, `ruff check` as `ruff check --output-format concise`.
+   The full list is in [Short output formats](docs/SHORT_FORMATS.md).
+2. **Remove known noise**, by name: banners, progress, passing tests, repetition.
+3. **Treat what is still large by its content.** Repeated lines become one line with a
+   count and every place it happened, and rare lines are always shown. Search hits
+   print each path once. File contents and diffs are left alone. Above 8,000 tokens,
+   text that does not repeat becomes an outline with line numbers.
+
+Whatever was left out comes back with `tokenix retrieve`. A filter looks like this:
 
 ```toml
-[filters.cargo-test]
-match_command = '^cargo test'
-strip_lines_matching = ['^\s*Compiling ', '^\s*Finished ']
-priority_lines = ['(?i)^error', '^test result:']
-tail_lines = 40
-on_empty = "cargo test: all tests passed"
-passthrough_when_emptied = true
+[filters.ruff]
+match_command = '^ruff\b'
+strip_lines_matching = ['^\s*$']
+on_empty = "ruff: ok"
 
-[[tests.cargo-test]]
-name = "all pass"
+[[filters.ruff.short]]
+after = "ruff check"
+add = ["--output-format", "concise"]
+unless = ["--output-format"]
+
+[[tests.ruff]]
+name = "findings stay"
 input = """..."""
-expected = """cargo test: all tests passed"""
+expected = """..."""
 ```
+
+Older filter files that limit lines (`max_lines`, `head_lines`, `tail_lines` and similar)
+no longer load: tokenix says which key to delete, `tokenix doctor` names the file, and the
+command falls back to the bundled filter until then.
 
 Filters resolve in this order: `<repo>/.tokenix/filters` (only after `tokenix
 trust`) → `~/.tokenix/filters` → bundled. Every bundled filter ships **at least two
 embedded golden cases**, and CI also enforces the rules below.
 
 - **Failures are never masked.** A non-zero exit suppresses success messages, and a
-  filter that could empty a failure payload must keep the failure markers. Priority
-  error/failure lines also survive medium (`101–200`-line) generic truncation.
+  filter that could empty a failure payload must keep the failure markers.
 - **Progress spinners collapse cleanly.** Bare `\r` terminal redraws keep only the
   final frame while CRLF (`\r\n`) line endings are left intact.
 - **Never worse.** A filtered result never costs more bytes than the raw output.
 - **Every regex compiles.** An invalid pattern would silently disable its rule;
   CI fails on one in a bundled filter, and `tokenix doctor` lists them in yours (`--fix` sets aside a broken copy of a bundled one).
 - **stderr is opt-in per filter** (`filter_stderr = true`). The cargo filters set it,
-  because rustc writes every diagnostic there. `block_caps` then keeps each
+  because rustc writes every diagnostic there. `block_strip` then keeps each
   warning's message and location and drops its snippet; errors keep theirs.
 - **Line endings are preserved.** CRLF comes back as CRLF, so text the agent quotes
   into an exact-match edit still matches the bytes on disk.
 - **Compression happens at write time,** before output enters the conversation, so
   an already-cached prompt prefix is never rewritten.
+
+### Optional: a cheaper model for long reports
+
+Rules cannot shorten a long text that never repeats. If you want, tokenix can hand it to
+a model you choose and give the agent the answer. It is **off** until you create
+`~/.tokenix/reader.toml`:
+
+```toml
+command = ["my-model-cli", "--some-flag"]  # reads the request on stdin, answers on stdout
+min_tokens = 2000                          # smaller outputs never go to it
+timeout_secs = 60
+```
+
+- It only sees reports still above `min_tokens` after the rules. File contents, diffs
+  and searches never go to it.
+- Every number, path and line in the answer must exist in the output. If one does not,
+  or the command fails or takes too long, the answer is dropped and the rules apply.
+- The full output stays available with `tokenix retrieve`.
+- **The output leaves your machine** if that command calls a hosted model.
+- A repository cannot turn it on: only the file in your own home is read.
 
 ---
 

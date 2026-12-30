@@ -9,22 +9,6 @@ strip_lines_matching = [
   "^\\s*Updating crates.io index",
   "^\\s*Scanning Cargo.lock",
 ]
-keep_lines_matching = [
-  "Crate:",
-  "Version:",
-  "Title:",
-  "ID:",
-  "RUSTSEC-",
-  "Severity",
-  "Solution:",
-  "vulnerabilit",
-  "(?i)^error",
-  "(?i)\\bfatal\\b",
-  "(?i)\\bfailed\\b",
-  "warning:",
-]
-max_lines = 60
-token_budget = 2000
 
 [[tests.cargo-audit]]
 name = "vulnerability report kept"

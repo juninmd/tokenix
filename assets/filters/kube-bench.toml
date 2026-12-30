@@ -7,14 +7,6 @@ strip_lines_matching = [
   "^\\[PASS\\]",
   "^\\[INFO\\]",
 ]
-keep_lines_matching = [
-  "^\\[FAIL\\]",
-  "^\\[WARN\\]",
-  "checks (PASS|FAIL|WARN|INFO)",
-  "== Summary",
-  "(?i)error",
-]
-max_lines = 100
 on_empty = "kube-bench: all checks passed"
 
 [[tests.kube-bench]]

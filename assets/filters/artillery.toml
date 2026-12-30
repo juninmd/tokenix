@@ -9,18 +9,6 @@ strip_lines_matching = [
   "^Started phase",
   "^\\s*--------",
 ]
-keep_lines_matching = [
-  "Summary report",
-  "^http\\.codes\\.",
-  "request_rate",
-  "^errors\\.",
-  "vusers\\.(?:failed|completed)",
-  "^http\\.response_time",
-  "p9[59]",
-  "(?i)\\berror\\b",
-]
-max_lines = 60
-token_budget = 2000
 
 [[tests.artillery]]
 name = "summary metrics kept"

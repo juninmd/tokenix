@@ -11,15 +11,6 @@ strip_lines_matching = [
   "^\\s*Digest: ",
   "^\\s*Status: "
 ]
-keep_lines_matching = [
-  "error:",
-  "Error:",
-  "Failed",
-  "permission denied",
-  "no such file",
-  "executable file not found"
-]
-max_lines = 30
 
 [[tests.docker-run]]
 name = "clean run"
@@ -41,4 +32,6 @@ input = """
 docker: Error response from daemon: failed to create shim task: OCI runtime create failed: container_linux.go:380: starting container process caused: exec: "nonexistent": executable file not found in $PATH: unknown.
 ERRO[0000] failed to start container: Error response from daemon
 """
-expected = "docker: Error response from daemon: failed to create shim task: OCI runtime create failed: container_linux.go:380: starting container process caused: exec: \"nonexistent\": executable file not found in $PATH: unknown."
+expected = """
+docker: Error response from daemon: failed to create shim task: OCI runtime create failed: container_linux.go:380: starting container process caused: exec: "nonexistent": executable file not found in $PATH: unknown.
+ERRO[0000] failed to start container: Error response from daemon"""

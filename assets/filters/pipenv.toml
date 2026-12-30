@@ -11,17 +11,6 @@ strip_lines_matching = [
   "^Resolving ",
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "Installation Succeeded",
-  "Updated Pipfile.lock",
-  "Success",
-  "(?i)error",
-  "Failed",
-  "Locking Failed",
-  "Your Pipfile",
-]
-max_lines = 50
-token_budget = 1500
 
 [[tests.pipenv]]
 name = "install success kept, progress dropped"

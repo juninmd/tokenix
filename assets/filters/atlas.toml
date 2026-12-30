@@ -7,14 +7,6 @@ strip_lines_matching = [
   "^\\s*-> ",
   "No migration files",
 ]
-keep_lines_matching = [
-  "Migrating to version",
-  "migrating version",
-  "^\\s*-- ok",
-  "Current version",
-  "(?i)error",
-]
-max_lines = 80
 match_output = [
   { pattern = "No migration files to execute", message = "atlas: schema up to date", unless = "(?i)\\b(error|fatal|failed)\\b" },
 ]

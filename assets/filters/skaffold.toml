@@ -12,16 +12,6 @@ strip_lines_matching = [
   "^Building \\[",
   "^\\s*-->",
 ]
-keep_lines_matching = [
-  "Successfully built",
-  "Tags used in deployment",
-  "Deploy completed",
-  "Starting deploy",
-  "deployed",
-  "(?i)error",
-  "(?i)fail",
-]
-max_lines = 60
 on_empty = "skaffold: done"
 
 [[tests.skaffold]]

@@ -12,16 +12,6 @@ strip_lines_matching = [
   "^TEST SUITE:",
   "^\\s*\\d+\\.\\d+s$"
 ]
-keep_lines_matching = [
-  "^STATUS:",
-  "Error:",
-  "FAILED",
-  "failed to",
-  "cannot",
-  "timed out",
-  "release.*failed"
-]
-max_lines = 40
 
 [[tests.helm-install]]
 name = "clean install"

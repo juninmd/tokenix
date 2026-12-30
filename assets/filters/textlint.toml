@@ -6,13 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "^\\s*\\d+:\\d+\\s+(error|warning)",
-  "✖",
-  "problems?\\b",
-  "(?i)error",
-]
-max_lines = 100
 on_empty = "textlint: no issues"
 
 [[tests.textlint]]
@@ -24,7 +17,9 @@ input = """
 
 ✖ 2 problems (2 errors, 0 warnings)
 """
-expected = """  1:5  error  Found double spaces  no-doubled-spaces
+expected = """
+/docs/guide.md
+  1:5  error  Found double spaces  no-doubled-spaces
   3:1  error  Don't start with lowercase  some-rule
 ✖ 2 problems (2 errors, 0 warnings)"""
 

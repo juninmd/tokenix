@@ -8,15 +8,6 @@ strip_lines_matching = [
   "^\\s*Updating crates.io index",
   "^\\s*Blocking waiting for",
 ]
-keep_lines_matching = [
-  "^\\s*Updating ",
-  "^\\s*Adding ",
-  "^\\s*Removing ",
-  "^\\s*Downgrading ",
-  "error",
-  "warning:",
-]
-max_lines = 50
 
 [[tests.cargo-update]]
 name = "dependency bumps kept, index chatter dropped"

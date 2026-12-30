@@ -6,16 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-keep_lines_matching = [
-  "^TYPE\\b",
-  "^Images\\b",
-  "^Containers\\b",
-  "^Local Volumes\\b",
-  "^Build Cache\\b",
-  "error",
-  "Error"
-]
-max_lines = 30
 
 [[tests.docker-system]]
 name = "disk usage table preserved"

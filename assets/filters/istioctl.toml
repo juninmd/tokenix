@@ -6,14 +6,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^✔ No validation issues",
 ]
-keep_lines_matching = [
-  "^Error ",
-  "^Warning ",
-  "^Info ",
-  "\\[IST[0-9]+\\]",
-  "(?i)error",
-]
-max_lines = 80
 match_output = [
   { pattern = "No validation issues found", message = "istioctl: no issues found", unless = "(?i)\\b(error|fatal|failed)\\b" },
 ]

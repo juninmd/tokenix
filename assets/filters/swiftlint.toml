@@ -9,13 +9,6 @@ strip_lines_matching = [
   "^Linting Swift files",
   "^Collecting ",
 ]
-keep_lines_matching = [
-  ": (?:warning|error):",
-  "Found \\d+ violation",
-  "Done linting",
-]
-max_lines = 60
-token_budget = 2000
 
 [[tests.swiftlint]]
 name = "violations kept, per-file noise dropped"

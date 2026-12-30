@@ -7,9 +7,8 @@ strip_lines_matching = [
   "^\\s*$",
   "^> ",
   "^\\s*npm notice",
-  "^\\s*npm WARN"
+  "^\\s*npm (WARN|warn) deprecated"
 ]
-max_lines = 50
 
 [[tests.npm-run]]
 name = "build script"

@@ -18,7 +18,6 @@ strip_lines_matching = [
 match_output = [
   { pattern = "No dependencies to install or update|No changes\\.", message = "ok (up to date)", unless = "(?i)error|fail" },
 ]
-max_lines = 50
 
 [[tests.poetry-install]]
 name = "up to date short-circuits"

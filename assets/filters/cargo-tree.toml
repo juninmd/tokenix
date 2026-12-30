@@ -1,13 +1,17 @@
 [filters.cargo-tree]
-description = "Compact `cargo tree` dependency trees — drop blank lines, cap deep output, truncate long lines."
+description = "Compact `cargo tree` dependency trees: depth numbers instead of indentation art"
 match_command = "^cargo\\s+tree\\b"
 passthrough_when_emptied = true
 strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-head_lines = 80
-truncate_lines_at = 140
+
+# Depth as a number instead of drawn branches.
+[[filters.cargo-tree.short]]
+after = "cargo tree"
+add = ["--prefix", "depth"]
+unless = ["--prefix", "--charset", "-f", "--format", "-i", "--invert"]
 
 [[tests.cargo-tree]]
 name = "keeps tree, strips blank lines"

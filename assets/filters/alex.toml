@@ -5,13 +5,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "\\d+:\\d+(-\\d+:\\d+)?\\s+(warning|error)",
-  "✖",
-  "problems?\\b",
-  "(?i)error",
-]
-max_lines = 100
 on_empty = "alex: no issues"
 
 [[tests.alex]]
@@ -22,14 +15,19 @@ README.md
 
 ✖ 1 warning
 """
-expected = """  5:10-5:18  warning  `master` may be insensitive, use `main`  master  retext-equality
+expected = """
+README.md
+  5:10-5:18  warning  `master` may be insensitive, use `main`  master  retext-equality
 ✖ 1 warning"""
 
 [[tests.alex]]
-name = "clean run collapses"
+name = "clean run is shown, not declared clean"
 input = """
 README.md
 docs/guide.md
 CONTRIBUTING.md
 """
-expected = "alex: no issues"
+expected = """
+README.md
+docs/guide.md
+CONTRIBUTING.md"""

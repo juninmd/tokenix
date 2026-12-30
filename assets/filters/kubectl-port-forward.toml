@@ -8,14 +8,6 @@ strip_lines_matching = [
   "^\\s*Forwarding from",
   "^\\s*Handling connection"
 ]
-keep_lines_matching = [
-  "error:",
-  "Error:",
-  "Failed",
-  "unable to",
-  "connection refused"
-]
-max_lines = 20
 
 [[tests.kubectl-port-forward]]
 name = "clean port-forward"

@@ -6,14 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "^\\S+\\.(?:css|scss|sass|less|styl|vue)$",
-  "\\d+:\\d+",
-  "[✖✗×]",
-  "(?i)\\b(?:error|warning)\\b",
-]
-max_lines = 80
-token_budget = 2000
 
 [[tests.stylelint]]
 name = "problems kept, blank lines dropped"

@@ -12,15 +12,6 @@ strip_lines_matching = [
   "^\\s*Cataloged",
   "^\\s*Scanning image",
 ]
-keep_lines_matching = [
-  "^NAME\\s+INSTALLED",
-  "CVE-",
-  "GHSA-",
-  "(?:Critical|High|Medium|Low|Negligible)",
-  "No vulnerabilities found",
-]
-max_lines = 60
-token_budget = 2500
 
 [[tests.grype]]
 name = "vuln rows kept, progress dropped"

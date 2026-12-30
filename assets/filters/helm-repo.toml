@@ -7,13 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^NAME\\s+URL"
 ]
-keep_lines_matching = [
-  "^\\w+",
-  "http",
-  "https",
-  "oci://"
-]
-max_lines = 20
 
 [[tests.helm-repo]]
 name = "list repos"

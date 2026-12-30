@@ -6,17 +6,9 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
   "^\\s*WARNING",
-  "^\\s*Are you sure"
+  "^\\s*Are you sure",
+  "^deleted: sha256:",
 ]
-keep_lines_matching = [
-  "Deleted",
-  "Removed",
-  "Total reclaimed",
-  "Space reclaimed",
-  "error:",
-  "Error:"
-]
-max_lines = 30
 
 [[tests.docker-prune]]
 name = "prune output"

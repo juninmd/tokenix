@@ -11,18 +11,6 @@ strip_lines_matching = [
   "^===> Analyzing ",
   "^===> Running ",
 ]
-keep_lines_matching = [
-  "^===> Error",
-  "Failures:",
-  "^\\s+\\d+\\) ",
-  "tests?,? .*(?:passed|failed)",
-  "rror",
-  "All \\d+ tests passed",
-  "Failed \\d+ tests",
-  "\\d+ failures?",
-]
-max_lines = 60
-token_budget = 2000
 
 [[tests.rebar3]]
 name = "test failure surfaced"

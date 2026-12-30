@@ -4,22 +4,17 @@ match_command = "^yarn\\s+(install|add|i)\\b"
 passthrough_when_emptied = true
 strip_ansi = true
 strip_lines_matching = [
-  "^\\s*$",
-  "^[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]",
-  "➤",
-  "fetching",
-  "linking",
-  "Building fresh packages",
-  "success.*saved",
-  "Done in",
-  "warning.*package-lock",
-  "warning.*deprecated",
-  "^yarn install v",
-  "^yarn add v",
-  "^\\[\\d+/\\d+\\]",
-  "^info "
+  '^\s*$',
+  '^yarn (?:install|add) v\d',
+  '^\[\d/\d\] ',
+  '^info No lockfile found',
+  '^➤ YN0000: (?:┌|└|· Yarn|Done)',
+  '^➤ YN0013: ',
+  '^info Visit https://yarnpkg',
+  '^warning .*deprecated',
+  '^success Saved lockfile',
+  '^(?:✨\s+)?Done in ',
 ]
-max_lines = 40
 
 
 [[tests.yarn-install]]

@@ -15,7 +15,6 @@ strip_lines_matching = [
   "^\\s*running \\d+ test",
   "^-+$",
 ]
-max_lines = 60
 
 [[tests.cargo-nextest]]
 name = "all tests pass"

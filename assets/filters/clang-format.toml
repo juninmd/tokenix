@@ -6,14 +6,7 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  ":\\d+:\\d+: (?:warning|error):",
-  "clang-format-violations",
-  "(?i)error",
-]
-max_lines = 60
 on_empty = "clang-format: ok"
-token_budget = 1500
 
 [[tests.clang-format]]
 name = "format violations kept"

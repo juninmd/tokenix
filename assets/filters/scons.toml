@@ -10,7 +10,6 @@ strip_lines_matching = [
   "^(gcc|g\\+\\+|cc|clang|clang\\+\\+) ",
   "^Compiling ",
 ]
-max_lines = 60
 on_empty = "scons: done"
 
 [[tests.scons]]

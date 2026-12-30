@@ -7,14 +7,6 @@ strip_lines_matching = [
   "^Using environment",
   "^Requiring external",
 ]
-keep_lines_matching = [
-  "^Batch ",
-  "Already up to date",
-  "ran successfully",
-  "migration",
-  "(?i)error",
-]
-max_lines = 60
 on_empty = "knex: up to date"
 
 [[tests.knex]]

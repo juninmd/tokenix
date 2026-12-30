@@ -8,19 +8,10 @@ strip_lines_matching = [
   "Creating virtualenv",
   "Re-using existing virtualenv",
 ]
-keep_lines_matching = [
-  "Running session",
-  "was successful",
-  "Ran multiple sessions",
-  "nox > \\*",
-  "(?i)\\bfailed\\b",
-  "(?i)error",
-]
-max_lines = 80
 on_empty = "nox: done"
 
 [[tests.nox]]
-name = "session results kept, inner echoes dropped"
+name = "session results kept"
 input = """
 nox > Running session lint
 nox > Creating virtualenv using python3.10 in .nox/lint
@@ -30,7 +21,10 @@ nox > Session lint was successful.
 nox > Ran multiple sessions:
 nox > * lint: success
 """
-expected = """nox > Running session lint
+expected = """
+nox > Running session lint
+nox > python -m pip install flake8
+nox > flake8 example.py
 nox > Session lint was successful.
 nox > Ran multiple sessions:
 nox > * lint: success"""

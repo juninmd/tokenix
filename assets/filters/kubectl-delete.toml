@@ -7,15 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^\\s*\\w+/\\w+\\s+deleted$"
 ]
-keep_lines_matching = [
-  "error:",
-  "Error:",
-  "Failed",
-  "FAILED",
-  "cannot",
-  "not found"
-]
-max_lines = 30
 
 
 [[tests.kubectl-delete]]

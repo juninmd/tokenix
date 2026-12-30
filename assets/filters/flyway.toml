@@ -10,17 +10,6 @@ strip_lines_matching = [
   "^See release notes",
   "^WARNING: A newer version",
 ]
-keep_lines_matching = [
-  "^Successfully (?:applied|validated|undid)",
-  "^Migrating schema",
-  "^Current version of schema",
-  "Schema .* is up to date",
-  "^ERROR",
-  "Migration .* failed",
-  "No migration necessary",
-]
-max_lines = 50
-token_budget = 1500
 
 [[tests.flyway]]
 name = "migration result kept, banner dropped"

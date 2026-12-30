@@ -7,15 +7,7 @@ strip_lines_matching = [
   "^ok \\d+",
   "^\\d+\\.\\.\\d+$",
 ]
-keep_lines_matching = [
-  "^not ok ",
-  "^# ",
-  "(?i)error",
-  "failed",
-]
-max_lines = 60
 on_empty = "bats: all passed"
-token_budget = 2000
 
 [[tests.bats]]
 name = "failures and diagnostics kept"

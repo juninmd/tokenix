@@ -9,22 +9,10 @@ strip_lines_matching = [
   "└─ ",
   "^\\s*generating ",
 ]
-keep_lines_matching = [
-  "page\\(s\\) built",
-  "Complete!",
-  "Server built",
-  "built in",
-  "(?i)error",
-  "(?i)fail",
-  "^\\s+(Hint|Location|Error reference|Stack trace):",
-  "^\\s+at ",
-  "^\\s{4,}\\S",
-]
-max_lines = 60
 on_empty = "astro: build done"
 
 [[tests.astro]]
-name = "build totals kept, per-page dropped"
+name = "build totals kept"
 input = """
 12:00:00 [build] Building static entrypoints...
 ▶ src/pages/index.astro
@@ -32,7 +20,9 @@ input = """
 12:00:01 [build] 10 page(s) built in 1.23s
 12:00:01 [build] Complete!
 """
-expected = """12:00:01 [build] 10 page(s) built in 1.23s
+expected = """
+12:00:00 [build] Building static entrypoints...
+12:00:01 [build] 10 page(s) built in 1.23s
 12:00:01 [build] Complete!"""
 
 [[tests.astro]]

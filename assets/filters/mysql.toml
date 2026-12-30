@@ -11,14 +11,6 @@ strip_lines_matching = [
   "^\\s*Server version",
   "^\\s*Type 'help'"
 ]
-keep_lines_matching = [
-  "ERROR",
-  "Error",
-  "FAILED",
-  "Unknown database",
-  "Access denied"
-]
-max_lines = 50
 
 
 [[tests.mysql]]

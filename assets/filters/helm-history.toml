@@ -7,15 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^REVISION\\s+UPDATED\\s+STATUS"
 ]
-keep_lines_matching = [
-  "^\\s*\\d+",
-  "deployed",
-  "failed",
-  "superseded",
-  "uninstalled",
-  "Error"
-]
-max_lines = 30
 
 [[tests.helm-history]]
 name = "release history"

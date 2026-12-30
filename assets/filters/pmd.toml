@@ -6,15 +6,7 @@ strip_lines_matching = [
   "^\\s*$",
   "^\\[INFO\\]",
 ]
-keep_lines_matching = [
-  ":\\d+:?\\s",
-  "(?i)error",
-  "\\[WARN\\]",
-  "violation",
-]
-max_lines = 70
 on_empty = "pmd: no violations"
-token_budget = 2500
 
 [[tests.pmd]]
 name = "violations kept"

@@ -2,20 +2,33 @@
 description = "Compact dotnet build output — short-circuit clean success, strip MSBuild banners"
 match_command = "^dotnet\\s+build\\b"
 strip_ansi = true
+drop_repeated_lines = true
+# Each project repeats a diagnostic, and the summary repeats them all.
 strip_lines_matching = [
   "^\\s*$",
-  "^Microsoft \\(R\\)",
-  "^Copyright \\(C\\)",
+  "^\\s*(Microsoft \\(R\\)|MSBuild version|Copyright)",
   "^\\s*Determining projects to restore",
   "^\\s*Restored .* \\(in ",
+  "^\\s*All projects are up-to-date for restore",
+  "^\\s*[\\w.-]+ -> .*\\.(dll|exe)$",
+  "^Time Elapsed ",
+  "^\\s*\\d+ of \\d+ projects are up-to-date",
+]
+replace_patterns = [
+  ["(: (?:warning|error) \\w+: .*) \\[[^\\]]+\\.(?:\\w*proj|slnx?)\\]$", "$1"],
 ]
 match_output = [
-  { pattern = "\\b0 Warning\\(s\\)[\\s\\S]*?\\b0 Error\\(s\\)", message = "ok (build succeeded)", unless = "(?i)error [A-Z]+\\d+|Build FAILED" },
+  { pattern = "\\b0 Warning\\(s\\)[\\s\\S]*?\\b0 Error\\(s\\)", message = "ok (build succeeded, 0 warnings)", unless = "(?i)error [A-Z]+\\d+|Build FAILED" },
 ]
-max_lines = 50
+
+# No logo.
+[[filters.dotnet-build.short]]
+after = "dotnet build"
+add = ["--nologo"]
+unless = ["--nologo", "-nologo"]
 
 [[tests.dotnet-build]]
-name = "clean build short-circuits to ok"
+name = "clean build collapses to the verdict"
 input = """
 Microsoft (R) Build Engine version 17.8.3+195e7f5a3
 Copyright (C) Microsoft Corporation. All rights reserved.
@@ -30,7 +43,8 @@ Build succeeded.
 
 Time Elapsed 00:00:02.34
 """
-expected = "ok (build succeeded)"
+expected = """
+ok (build succeeded, 0 warnings)"""
 
 [[tests.dotnet-build]]
 name = "build with warnings keeps counts and output paths"
@@ -50,12 +64,10 @@ Build succeeded.
 Time Elapsed 00:00:01.87
 """
 expected = """
-Program.cs(12,9): warning CS0168: The variable 'x' is declared but never used [/home/user/MyApp/MyApp.csproj]
-  MyApp -> /home/user/MyApp/bin/Debug/net8.0/MyApp.dll
+Program.cs(12,9): warning CS0168: The variable 'x' is declared but never used
 Build succeeded.
     3 Warning(s)
-    0 Error(s)
-Time Elapsed 00:00:01.87"""
+    0 Error(s)"""
 
 [[tests.dotnet-build]]
 name = "build errors pass through"
@@ -71,7 +83,7 @@ Build FAILED.
     1 Error(s)
 """
 expected = """
-src/Program.cs(10,5): error CS1002: ; expected [/home/user/MyApp/MyApp.csproj]
+src/Program.cs(10,5): error CS1002: ; expected
 Build FAILED.
     0 Warning(s)
     1 Error(s)"""

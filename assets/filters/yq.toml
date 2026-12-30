@@ -6,12 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-keep_lines_matching = [
-  "Error:",
-  "parse error",
-  "cannot"
-]
-max_lines = 50
 
 [[tests.yq]]
 name = "clean yaml output"

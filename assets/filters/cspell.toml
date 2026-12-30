@@ -7,15 +7,12 @@ strip_lines_matching = [
   "^\\s*$",
   "^\\d+/\\d+ \\S.*\\d+\\.\\d+ms\\s*$",
 ]
-keep_lines_matching = [
-  "Unknown word",
-  "Forbidden word",
-  "Issues found",
-  "Files checked",
-  "(?i)error",
-]
-max_lines = 60
-token_budget = 2000
+
+# Issues and totals, without the list of files read.
+[[filters.cspell.short]]
+after = "cspell"
+add = ["--no-progress"]
+unless = ["--no-progress", "--silent", "--quiet", "-u", "--unique", "--words-only"]
 
 [[tests.cspell]]
 name = "unknown words kept, progress dropped"

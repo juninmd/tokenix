@@ -2,35 +2,46 @@
 description = "Compact Gradle build output — strip progress, keep tasks and errors"
 match_command = "^gradle\\b"
 strip_ansi = true
+# Cached tasks and passing tests go; the verdict and anything not listed stay.
 strip_lines_matching = [
   "^\\s*$",
-  "^> Configuring project",
-  "^> Resolving dependencies",
-  "^> Transform ",
+  "^> (Configur(ing|e) project|Resolving dependencies|Transform )",
   "^Download(ing)?\\s+http",
   "^\\s*<-+>\\s*$",
-  "^> Task :.*UP-TO-DATE$",
-  "^> Task :.*NO-SOURCE$",
-  "^> Task :.*FROM-CACHE$",
+  "^\\s*<[-=]+> \\d+%",
+  "^> Task \\S+( UP-TO-DATE| NO-SOURCE| FROM-CACHE| SKIPPED)?$",
   "^Starting a Gradle Daemon",
   "^Daemon will be stopped",
+  "^\\S+ > .* PASSED$",
+  "^INSTRUMENTATION_",
+  "^Installing APK ",
+  "^\\d+ actionable tasks?:",
+  "^Wrote (HTML|XML|SARIF|text) report to ",
+  "^\\* (Try:|Get more help at )",
+  "^> (Run with --|Get more help at )",
+  "^(\\[\\w+\\] )?\\s*at (java\\.base/|java\\.|javax\\.|jdk\\.|sun\\.|com\\.sun\\.|org\\.junit\\.|junit\\.|org\\.opentest4j\\.|org\\.testng\\.|org\\.hamcrest\\.|org\\.assertj\\.|org\\.apache\\.maven\\.|org\\.gradle\\.|worker\\.org\\.gradle\\.|org\\.scalatest\\.|scala\\.|sbt\\.)",
+  "^\\s*\\.\\.\\. \\d+ (more|common frames omitted)",
 ]
-truncate_lines_at = 150
-max_lines = 50
-# Daemon/config-only runs are pure noise; the engine suppresses this message
-# automatically when the raw output carries a failure signal (BUILD FAILED
-# lines are never stripped anyway).
 on_empty = "gradle: ok"
+
+# No redrawn progress.
+[[filters.gradle.short]]
+after = "gradle"
+add = ["--console=plain"]
+unless = ["--console", "-q", "--quiet"]
 
 [[tests.gradle]]
 name = "strips UP-TO-DATE tasks, keeps build result"
 input = "> Configuring project :app\n> Task :app:compileJava UP-TO-DATE\n> Task :app:compileKotlin UP-TO-DATE\n> Task :app:test\n\n3 tests completed, 1 failed\n\nBUILD FAILED in 12s"
-expected = "> Task :app:test\n3 tests completed, 1 failed\nBUILD FAILED in 12s"
+expected = """
+3 tests completed, 1 failed
+BUILD FAILED in 12s"""
 
 [[tests.gradle]]
 name = "clean build preserved"
 input = "BUILD SUCCESSFUL in 8s\n7 actionable tasks: 7 executed"
-expected = "BUILD SUCCESSFUL in 8s\n7 actionable tasks: 7 executed"
+expected = """
+BUILD SUCCESSFUL in 8s"""
 
 [[tests.gradle]]
 name = "config-only noise collapses to ok"

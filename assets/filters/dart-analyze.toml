@@ -7,12 +7,6 @@ strip_lines_matching = [
   "^Analyzing ",
   "No issues found",
 ]
-keep_lines_matching = [
-  "•",
-  "issues? found",
-  "(?i)error",
-]
-max_lines = 100
 match_output = [
   { pattern = "No issues found", message = "dart analyze: no issues", unless = "(?i)\\b(error|fatal|failed)\\b" },
 ]

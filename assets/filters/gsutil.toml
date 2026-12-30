@@ -13,17 +13,6 @@ strip_lines_matching = [
   "^\\| \\[",
   "^\\s*\\d+ files?\\]\\[",
 ]
-keep_lines_matching = [
-  "Operation completed over",
-  "(?i)error",
-  "AccessDenied",
-  "ServiceException",
-  "ResumableUploadException",
-  "Exception",
-  "CommandException",
-]
-max_lines = 50
-token_budget = 1500
 
 [[tests.gsutil]]
 name = "completion kept, progress dropped"

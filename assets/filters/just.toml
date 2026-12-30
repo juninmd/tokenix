@@ -7,8 +7,6 @@ strip_lines_matching = [
   "^\\s*Available recipes:",
   "^\\s*just --list",
 ]
-truncate_lines_at = 150
-max_lines = 50
 
 
 [[tests.just]]

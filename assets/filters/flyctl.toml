@@ -9,18 +9,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^\\s+\\d+\\.\\d+s ",
 ]
-keep_lines_matching = [
-  "^--> v\\d+ ",
-  "deployed",
-  "Visit your newly deployed",
-  "(?i)error",
-  "failed",
-  "Health check",
-  "unhealthy",
-  "smoke checks",
-]
-max_lines = 50
-token_budget = 1500
 
 [[tests.flyctl]]
 name = "release result kept, build noise dropped"

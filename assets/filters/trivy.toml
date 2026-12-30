@@ -14,22 +14,7 @@ strip_lines_matching = [
   "^=+$",
   "^-+$",
 ]
-keep_lines_matching = [
-  "Total:",
-  "CRITICAL",
-  "HIGH",
-  "MEDIUM",
-  "CVE-",
-  "GHSA-",
-  "^\\S+ \\(",
-  "FATAL",
-  "^\\d{4}-.*ERROR",
-]
-max_lines = 60
-replace_patterns = [
-  ["\\(UNKNOWN: \\d+, LOW: \\d+, MEDIUM: \\d+, HIGH: \\d+, CRITICAL: \\d+\\)", "$0"],
-]
-token_budget = 2500
+
 
 [[tests.trivy]]
 name = "findings kept, progress dropped"

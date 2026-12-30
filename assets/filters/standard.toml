@@ -8,11 +8,6 @@ strip_lines_matching = [
   "^standard: Use JavaScript Standard Style",
   "^standard: Run `standard --fix`",
 ]
-keep_lines_matching = [
-  ":\\d+:\\d+:",
-  "(?i)error",
-]
-max_lines = 100
 
 [[tests.standard]]
 name = "findings kept, banner dropped"

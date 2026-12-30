@@ -6,15 +6,7 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "\\.kts?:\\d+:\\d+:",
-  "(?i)error",
-  "(?i)warning",
-  "Summary",
-]
-max_lines = 60
 on_empty = "ktlint: ok"
-token_budget = 1500
 
 [[tests.ktlint]]
 name = "violations kept"

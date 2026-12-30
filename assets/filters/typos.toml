@@ -9,13 +9,13 @@ strip_lines_matching = [
   "^\\s*\\d+\\s*\\|",
   "\\^\\^",
 ]
-keep_lines_matching = [
-  "should be",
-  "^\\s*-->",
-  "(?i)^error",
-]
-max_lines = 100
 on_empty = "typos: no typos found"
+
+# Path:line:col, typo and fix, without the source excerpt.
+[[filters.typos.short]]
+after = "typos"
+add = ["--format", "brief"]
+unless = ["--format", "--write-changes", "-w", "--diff", "--files", "--dump-config"]
 
 [[tests.typos]]
 name = "finding word and location kept, context dropped"

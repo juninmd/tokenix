@@ -7,18 +7,6 @@ strip_lines_matching = [
   "^✓",
   "^∅",
 ]
-keep_lines_matching = [
-  "^✖",
-  "^DONE",
-  "FAIL",
-  "failure",
-  "(?i)error",
-  "--- FAIL",
-  "\\.go:\\d+",
-  "panic:",
-  "^goroutine \\d+",
-]
-max_lines = 80
 on_empty = "gotestsum: all tests passed"
 
 [[tests.gotestsum]]

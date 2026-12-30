@@ -7,13 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^warning:.*(LF will be replaced by CRLF|CRLF will be replaced by LF)",
 ]
-keep_lines_matching = [
-  "^\\s*\\d+",
-  "file",
-  "insertion",
-  "deletion"
-]
-max_lines = 30
 
 [[tests.git-diffstat]]
 name = "diffstat output"
@@ -23,7 +16,11 @@ input = """
  tests/test.rs   |  3 ---
  3 files changed, 15 insertions(+), 3 deletions(-)
 """
-expected = " 3 files changed, 15 insertions(+), 3 deletions(-)"
+expected = """
+ src/main.rs     | 10 ++++++++++
+ src/utils.rs    |  5 +++++
+ tests/test.rs   |  3 ---
+ 3 files changed, 15 insertions(+), 3 deletions(-)"""
 
 [[tests.git-diffstat]]
 name = "silent success stays empty"

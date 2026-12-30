@@ -6,26 +6,20 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
   "^[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]",
-  "Progress:",
-  "Fetched",
-  "Resolving",
-  "Extracting",
-  "Checking",
-  "^\\s*audited \\d+ packages",
-  "^\\s*found 0 vulnerabilities",
-  "npm WARN deprecated",
-  "npm WARN ",
-  "reify:",
+  "^Progress: ",
+  "^\\s*(?:IdealTree|idealTree|reify):",
+  "^\\s*npm (?:WARN|warn) deprecated ",
+  "^\\s*npm notice",
+  "^found 0 vulnerabilities",
+  "^\\d+ packages? (?:is|are) looking for funding",
+  "^\\s*run `npm fund` for details",
 ]
-keep_lines_matching = [
-  "error",
-  "ERROR",
-  "fail",
-  "FAIL",
-  "npm ERR!",
-  "added \\d+ package",
-]
-max_lines = 40
+
+# No funding notice.
+[[filters.npm-ci.short]]
+after = "npm ci"
+add = ["--no-fund"]
+unless = ["--no-fund", "--fund", "--json", "-s", "--silent"]
 
 [[tests.npm-ci]]
 name = "clean install collapses to summary"

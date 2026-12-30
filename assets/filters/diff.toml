@@ -1,28 +1,15 @@
 [filters.diff]
 description = "Compact diff file comparison output"
 match_command = "^diff\\b"
-strip_ansi = true
 passthrough_when_emptied = true
+strip_ansi = true
+# A diff is exact content: only the timestamps go.
 strip_lines_matching = [
-  "^\\s*$",
   "^index ",
-  "^--- ",
-  "^\\+\\+\\+ ",
 ]
-keep_lines_matching = [
-  "^@@",
-  "^\\+",
-  "^\\-",
-  "^<",
-  "^>",
-  "^\\d+[,a-d0-9]*\\d*$",
-  "^---$",
-  "^Common subdirectories:",
-  "^Files .* differ$",
-  "^Only in ",
+replace_patterns = [
+  ["^((?:---|\\+\\+\\+) [^\\t]+)\\t\\d{4}-\\d\\d-\\d\\d .*$", "$1"],
 ]
-max_lines = 80
-token_budget = 2000
 
 [[tests.diff]]
 name = "unified diff format"
@@ -35,9 +22,13 @@ input = """
 +new line
  unchanged
 """
-expected = """@@ -1,3 +1,3 @@
+expected = """
+--- a.txt
++++ b.txt
+@@ -1,3 +1,3 @@
 -old line
-+new line"""
++new line
+ unchanged"""
 
 [[tests.diff]]
 name = "normal diff format"

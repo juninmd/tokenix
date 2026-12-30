@@ -9,18 +9,6 @@ strip_lines_matching = [
   "^Retrieving ",
   "^Warning: implicit hook",
 ]
-keep_lines_matching = [
-  "Ran \\d+ tests",
-  "\\d+ failures?, \\d+ errors?",
-  "^FAIL ",
-  "^ERROR ",
-  "Exception",
-  "Syntax error",
-  "(?i)\\bexpected:",
-  "(?i)\\bactual:",
-]
-max_lines = 60
-token_budget = 2000
 
 [[tests.lein]]
 name = "test failure detail kept"

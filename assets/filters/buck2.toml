@@ -12,7 +12,6 @@ strip_lines_matching = [
   "^\\s*Downloaded \\d+",
   "^File changed:",
 ]
-max_lines = 60
 on_empty = "buck2: build done"
 
 [[tests.buck2]]

@@ -9,15 +9,6 @@ strip_lines_matching = [
   "^\\s*git add ",
   "Use `dvc push`",
 ]
-keep_lines_matching = [
-  "Running stage",
-  "Updating lock file",
-  "added",
-  "modified",
-  "(?i)error",
-  "(?i)fail",
-]
-max_lines = 80
 on_empty = "dvc: up to date"
 
 [[tests.dvc]]

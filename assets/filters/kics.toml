@@ -8,16 +8,13 @@ strip_lines_matching = [
   "Preparing Scan Assets",
   "Executing queries:",
 ]
-keep_lines_matching = [
-  "^(HIGH|MEDIUM|LOW|INFO|CRITICAL):",
-  "Results Summary",
-  "Files scanned",
-  "Queries failed",
-  "Total .* Results",
-  "(?i)error",
-]
-max_lines = 60
 on_empty = "kics: no findings"
+
+# No progress bar.
+[[filters.kics.short]]
+after = "kics scan"
+add = ["--no-progress"]
+unless = ["--no-progress", "--ci", "--minimal-ui"]
 
 [[tests.kics]]
 name = "summary kept, progress dropped"

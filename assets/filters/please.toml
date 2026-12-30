@@ -8,14 +8,6 @@ strip_lines_matching = [
   "^\\s*Building ",
   "^\\s*Parsing ",
 ]
-keep_lines_matching = [
-  "Build finished",
-  "targets? failed",
-  "Some targets failed",
-  "failed",
-  "(?i)error",
-]
-max_lines = 60
 on_empty = "please: build done"
 
 [[tests.please]]

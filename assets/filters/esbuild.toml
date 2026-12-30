@@ -8,24 +8,7 @@ strip_lines_matching = [
   "^\\s+\\S+\\s+\\d+(?:\\.\\d+)?\\s*(?:b|kb|mb|gb)\\s*$",
   "^\\s+\\.\\.\\.\\s*$",
 ]
-keep_lines_matching = [
-  "\\[ERROR\\]",
-  "\\[WARNING\\]",
-  "^\\d+ error",
-  "^\\d+ warning",
-  "Done in",
-  "^✘",
-  "^▲",
-  "Could not resolve",
-  "^\\s+\\S+:\\d+:\\d+:",
-  "^\\s+\\d+ │",
-  "^\\s+[╵╷]",
-]
-max_lines = 50
-replace_patterns = [
-  ["Done in \\d+m?s", "Done in <duration>"],
-]
-token_budget = 1500
+
 
 [[tests.esbuild]]
 name = "resolve error keeps location, snippet and caret"
@@ -52,4 +35,5 @@ input = """
 
 ⚡ Done in 23ms
 """
-expected = """⚡ Done in <duration>"""
+expected = """
+⚡ Done in 23ms"""

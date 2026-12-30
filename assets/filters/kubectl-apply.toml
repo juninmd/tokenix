@@ -7,15 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^\\s*\\w+/\\w+\\s+(created|unchanged|configured)$"
 ]
-keep_lines_matching = [
-  "error:",
-  "Error:",
-  "Failed",
-  "FAILED",
-  "cannot",
-  "Invalid"
-]
-max_lines = 30
 
 
 [[tests.kubectl-apply]]

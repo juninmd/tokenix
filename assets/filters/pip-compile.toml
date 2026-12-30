@@ -7,13 +7,7 @@ strip_lines_matching = [
   "^\\s*$",
   "^\\s*#",
 ]
-keep_lines_matching = [
-  "==",
-  "(?i)error",
-]
-max_lines = 200
 on_empty = "pip-compile: no requirements"
-token_budget = 2500
 
 [[tests.pip-compile]]
 name = "pins kept, provenance comments dropped"

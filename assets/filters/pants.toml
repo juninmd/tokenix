@@ -8,16 +8,6 @@ strip_lines_matching = [
   "\\[INFO\\] Completed:",
   "\\[INFO\\] Initializing",
 ]
-keep_lines_matching = [
-  "✓",
-  "✕",
-  "✗",
-  "passed",
-  "FAILURE",
-  "failed",
-  "(?i)error",
-]
-max_lines = 80
 on_empty = "pants: ok"
 
 [[tests.pants]]

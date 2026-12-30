@@ -10,16 +10,6 @@ strip_lines_matching = [
   "^\\s*Downloading ",
   "^\\s*Downloaded ",
 ]
-keep_lines_matching = [
-  "Packaging ",
-  "Verifying ",
-  "Uploading ",
-  "Uploaded ",
-  "Finished ",
-  "(?i)error",
-  "(?i)warning",
-]
-max_lines = 40
 on_empty = "cargo publish: ok"
 
 [[tests.cargo-publish]]

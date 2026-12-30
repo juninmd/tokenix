@@ -8,16 +8,6 @@ strip_lines_matching = [
   "^Oh no!",
   "^All done!",
 ]
-keep_lines_matching = [
-  "would reformat ",
-  "reformatted ",
-  "left unchanged",
-  "would be reformatted",
-  "cannot format",
-  "(?i)error",
-]
-max_lines = 60
-token_budget = 1500
 
 [[tests.black]]
 name = "reformat summary kept"

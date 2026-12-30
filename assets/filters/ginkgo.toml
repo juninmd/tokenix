@@ -8,23 +8,6 @@ strip_lines_matching = [
   "^[•.]+$",
   "^Will run ",
 ]
-keep_lines_matching = [
-  "^Ran \\d+ of \\d+ Specs",
-  "SUCCESS!",
-  "FAIL!",
-  "Passed \\|",
-  "\\[FAILED\\]",
-  "(?i)error",
-  "\\[FAIL\\]",
-  "--- FAIL",
-  "^FAIL\\s*$",
-  "^Summarizing \\d+",
-  "^\\s+<",
-  "^\\s*to ",
-  "^\\s*Expected",
-  "\\.go:\\d+",
-]
-max_lines = 80
 on_empty = "ginkgo: specs passed"
 
 [[tests.ginkgo]]
@@ -60,7 +43,9 @@ FAIL! -- 9 Passed | 1 Failed | 0 Pending | 0 Skipped
 --- FAIL: TestBooks (0.01s)
 FAIL
 """
-expected = """• [FAILED] [0.002 seconds]
+expected = """
+• [FAILED] [0.002 seconds]
+Books when loaded [It] extracts the author
 /work/books/books_test.go:24
   [FAILED] Expected
       <string>: John

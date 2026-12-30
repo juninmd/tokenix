@@ -9,20 +9,21 @@ strip_lines_matching = [
   "^\\s*Downloading ",
   "^\\s*Installing collected packages",
   "^\\s*Requirement already satisfied",
-  "^\\s*WARNING: ",
+  "^\\s*WARNING: (You are using pip|Running pip as|There was an error checking)",
   "packages in",
   "found 0 vulnerabilities"
 ]
-keep_lines_matching = [
-  "^Successfully installed",
-  "ERROR:",
-  "error:",
-  "Failed",
-  "Could not find",
-  "No matching distribution"
-]
-max_lines = 40
 
+# No progress bar, no upgrade advertisement.
+[[filters.pip-install.short]]
+after = "pip install"
+add = ["--progress-bar", "off", "--disable-pip-version-check"]
+unless = ["--progress-bar", "-q", "--quiet"]
+
+[[filters.pip-install.short]]
+after = "pip3 install"
+add = ["--progress-bar", "off", "--disable-pip-version-check"]
+unless = ["--progress-bar", "-q", "--quiet"]
 
 [[tests.pip-install]]
 name = "error shown"

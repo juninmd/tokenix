@@ -3,23 +3,9 @@ description = "Compact git diff output"
 match_command = "^git\\s+diff\\b"
 strip_ansi = true
 strip_lines_matching = [
-  "^\\s*$",
-  "^index ",
-  "^--- ",
-  "^\\+\\+\\+ ",
+  "^index [0-9a-f]+\\.\\.",
   "^warning:.*(LF will be replaced by CRLF|CRLF will be replaced by LF)",
 ]
-# Hunk headers stay: they carry the only line numbers an agent can edit by.
-keep_lines_matching = [
-  "^@@ ",
-  "^\\+",
-  "^\\-",
-  "^\\\\ ",
-  "^diff --git"
-]
-max_lines = 100
-# `git diff --stat` / `--name-only` have no +/- hunk lines; show the real summary
-# instead of a false "no changes".
 passthrough_when_emptied = true
 
 [[tests.git-diff]]
@@ -49,8 +35,14 @@ index 1234567..abcdefg 100644
  """
 expected = """
 diff --git a/src/main.rs b/src/main.rs
+--- a/src/main.rs
++++ b/src/main.rs
 @@ -1,5 +1,6 @@
-+    println!("New line");"""
+ fn main() {
+     println!("Hello, world!");
++    println!("New line");
+ }
+ """
 
 [[tests.git-diff]]
 name = "deletion shown"
@@ -67,8 +59,14 @@ index 1234567..abcdefg 100644
  """
 expected = """
 diff --git a/src/main.rs b/src/main.rs
+--- a/src/main.rs
++++ b/src/main.rs
 @@ -1,6 +1,5 @@
--    println!("Old line");"""
+ fn main() {
+     println!("Hello, world!");
+-    println!("Old line");
+ }
+ """
 
 [[tests.git-diff]]
 name = "silent success stays empty"

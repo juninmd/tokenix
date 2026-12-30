@@ -8,16 +8,6 @@ strip_lines_matching = [
   "^\\[\\d\\d:\\d\\d:\\d\\d\\]: \\$",
   "^\\[\\d\\d:\\d\\d:\\d\\d\\]: Driving",
 ]
-keep_lines_matching = [
-  "finished successfully",
-  "fastlane finished",
-  "Successfully",
-  "error",
-  "failed",
-  "\\| fastlane",
-  "(?i)exception",
-]
-max_lines = 60
 on_empty = "fastlane: done"
 
 [[tests.fastlane]]

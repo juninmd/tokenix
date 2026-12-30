@@ -6,17 +6,9 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-replace_patterns = [
-  ["\"summary\":\"[^\"]{120,}\"", "\"summary\":\"<omitted>\""],
-  ["\"content\":\"[^\"]{120,}\"", "\"content\":\"<omitted>\""],
-  ["\"body\":\"[^\"]{120,}\"", "\"body\":\"<omitted>\""],
-  ["\"metrics_json\":\"\\{\\}\"", "\"metrics_json\":{}"]
-]
-truncate_lines_at = 220
-max_lines = 40
 
 [[tests.node-e-json]]
-name = "sqlite json lines are bounded"
+name = "sqlite json lines are data and stay whole"
 input = """
 --- cycle_runs ---
 {"id":1,"type":"crawl","status":"running","metrics_json":"{}","error":null,"started_at":"2026-06-16T00:00:00Z"}
@@ -24,8 +16,8 @@ input = """
 """
 expected = """
 --- cycle_runs ---
-{"id":1,"type":"crawl","status":"running","metrics_json":{},"error":null,"started_at":"2026-06-16T00:00:00Z"}
-{"id":2,"title":"x","summary":"<omitted>"}"""
+{"id":1,"type":"crawl","status":"running","metrics_json":"{}","error":null,"started_at":"2026-06-16T00:00:00Z"}
+{"id":2,"title":"x","summary":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}"""
 
 [[tests.node-e-json]]
 name = "node error"

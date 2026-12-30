@@ -16,7 +16,6 @@ strip_lines_matching = [
   "^Branch.*set up to track",
   "^Everything up-to-date"
 ]
-max_lines = 20
 # If an unexpected format strips to empty, show the real output instead of on_empty.
 passthrough_when_emptied = true
 

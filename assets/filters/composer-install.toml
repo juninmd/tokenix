@@ -16,7 +16,22 @@ strip_lines_matching = [
 match_output = [
   { pattern = "Nothing to install, update or remove", message = "ok (up to date)", unless = "(?i)error|problem" },
 ]
-max_lines = 40
+
+# No progress.
+[[filters.composer-install.short]]
+after = "composer install"
+add = ["--no-progress"]
+unless = ["--no-progress", "-q", "--quiet"]
+
+[[filters.composer-install.short]]
+after = "composer update"
+add = ["--no-progress"]
+unless = ["--no-progress", "-q", "--quiet"]
+
+[[filters.composer-install.short]]
+after = "composer require"
+add = ["--no-progress"]
+unless = ["--no-progress", "-q", "--quiet"]
 
 [[tests.composer-install]]
 name = "nothing to do short-circuits"

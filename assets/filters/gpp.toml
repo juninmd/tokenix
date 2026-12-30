@@ -6,13 +6,17 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
   "^\\s+\\|\\s*$",
-  "^In file included from",
   "^\\s+from\\s",
   "^\\d+ warnings? generated",
   "^\\d+ errors? generated",
 ]
-max_lines = 50
 on_empty = "g++: ok"
+
+# Path:line:col and message, without the source excerpt.
+[[filters.gpp.short]]
+after = "g++"
+add = ["-fno-diagnostics-show-caret"]
+unless = ["-fno-diagnostics-show-caret", "-fdiagnostics-format", "-fdiagnostics-show-caret", "-E", "-M", "-MM"]
 
 [[tests.gpp]]
 name = "strips include chain, keeps errors with snippet and caret"
@@ -29,12 +33,15 @@ main.cpp:15:12: warning: unused variable 'x' [-Wunused-variable]
 1 error generated.
 """
 expected = """
+In file included from /usr/include/iostream:42:
 main.cpp:10:5: error: use of undeclared identifier 'foo'
     foo();
     ^
 main.cpp:15:12: warning: unused variable 'x' [-Wunused-variable]
     int x = 42;
-        ^"""
+        ^
+2 warnings generated.
+1 error generated."""
 
 [[tests.gpp]]
 name = "silent success reports ok"

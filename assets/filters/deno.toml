@@ -3,48 +3,32 @@ description = "Compact deno command output"
 match_command = "^deno\\s+(run|test|fmt|lint|check|install|compile|bundle|doc|info|cache|upgrade|vendor)\\b"
 passthrough_when_emptied = true
 strip_ansi = true
+# The closing list repeats the names and places shown with each error.
+block_strip = [
+  { start = "^\\s*FAILURES\\s*$", end = "^(FAILED|ok) \\|", strip = [" => \\S+:\\d+:\\d+$"], drop_start = true },
+]
 strip_lines_matching = [
   "^\\s*$",
-  "^\\s*Download ",
-  "^\\s*Check ",
-  "^\\s*Compile ",
-  "^\\s*running \\d+ test",
-  "^\\s*test result: ok\\.",
-  "^\\s*ok\\s+",
-  "^\\s*std\\.fs\\.",
-  "^\\s*std\\.path\\.",
+  "^\\s*(Download|Check|Compile) ",
+  "^running \\d+ tests? from ",
+  "\\.\\.\\. ok \\(",
+  "^\\s*ERRORS\\s*$",
+  "^\\s*\\^\\s*$",
+  "^\\s*throw new AssertionError\\(message\\);",
+  "^\\s+at \\w+ \\((https://jsr\\.io/@std/assert/|ext:)",
+  "^To get more details where leaks occurred",
+  "^error: Test failed$",
+  "^\\s+docs: https://docs\\.deno\\.com/lint/rules/",
+  "^\\s+\\|\\s*$",
+  "^\\s*(FAILURES)\\s*$",
+  "^-{3,} (output|output end|pre-test output|pre-test output end) -{3,}$",
 ]
-keep_lines_matching = [
-  "error",
-  "ERROR",
-  "fail",
-  "FAIL",
-  "panic",
-  "thread.*panicked",
-  "test result:",
-  "warning",
-  "WARNING",
-  "^\\s+at ",
-  "^\\s*[-+]\\s",
-  "^\\s*\\^",
-  "\\S+ => \\S+:\\d+",
-  "\\[Diff\\]",
-]
-max_lines = 50
-replace_patterns = [
-  ["https://deno\\.land/[^\\s]+", "https://deno.land/<module>"],
-  ["https://cdn\\.deno\\.land/[^\\s]+", "https://cdn.deno.land/<module>"],
-  ["file://[^\\s]+", "file://<path>"],
-  ["\\d+\\.\\d+s", "<duration>"],
-  ["\\d+\\.\\d+ms", "<duration>"],
-]
-extract_sections = [
-  { start_pattern = "^\\s*error\\[", end_pattern = "^\\s*$", include_markers = true, max_matches = 5 },
-  { start_pattern = "thread '.*' panicked", end_pattern = "^\\s*$", include_markers = true, max_matches = 3 },
-]
-deduplicate_blocks = { min_block_lines = 2, similarity = 0.7 }
-token_budget = 2000
 
+# Path:line:col, rule and message, without the source excerpt.
+[[filters.deno.short]]
+after = "deno lint"
+add = ["--compact"]
+unless = ["--compact", "--json", "--rules"]
 
 [[tests.deno]]
 name = "test failure keeps diff, stack frames and location"
@@ -75,16 +59,13 @@ test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out (
 """
 expected = """
 test_fail ... FAILED (2ms)
- ERRORS
 test_fail => ./main_test.ts:6:6
 error: AssertionError: Values are not equal.
     [Diff] Actual / Expected
 -   4
 +   3
-  at assertEquals (file://<path>
-  at file://<path>
- FAILURES
-test_fail => ./main_test.ts:6:6
+  at assertEquals (file:///home/user/std/assert_equals.ts:52:9)
+  at file:///home/user/project/main_test.ts:7:3
 test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out (5ms)"""
 
 [[tests.deno]]

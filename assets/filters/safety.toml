@@ -8,17 +8,6 @@ strip_lines_matching = [
   "^\\+.*$",
   "^\\|.*\\|\\s*$",
 ]
-keep_lines_matching = [
-  "Vulnerability found",
-  "Vulnerability ID",
-  "(?i)affected versions",
-  "vulnerabilit(?:y|ies) found",
-  "No known security vulnerabilities",
-  "^-> ",
-  "(?i)error",
-]
-max_lines = 70
-token_budget = 2500
 
 [[tests.safety]]
 name = "vulnerabilities kept, ascii frame dropped"

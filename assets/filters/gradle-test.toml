@@ -2,24 +2,26 @@
 description = "Compact gradle test output — strip cached tasks and progress, keep test diagnostics"
 match_command = "^(./gradlew|gradle)\\s+test\\b"
 strip_ansi = true
-match_output = [
-  { pattern = "BUILD SUCCESSFUL", message = "gradle: build successful", unless = "(?i)warning|error|failed" },
-]
+# Cached tasks and passing tests go; the verdict and anything not listed stay.
 strip_lines_matching = [
   "^\\s*$",
-  "^> Configuring project",
-  "^> Resolving dependencies",
-  "^> Transform ",
+  "^> (Configur(ing|e) project|Resolving dependencies|Transform )",
   "^Download(ing)?\\s+http",
   "^\\s*<-+>\\s*$",
-  "^> Task :.*UP-TO-DATE$",
-  "^> Task :.*NO-SOURCE$",
-  "^> Task :.*FROM-CACHE$",
+  "^\\s*<[-=]+> \\d+%",
+  "^> Task \\S+( UP-TO-DATE| NO-SOURCE| FROM-CACHE| SKIPPED)?$",
   "^Starting a Gradle Daemon",
   "^Daemon will be stopped",
+  "^\\S+ > .* PASSED$",
+  "^INSTRUMENTATION_",
+  "^Installing APK ",
+  "^\\d+ actionable tasks?:",
+  "^Wrote (HTML|XML|SARIF|text) report to ",
+  "^\\* (Try:|Get more help at )",
+  "^> (Run with --|Get more help at )",
+  "^(\\[\\w+\\] )?\\s*at (java\\.base/|java\\.|javax\\.|jdk\\.|sun\\.|com\\.sun\\.|org\\.junit\\.|junit\\.|org\\.opentest4j\\.|org\\.testng\\.|org\\.hamcrest\\.|org\\.assertj\\.|org\\.apache\\.maven\\.|org\\.gradle\\.|worker\\.org\\.gradle\\.|org\\.scalatest\\.|scala\\.|sbt\\.)",
+  "^\\s*\\.\\.\\. \\d+ (more|common frames omitted)",
 ]
-truncate_lines_at = 150
-max_lines = 60
 on_empty = "gradle: ok"
 
 [[tests.gradle-test]]
@@ -31,7 +33,8 @@ input = """
 BUILD SUCCESSFUL in 30s
 4 actionable tasks: 1 executed, 3 up-to-date
 """
-expected = "gradle: build successful"
+expected = """
+BUILD SUCCESSFUL in 30s"""
 
 [[tests.gradle-test]]
 name = "failing tests keep counts, assertion and task failure"
@@ -53,7 +56,6 @@ Execution failed for task ':test'.
 BUILD FAILED in 5s
 """
 expected = """
-> Task :compileJava
 > Task :test FAILED
 com.example.MyTest > testAdd FAILED
     java.lang.AssertionError: expected:<3> but was:<4>

@@ -8,18 +8,6 @@ strip_lines_matching = [
   "Still creating",
   "Still modifying",
 ]
-keep_lines_matching = [
-  "Apply complete",
-  "Plan:",
-  "will be created",
-  "will be destroyed",
-  "will be updated",
-  "Creation complete",
-  "Destruction complete",
-  "(?i)error",
-  "(?i)fail",
-]
-max_lines = 80
 on_empty = "cdktf: no changes"
 
 [[tests.cdktf]]

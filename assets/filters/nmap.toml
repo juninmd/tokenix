@@ -10,18 +10,6 @@ strip_lines_matching = [
   "^\\d+/\\w+\\s+closed",
   "^\\d+/\\w+\\s+filtered",
 ]
-keep_lines_matching = [
-  "Nmap scan report for",
-  "Host is up",
-  "Host seems down",
-  "^PORT\\s+STATE",
-  "^\\d+/\\w+\\s+open",
-  "^Nmap done:",
-  "0 hosts up",
-  "MAC Address",
-]
-max_lines = 60
-token_budget = 2000
 
 [[tests.nmap]]
 name = "open ports kept, closed dropped"

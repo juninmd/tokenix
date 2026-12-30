@@ -6,17 +6,8 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
   "^\\d{2}:\\d{2}:\\d{2}\\.\\d+ ",
+  "^INFO: (?:Scanner|Project root) configuration file:",
 ]
-keep_lines_matching = [
-  "EXECUTION SUCCESS",
-  "EXECUTION FAILURE",
-  "QUALITY GATE STATUS",
-  "^ERROR",
-  "Analysis report",
-  "(?i)\\bfailed\\b",
-]
-max_lines = 50
-token_budget = 1500
 
 [[tests.sonar-scanner]]
 name = "gate status and result kept"
@@ -28,8 +19,10 @@ INFO: QUALITY GATE STATUS: PASSED - View details on https://sonar/dashboard
 INFO: Analysis total time: 12.345 s
 INFO: EXECUTION SUCCESS
 """
-expected = """INFO: Analysis report uploaded in 120ms
+expected = """
+INFO: Analysis report uploaded in 120ms
 INFO: QUALITY GATE STATUS: PASSED - View details on https://sonar/dashboard
+INFO: Analysis total time: 12.345 s
 INFO: EXECUTION SUCCESS"""
 
 [[tests.sonar-scanner]]

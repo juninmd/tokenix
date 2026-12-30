@@ -8,7 +8,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^Generated\\s",
 ]
-max_lines = 40
 
 [[tests.mix-compile]]
 name = "strips compile noise, preserves warnings"

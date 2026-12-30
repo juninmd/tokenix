@@ -14,24 +14,6 @@ strip_lines_matching = [
   "^\\(\\d+/\\d+\\) (?:Installing|Removing): .*\\[done\\]",
   "^Running post-transaction",
 ]
-keep_lines_matching = [
-  "going to be installed",
-  "going to be REMOVED",
-  "going to be upgraded",
-  "going to be downgraded",
-  "^The following \\d+ NEW package",
-  "to install\\.",
-  "to remove\\.",
-  "to upgrade\\.",
-  "Nothing to do",
-  "^\\s+\\S+",
-  "^Problem:",
-  "not found",
-  "^No provider of",
-  "Abort",
-]
-max_lines = 50
-token_budget = 1800
 
 [[tests.zypper]]
 name = "install plan kept, retrieval churn dropped"

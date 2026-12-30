@@ -15,27 +15,7 @@ strip_lines_matching = [
   "^\\s+Specs:",
   "^\\s+Searching for",
 ]
-keep_lines_matching = [
-  "✗|✖|×|\\d+\\) ",
-  "passing",
-  "failing",
-  "pending",
-  "Tests:",
-  "Passing:",
-  "Failing:",
-  "AssertionError",
-  "CypressError",
-  "All specs passed",
-  "\\bfailed\\b",
-  "^\\s+at ",
-  "^\\s{5,}\\S",
-]
-max_lines = 70
-replace_patterns = [
-  ["\\(\\d+m?s\\)", "(<duration>)"],
-  ["\\d+:\\d+:\\d+", "<time>"],
-]
-token_budget = 2500
+
 
 [[tests.cypress]]
 name = "failure block with split title and stack kept"
@@ -55,8 +35,10 @@ input = """
      AssertionError: expected 'Welcome' to equal 'Dashboard'
       at Context.eval (webpack:///./cypress/e2e/login.cy.js:12:34)
 """
-expected = """    1) submits valid credentials
-  1 passing (<duration>)
+expected = """
+  Login
+    1) submits valid credentials
+  1 passing (2s)
   1 failing
   1) Login
        submits valid credentials:
@@ -74,4 +56,6 @@ input = """
 
   2 passing (1s)
 """
-expected = """  2 passing (<duration>)"""
+expected = """
+  Smoke
+  2 passing (1s)"""

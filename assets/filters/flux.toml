@@ -7,16 +7,6 @@ strip_lines_matching = [
   "^► ",
   "^✔ no",
 ]
-keep_lines_matching = [
-  "^NAME\\b",
-  "True",
-  "False",
-  "Applied revision",
-  "reconciliation",
-  "(?i)error",
-  "(?i)fail",
-]
-max_lines = 60
 match_output = [
   { pattern = "no changes detected", message = "flux: nothing to report", unless = "(?i)\\b(error|fatal|failed)\\b" },
 ]

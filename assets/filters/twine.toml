@@ -9,14 +9,6 @@ strip_lines_matching = [
   "%\\s*[━─=]+",
   "[━─]{3,}",
 ]
-keep_lines_matching = [
-  "^Uploading \\S+\\.(whl|tar\\.gz)",
-  "View at:",
-  "^https?://",
-  "(?i)error",
-  "(?i)fail",
-]
-max_lines = 40
 on_empty = "twine: uploaded"
 
 [[tests.twine]]

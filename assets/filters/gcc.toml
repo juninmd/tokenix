@@ -6,12 +6,16 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
   "^\\s+\\|\\s*$",
-  "^In file included from",
   "^\\s+from\\s",
   "^\\d+ warnings? generated",
   "^\\d+ errors? generated",
 ]
-max_lines = 50
+
+# Path:line:col and message, without the source excerpt.
+[[filters.gcc.short]]
+after = "gcc"
+add = ["-fno-diagnostics-show-caret"]
+unless = ["-fno-diagnostics-show-caret", "-fdiagnostics-format", "-fdiagnostics-show-caret", "-E", "-M", "-MM"]
 
 [[tests.gcc]]
 name = "strips include chain, keeps errors and warnings"
@@ -27,7 +31,16 @@ main.c:15:12: warning: unused variable 'x' [-Wunused-variable]
 2 warnings generated.
 1 error generated.
 """
-expected = "main.c:10:5: error: use of undeclared identifier 'foo'\n    foo();\n    ^\nmain.c:15:12: warning: unused variable 'x' [-Wunused-variable]\n    int x = 42;\n        ^"
+expected = """
+In file included from /usr/include/stdio.h:42:
+main.c:10:5: error: use of undeclared identifier 'foo'
+    foo();
+    ^
+main.c:15:12: warning: unused variable 'x' [-Wunused-variable]
+    int x = 42;
+        ^
+2 warnings generated.
+1 error generated."""
 
 
 [[tests.gcc]]

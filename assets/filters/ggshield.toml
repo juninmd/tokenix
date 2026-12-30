@@ -7,19 +7,11 @@ strip_lines_matching = [
   "^Scanning ",
   "No secrets have been found",
 ]
-keep_lines_matching = [
-  "(?i)secret",
-  "(?i)incident",
-  "^>\\s",
-  "(?i)error",
-]
-max_lines = 80
 match_output = [
   { pattern = "No secrets have been found", message = "ggshield: no secrets found", unless = "(?i)\\b(error|fatal|failed)\\b" },
 ]
 passthrough_when_emptied = true
 on_empty = "ggshield: no secrets found"
-token_budget = 2000
 
 [[tests.ggshield]]
 name = "incidents kept"

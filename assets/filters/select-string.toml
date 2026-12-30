@@ -6,15 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-keep_lines_matching = [
-  ":",
-  "Select-String :",
-  "Cannot",
-  "não pode",
-  "Error",
-  "Exception",
-]
-max_lines = 80
 
 [[tests.select-string]]
 name = "powershell binding error"

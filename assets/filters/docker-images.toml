@@ -7,11 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^REPOSITORY\\s+TAG"
 ]
-keep_lines_matching = [
-  "^\\w+",
-  "<none>"
-]
-max_lines = 30
 
 [[tests.docker-images]]
 name = "list images"

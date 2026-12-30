@@ -12,15 +12,6 @@ strip_lines_matching = [
   "^\\s*passed",
   "^\\s*Executed \\d+ tests?, with 0 failures"
 ]
-keep_lines_matching = [
-  "failed",
-  "FAILED",
-  "error:",
-  "XCTAssert",
-  "XCTFail",
-  "^\\s*Executed "
-]
-max_lines = 60
 
 
 [[tests.swift-test]]

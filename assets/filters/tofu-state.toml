@@ -6,13 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-keep_lines_matching = [
-  "^\\w+\\.\\w+",
-  "Error:",
-  "Error:",
-  "No such resource"
-]
-max_lines = 30
 
 [[tests.tofu-state]]
 name = "list resources"

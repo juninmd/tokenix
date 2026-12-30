@@ -9,7 +9,6 @@ strip_lines_matching = [
   "^\\s*✔",
   "^\\s*No problems"
 ]
-max_lines = 100
 
 
 [[tests.eslint]]

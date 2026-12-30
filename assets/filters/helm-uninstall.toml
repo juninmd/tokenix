@@ -7,13 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^release \"\\w+\" uninstalled"
 ]
-keep_lines_matching = [
-  "Error:",
-  "Error:",
-  "not found",
-  "failed"
-]
-max_lines = 20
 
 
 [[tests.helm-uninstall]]

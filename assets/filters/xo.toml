@@ -6,15 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "^\\s*✖",
-  "^\\s*\\S+:\\d+:\\d+",
-  "^\\s+\\d+:\\d+",
-  "\\b(error|warning)\\b",
-  "problems?\\b",
-  "(?i)error",
-]
-max_lines = 100
 
 [[tests.xo]]
 name = "findings kept"

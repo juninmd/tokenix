@@ -6,13 +6,7 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  ":\\d+:\\d+: [A-Z]\\d+",
-  "(?i)error",
-]
-max_lines = 70
 on_empty = "flake8: ok"
-token_budget = 2000
 
 [[tests.flake8]]
 name = "violations kept"

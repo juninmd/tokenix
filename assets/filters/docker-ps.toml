@@ -7,14 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^CONTAINER ID"
 ]
-keep_lines_matching = [
-  "Up ",
-  "Exited",
-  "Restarting",
-  "Paused",
-  "Dead"
-]
-max_lines = 30
 
 [[tests.docker-ps]]
 name = "running containers"

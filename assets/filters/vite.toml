@@ -12,7 +12,6 @@ strip_lines_matching = [
   "^\\s*dist/\\S+\\s+[\\d.]+\\s*[kM]?B",
   "built in [\\d.]+m?s",
 ]
-max_lines = 40
 
 [[tests.vite]]
 name = "clean build"

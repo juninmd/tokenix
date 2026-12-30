@@ -6,14 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "🦋",
-  "(?i)bump",
-  "(?i)release",
-  "(?i)major|minor|patch",
-  "(?i)error",
-]
-max_lines = 60
 on_empty = "changeset: no changes"
 
 [[tests.changeset]]

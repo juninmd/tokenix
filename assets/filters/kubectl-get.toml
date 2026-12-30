@@ -9,7 +9,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^NAME\\s+READY\\s+STATUS\\s+RESTARTS\\s+AGE"
 ]
-max_lines = 40
 passthrough_when_emptied = true
 
 [[tests.kubectl-get]]

@@ -8,14 +8,6 @@ strip_lines_matching = [
   "^▪+ ",
   "^\\s*▪+ ",
 ]
-keep_lines_matching = [
-  "^Tasks:",
-  "^\\s*Time:",
-  "completed",
-  "failed",
-  "(?i)error",
-]
-max_lines = 60
 on_empty = "moon: done"
 
 [[tests.moon]]

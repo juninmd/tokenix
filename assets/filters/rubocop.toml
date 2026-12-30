@@ -7,19 +7,14 @@ strip_lines_matching = [
   "^\\s*$",
   "^Inspecting",
   "^\\.{10,}$",
+  "^\\.+$",
 ]
-keep_lines_matching = [
-  "^[A-Z]:",
-  "offenses? detected",
-  "no offenses",
-  "files? inspected",
-  "error",
-  "warning",
-  "convention",
-  "refactor",
-  "style"
-]
-max_lines = 50
+
+# One line per offense, grouped by file, with the total.
+[[filters.rubocop.short]]
+after = "rubocop"
+add = ["--format", "simple"]
+unless = ["--format", "-f", "--auto-gen-config", "--out", "-o", "-a", "-A", "--autocorrect", "--autocorrect-all"]
 
 [[tests.rubocop]]
 name = "offenses detected"
@@ -36,6 +31,9 @@ lib/utils.rb:1:1: E: Lint/Syntax: syntax error, unexpected end-of-input
 15 files inspected, 3 offenses detected
 """
 expected = """
+Offenses:
+app/models/user.rb:10:5: W: Layout/LineLength: Line is too long. [120/80]
+app/controllers/users_controller.rb:5:3: C: Style/GuardClause: Use guard clause instead of wrapping the code inside a conditional.
 lib/utils.rb:1:1: E: Lint/Syntax: syntax error, unexpected end-of-input
 15 files inspected, 3 offenses detected"""
 

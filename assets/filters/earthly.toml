@@ -9,16 +9,6 @@ strip_lines_matching = [
   "\\|\\s+RUN ",
   "\\|\\s+COPY ",
 ]
-keep_lines_matching = [
-  "=== SUCCESS ===",
-  "=== FAILURE ===",
-  "Image .* output as",
-  "Artifact .* output as",
-  "(?i)error",
-  "(?i)fail",
-  "\\*failed\\*",
-]
-max_lines = 60
 on_empty = "earthly: done"
 
 [[tests.earthly]]

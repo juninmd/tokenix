@@ -18,7 +18,6 @@ strip_lines_matching = [
   "^(?:\\[?INFO\\]?\\s*)?#+$",
   "^\\s*##"
 ]
-max_lines = 200
 
 [[tests.liquibase]]
 name = "strip ascii banner and info logs from subcommand"

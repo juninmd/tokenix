@@ -8,15 +8,6 @@ strip_lines_matching = [
   "^Audit done\\.",
   "^\\[INFO\\]",
 ]
-keep_lines_matching = [
-  "^\\[ERROR\\]",
-  "^\\[WARN\\]",
-  ":\\d+:\\d*:",
-  "(?i)error",
-  "violation",
-]
-max_lines = 70
-token_budget = 2500
 
 [[tests.checkstyle]]
 name = "violations kept, audit lines dropped"

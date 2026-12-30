@@ -17,8 +17,6 @@ strip_lines_matching = [
   "^\\s*Duration:\\s+",
   "^\\s*Remote caching (enabled|disabled)",
 ]
-truncate_lines_at = 150
-max_lines = 50
 # A full cache hit ("FULL TURBO") is pure noise; the engine suppresses this
 # message automatically when the raw output carries a failure signal.
 on_empty = "turbo: ok (full cache hit)"

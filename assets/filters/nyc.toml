@@ -8,22 +8,9 @@ strip_lines_matching = [
   "^=+ Coverage summary =+",
   "^=+$",
   "^-+$",
+  "^[-+|\\s]*-{3}[-+|\\s]*$",
+  "^\\s*[✓✔√] ",
 ]
-keep_lines_matching = [
-  "^(?:Statements|Branches|Functions|Lines)\\s*:",
-  "^File\\s*\\|",
-  "^\\S.*\\|\\s*\\d+(?:\\.\\d+)?\\s*\\|",
-  "^All files",
-  "(?i)error",
-  "(?i)fail",
-  "\\d+ (?:passing|pending)",
-  "^\\s*\\d+\\) ",
-  "^\\s+at ",
-  "not ok",
-  "expected",
-]
-max_lines = 60
-token_budget = 1500
 
 [[tests.nyc]]
 name = "coverage summary kept"
@@ -63,10 +50,13 @@ File      | % Stmts | % Branch | % Funcs | % Lines |
 All files |   85.5  |    70    |   90    |  85.5   |
 ----------|---------|----------|---------|---------|
 """
-expected = """    1) should return index when present
+expected = """
+  Array
+    1) should return index when present
   1 passing (12ms)
   1 failing
   1) Array
+         should return index when present:
       AssertionError: expected -1 to equal 0
       at Context.<anonymous> (test/array.test.js:8:16)
 File      | % Stmts | % Branch | % Funcs | % Lines |

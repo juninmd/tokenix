@@ -10,21 +10,7 @@ strip_lines_matching = [
   "\\]\\s+✅\\s+Success - ",
   "\\]\\s+🐳\\s+docker ",
 ]
-keep_lines_matching = [
-  "❌",
-  "Failure -",
-  "Job failed",
-  "Job succeeded",
-  "(?i)error",
-  "exitcode",
-  "(?i)fail",
-  "(?i)\\|\\s+.*(expected|received|assert)",
-  "\\|\\s+at ",
-  "[✕✖✗●]",
-]
-max_lines = 60
 on_empty = "act: ok"
-token_budget = 2000
 
 [[tests.act]]
 name = "failing step payload surfaced"
@@ -43,7 +29,9 @@ input = """
 [CI/build]   ❌  Failure - Run tests
 [CI/build] exitcode '1': failure
 """
-expected = """[CI/build]   | FAIL src/app.test.js
+expected = """
+[CI/build]   | > app@1.0.0 test
+[CI/build]   | FAIL src/app.test.js
 [CI/build]   | ● adds numbers
 [CI/build]   |   Expected: 4
 [CI/build]   |   Received: 3

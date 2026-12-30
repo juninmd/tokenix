@@ -10,17 +10,6 @@ strip_lines_matching = [
   "^\\s*Changes are written",
   "^\\s+✔ Install \\S+ \\S+ successful",
 ]
-keep_lines_matching = [
-  "Lock successful",
-  "All complete",
-  "(?i)error",
-  "Lock failed",
-  "Synchronization complete",
-  "WARNING",
-  "Unable to",
-]
-max_lines = 50
-token_budget = 1500
 
 [[tests.pdm]]
 name = "result kept, per-package churn dropped"

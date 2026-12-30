@@ -11,13 +11,6 @@ strip_lines_matching = [
   "^REVISION:",
   "^TEST SUITE:"
 ]
-keep_lines_matching = [
-  "^STATUS:",
-  "Error:",
-  "FAILED",
-  "failed"
-]
-max_lines = 30
 
 [[tests.helm-status]]
 name = "clean status"

@@ -12,7 +12,6 @@ strip_lines_matching = [
   "with \\d+ file\\(s\\) remaining",
   "^\\s*$",
 ]
-max_lines = 40
 on_empty = "aws s3: ok (no transfers)"
 
 [[tests.aws-s3]]

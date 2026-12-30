@@ -11,9 +11,8 @@ strip_lines_matching = [
   "^==> Fetching",
 ]
 match_output = [
-  { pattern = "already installed", message = "ok (already installed)", unless = "Error|error:" },
+  { pattern = "(?m)^(?:Warning: )?(.*already installed.*)$", message = "$1", unless = "Error|error:" },
 ]
-max_lines = 20
 
 [[tests.brew-install]]
 name = "already installed short-circuits"
@@ -22,7 +21,8 @@ Warning: wget 1.21.4 is already installed and up-to-date.
 To reinstall 1.21.4, run:
   brew reinstall wget
 """
-expected = "ok (already installed)"
+expected = """
+wget 1.21.4 is already installed and up-to-date."""
 
 [[tests.brew-install]]
 name = "install strips download lines"

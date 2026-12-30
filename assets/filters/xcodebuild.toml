@@ -38,7 +38,6 @@ strip_lines_matching = [
   "^\\s+builtin-",
   "^note: Using new build system",
 ]
-max_lines = 60
 on_empty = "xcodebuild: ok"
 
 [[tests.xcodebuild]]

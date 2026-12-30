@@ -5,13 +5,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "Scanned ",
-  "\\(.*\\)\\s*$",
-  "L\\d+ \\|",
-  "(?i)error",
-]
-max_lines = 100
 on_empty = "htmlhint: no errors"
 
 [[tests.htmlhint]]
@@ -23,15 +16,20 @@ input = """
 
    Scanned 1 files, found 1 errors in 12 ms
 """
-expected = """      L5 |<div><span></div>
+expected = """
+   index.html
+      L5 |<div><span></div>
                        ^ Tag must be paired (tag-pair)
    Scanned 1 files, found 1 errors in 12 ms"""
 
 [[tests.htmlhint]]
-name = "clean scan collapses"
+name = "clean scan is shown, not declared clean"
 input = """
    index.html
    about.html
    contact.html
 """
-expected = "htmlhint: no errors"
+expected = """
+   index.html
+   about.html
+   contact.html"""

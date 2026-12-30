@@ -7,12 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^DRIVER\\s+VOLUME NAME"
 ]
-keep_lines_matching = [
-  "^\\w+",
-  "local",
-  "nfs"
-]
-max_lines = 30
 
 [[tests.docker-volume]]
 name = "list volumes"

@@ -10,7 +10,6 @@ strip_lines_matching = [
   "^\\s*✓\\s*$",
   "^\\s*✔\\s*$"
 ]
-max_lines = 40
 passthrough_when_emptied = true
 
 [[tests.gh-cli]]

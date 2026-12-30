@@ -16,24 +16,6 @@ strip_lines_matching = [
   "^[.FEISRW]+\\s+\\d+ / \\d+ \\(",
   "^Time: ",
 ]
-keep_lines_matching = [
-  "^OK\\b",
-  "^OK \\(",
-  "FAILURES!",
-  "ERRORS!",
-  "WARNINGS!",
-  "^\\s*Tests: ",
-  "^There (?:were|was) \\d+ (?:failure|error|warning)",
-  "^\\d+\\) ",
-  "Failed asserting",
-  "^Error:",
-  "^\\s*FAIL\\b",
-  "^\\s*⨯",
-  "^\\s*Duration:",
-  "\\.php:\\d+",
-]
-max_lines = 60
-token_budget = 2000
 
 [[tests.phpunit]]
 name = "all green keeps OK summary"
@@ -92,7 +74,9 @@ Time: 00:02.345, Memory: 24.00 MB
 
 OK (15 tests, 30 assertions)
 """
-expected = """OK (15 tests, 30 assertions)"""
+expected = """
+Processes:     8
+OK (15 tests, 30 assertions)"""
 
 [[tests.phpunit]]
 name = "pest failure keeps FAIL block, assertion, file:line and summary"

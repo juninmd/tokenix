@@ -2,21 +2,14 @@
 description = "Compact docker compose down output"
 match_command = "^docker\\s+compose\\s+down\\b"
 passthrough_when_emptied = true
+filter_stderr = true
 strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
-  "^\\s*\\[\\+\\]",
-  "^\\s*✔",
-  "^\\s*Removing"
+  "^\\s*\\[\\+\\] ",
+  "^\\s*(?:✔ )?(?:Container|Network|Volume|Image) \\S+\\s+(?:Creating|Starting|Waiting|Stopping|Removing|Recreate|Recreating|Pulling|Building)\\s*$",
+  "^\\s*[0-9a-f]{12} (?:Pulling fs layer|Waiting|Downloading|Verifying Checksum|Download complete|Extracting|Pull complete|Already exists)\\b",
 ]
-keep_lines_matching = [
-  "error:",
-  "Error:",
-  "Error response",
-  "Failed",
-  "not found"
-]
-max_lines = 20
 
 
 [[tests.docker-compose-down]]
@@ -26,7 +19,9 @@ input = """
  ✔ Container myapp-web-1  Removed
 Error response from daemon: cannot remove network myapp_default: network has active endpoints
 """
-expected = "Error response from daemon: cannot remove network myapp_default: network has active endpoints"
+expected = """
+ ✔ Container myapp-web-1  Removed
+Error response from daemon: cannot remove network myapp_default: network has active endpoints"""
 
 [[tests.docker-compose-down]]
 name = "silent success stays empty"

@@ -1,5 +1,5 @@
 [filters.get-content]
-description = "Cap unbounded PowerShell Get-Content full-file dumps"
+description = "PowerShell Get-Content file dumps"
 match_command = "^(Get-Content|gc)\\b"
 # Already-bounded reads (-Tail/-TotalCount/-Head/-Raw) mean the agent
 # already sliced its own output — leave those alone; only compress
@@ -9,13 +9,9 @@ passthrough_when_emptied = true
 strip_ansi = true
 # Unlike most filters, a Get-Content cut can make the agent believe it read
 # the whole file when it only saw a slice — always flag it.
-notify_on_truncate = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-truncate_lines_at = 300
-max_lines = 500
-token_budget = 4000
 
 [[tests.get-content]]
 name = "trailing whitespace and blank runs collapse"

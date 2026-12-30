@@ -9,12 +9,6 @@ strip_lines_matching = [
   "^\\s*Features:",
   "^\\s*[-+] ",
 ]
-keep_lines_matching = [
-  "Adding ",
-  "(?i)error",
-  "(?i)warning",
-]
-max_lines = 40
 on_empty = "cargo add: ok"
 
 [[tests.cargo-add]]

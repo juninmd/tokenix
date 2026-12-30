@@ -29,8 +29,11 @@ you are about to touch.
 | `blast.rs` | Diff → changed symbols → reverse call graph (`tokenix blast`) |
 | `cycles.rs` | Circular dependency detection over resolved file imports and the symbol reference graph (`tokenix cycles`): iterative Kosaraju SCCs, deterministic closed-walk rendering in text/json/mermaid/dot, `--check` exit 1 for CI |
 | `hook.rs` | `PreToolUse` handler — Grep `head_limit` cap and Bash/PowerShell filter rewrite (incl. OpenCode V1/V2 payloads); `Read` is never intercepted |
-| `compress.rs` | Generic output compression, bare `\r` redraw collapse, priority-preserving head/tail cuts, base64 redaction, token ceiling, `TOKENIX_HOLDOUT` control sampling, EOL preservation |
+| `compress.rs` | `tokenix run`: executes, filters, shapes and stashes. Bare `\r` redraw collapse, base64 redaction, paths relative to the working directory, `TOKENIX_HOLDOUT` control sampling, EOL preservation |
+| `shape.rs` | What to do with output that is still large, by its content: fold, tree, hits, outline |
+| `reader.rs` | Optional external model for long reports (`~/.tokenix/reader.toml`), with its answer checked |
 | `filters.rs` | `FilterDef` schema, filter resolution, `apply_filter_with_exit` |
+| `filters/short.rs` · `filters/blocks.rs` | The tool's own short format, asked before it runs · noise that is noise only inside one kind of block |
 | `filters/trust.rs` | Trust gate for repo-controlled inputs: `repo_input_hashes`, `repo_inputs_trusted`, `set_repo_inputs_trust` |
 | `cmd_filter.rs` | `filter list/active/generate/verify/explain` + recording |
 | `pack.rs` | `tokenix pack` — budgeted repo map, `order_by_priority` (reason → PageRank → path) |
@@ -292,7 +295,7 @@ shown there was run against the real binary; keep it that way.
 ## Output filters
 
 Resolution: `<repo>/.tokenix/filters` (trust-gated) → `~/.tokenix/filters` →
-bundled. Currently **534 filters / 1,167 golden cases**.
+bundled. Currently **536 filters / 1,173 golden cases**.
 
 **Hot path uses `load_filters_for_command()`, not `load_all_filters()`.** A
 prefilter narrows candidates before any regex compiles; `find_filter` matches via
@@ -305,31 +308,65 @@ the hook, reporting the effective command, candidates, matched filter/source
 (or untrusted repo-local state), and optionally the before/after token counts
 from the matched filter's embedded sample. It runs nothing.
 
-Engine invariants: `never_worse` (a filtered result never costs more bytes than
-raw) · `head_lines`+`tail_lines` form a first+last window with an inline
-`[... N lines omitted ...]` marker · `priority_lines` survive every sizing cut · a bare `max_lines` (no head/tail/priority) on a failed run
-(nonzero exit or a failure signal) spends the budget on failure lines first and always emits the
-`[... N lines omitted ...]` marker, and the emptied-output fallback is a head+tail window with that marker ·
-`category_caps` bound repetitive classes with a count marker · `apply_filter_with_exit`
-honors per-filter `on_failure = "passthrough"|"tail:N"` · `FilterDef` is
-`deny_unknown_fields` so typo'd keys fail loudly · every regex must compile
-(`filters::regex_issues`; `every_bundled_filter_regex_compiles` gates the corpus,
-`doctor` reports user/local ones) — `cached_regex` skips a bad pattern with a
-warning, so seven bundled rules (lookarounds, bare `{`/`)`) had silently never run.
+**Three steps, no line limits.** (1) `short` asks the tool for its own short format
+before it runs. (2) The filter removes noise it can name. (3) `shape::fit` treats what
+is still large. The engine used to offer `max_lines`, `head_lines`, `tail_lines` and
+relatives, and 512 of 534 filters used one: a secret scan with 110 findings showed 7.
+Position says nothing about importance, so those keys are gone, and a file that still
+has one fails to load with the line to delete.
 
-stderr only reaches a filter with `filter_stderr = true`; otherwise it gets the
-generic compressor. rustc writes every diagnostic to stderr, so the cargo
-build/check/clippy/test filters set it and use `block_caps` (applied before
-`strip_lines_matching`, since a blank line ends a block) to keep a warning's
-message + location and drop its snippet — errors are never capped. A competitor
-benchmark measured 0% reduction on `cargo clippy` before this.
+**Short formats** (`filters/short.rs`, table in [SHORT_FORMATS.md](SHORT_FORMATS.md)).
+The rewrite is timid: nothing is added when the output is piped or redirected, when the
+caller chose a format, or when the shell syntax is not fully understood. Added words
+need no quoting in sh, PowerShell or cmd. If the tool rejects the flag before doing
+anything, the original command runs. No entry replaces a reporter that a project's
+configuration may define.
+
+**Shapes** (`shape.rs`). The command decides the content class:
+
+| Class | Commands | Treatment |
+|---|---|---|
+| `Exact` | cat, sed, diff, jq, `git diff`/`show`/`log` … | Whole up to the ceiling, then an outline |
+| `Listing` | grep, rg, find, `git ls-files` … | Paths grouped by directory, hits under their path; over the ceiling every place stays and text goes |
+| `Report` | everything else | Whole when small; lines with the same shape are folded, with a count, every place and the values that stand out |
+
+Folding is used only when it pays: always above 1,500 tokens, and between 600 and 1,500
+only if at most 40% is left. A group of up to eight distinct lines is written out, and so
+are failures without a place. Findings printed under a file heading get their path back
+first, or folding would separate them from their file. The ceiling is
+`TOKENIX_MAX_OUTPUT_TOKENS` (8,000). Gaps name line numbers of the **original** output,
+the ones `tokenix retrieve --lines` takes.
+
+**Reader** (`reader.rs`). Off without `~/.tokenix/reader.toml`; a repository cannot
+configure it, since it names a program to run. It receives only `Report` content that no
+rule could shrink. The answer is rejected if it cites a number, path or line that is not
+in the output, and every failure falls back to the rules. The hook passes the agent's
+description of the call (`tokenix run --goal`) only when a reader is configured.
+`TOKENIX_INSIDE_READER` keeps the reader's own tool calls from reaching a reader.
+
+Engine invariants: `never_worse` (a filtered result never costs more bytes than raw) ·
+totals and lines that carry evidence of a failure survive `strip` and `keep` rules ·
+`on_empty` is only for output whose every line was recognized as noise: when a `keep`
+list matched nothing, the output is shown, because twelve bundled filters were reporting
+success over output they did not know · `0 errors` is noise only when nothing else is left
+to read · bundled filters have no `keep_lines_matching`: 363 of them did, and it hid the
+healthy services of `docker compose ps`, the package an installer could not find and the
+context of an error in a log. The key stays for filters users write · `match_output.message` takes `$1` captures, so a
+success message carries the tool's own totals · `drop_repeated_lines` shows a line of 40
+characters or more once, for tools that repeat diagnostics in a summary · JSON that the
+caller asked for with a flag bypasses filters · `FilterDef` is `deny_unknown_fields` so
+typo'd keys fail loudly · every regex must compile (`filters::regex_issues`;
+`every_bundled_filter_regex_compiles` gates the corpus, `doctor` reports user/local ones).
+
+stderr only reaches a filter with `filter_stderr = true`. rustc writes every diagnostic to
+stderr, so the cargo build/check/clippy/test filters set it and use `block_strip` (applied
+before `strip_lines_matching`, since a blank line ends a block) to keep a warning's
+message and location and drop its snippet. Errors keep theirs. `block_strip.drop_start`
+also drops the line that opens the block.
 
 `extract_sections` with `split_on_start = true` treats each start line as the next
-record's header (`git log`), and `max_lines` caps each section with a count
-marker. Without `split_on_start`, a start line inside an open section is content
-(`npm ERR!` runs). `git-log` keeps 12-char hashes: replacing them with
-`<commit_hash>` left the agent nothing to `git show`. `git-diff` keeps `@@` hunk
-headers — the only line numbers an agent can edit by.
+record's header. Without it, a start line inside an open section is content (`npm ERR!`
+runs). `git-diff` keeps `@@` hunk headers, the only line numbers an agent can edit by.
 
 Unit tests (`cfg(test)`) default `global_dir()` to a per-process temp dir: the
 developer's `~/.tokenix/filters` shadowed bundled filters and made results
@@ -391,9 +428,9 @@ hiding *altered* output makes the agent act on a reality that no longer exists.
 
 The key is advertised on the **first** clipped run, not only on a later dedup hit:
 a successful command that dropped ≥ `RECOVERY_HINT_MIN_DROPPED_BYTES` (500) gets
-`[tokenix: N bytes not shown — tokenix retrieve <key> ... (--lines N-M / --grep PAT)]` appended. Before that,
+`[tokenix: N bytes not shown: tokenix retrieve <key>]` appended (with the slicing flags from 8,000 bytes on). Before that,
 the raw blob was stashed and the key thrown away, so the single output most worth
-recovering — a big first result the caps just trimmed — had no way back except
+recovering — a big first result that was just folded — had no way back except
 re-running the command. Failures take the tee path instead.
 
 Cross-call dedup is scoped to the **project**, the **command**, and to

@@ -15,16 +15,12 @@ strip_lines_matching = [
   "^\\s*\\[",
   "^\\s*\\d+\\.\\d+ [KM]B/s",
 ]
-keep_lines_matching = [
-  "ERROR",
-  "failed",
-  "Connection refused",
-  "No such file",
-  "404 Not Found",
-  "403 Forbidden"
-]
-max_lines = 20
 
+# One line per download instead of a progress bar.
+[[filters.wget.short]]
+after = "wget"
+add = ["-nv"]
+unless = ["-nv", "-q", "--quiet", "--no-verbose", "-v", "--verbose", "-d", "--debug"]
 
 [[tests.wget]]
 name = "error shown"

@@ -3,47 +3,18 @@ description = "Compact bun command output"
 match_command = "^bun\\s+(run|test|install|add|remove|pm|x|build|dev)\\b"
 passthrough_when_emptied = true
 strip_ansi = true
+# The source excerpt repeats the file; the frame below it has path, line and column.
 strip_lines_matching = [
   "^\\s*$",
-  "^\\s*\\d+ packages",
-  "^\\s*installed",
-  "^\\s*removed",
-  "^\\s*cached",
-  "^\\s*resolved",
-  "^\\s*fetching",
-  "^\\s*downloading",
-  "^\\s*extracting",
-  "^\\s*linking",
-  "^\\s*done",
-  "^\\s*elapsed",
-]
-keep_lines_matching = [
-  "error",
-  "ERROR",
-  "fail",
-  "FAIL",
-  "panic",
-  "warning",
-  "WARNING",
-  "WARN",
-  "^\\s*[✗✖]",
-  "^\\s+at ",
-  "^\\s+(Expected|Received|Actual)[:\\s]",
-  "^\\s*\\d+ \\|",
+  "^bun (test|install|add|remove|pm|run|build)?\\s*v\\d",
+  "^\\s*\\d+ \\| ",
   "^\\s*\\^\\s*$",
-  "^\\s*\\d+ (pass|skip|todo)\\b",
-  "^Ran \\d+ tests",
+  "^\\((pass|skip|todo)\\)",
+  "^\\s*[✓✔»] ",
+  "^\\s*\\d+ expect\\(\\) calls",
+  "^[-|]+$",
+  "^(Resolving|Resolved|Saved lockfile|Checked \\d+ installs)",
 ]
-max_lines = 40
-replace_patterns = [
-  ["bun v[\\d.]+", "bun v<version>"],
-  ["\\d+\\.\\d+s", "<duration>"],
-  ["\\d+\\.\\d+ms", "<duration>"],
-  ["[a-z0-9_-]+@[\\d.]+", "<package>@<version>"],
-]
-deduplicate_blocks = { min_block_lines = 2, similarity = 0.7 }
-token_budget = 1500
-
 
 [[tests.bun]]
 name = "test failure keeps assertion payload and stack"
@@ -61,7 +32,9 @@ test/add.test.ts:
  1 fail
 Ran 2 tests across 1 file.
 """
-expected = """✗ adds numbers [<duration>]
+expected = """
+test/add.test.ts:
+✗ adds numbers [0.12ms]
   error: expect(received).toBe(expected)
   Expected: 4
   Received: 3
@@ -80,7 +53,9 @@ test/add.test.ts:
  0 fail
 Ran 1 tests across 1 file.
 """
-expected = """ 1 pass
+expected = """
+test/add.test.ts:
+ 1 pass
  0 fail
 Ran 1 tests across 1 file."""
 

@@ -5,21 +5,19 @@ passthrough_when_emptied = true
 strip_ansi = true
 # rustc writes every diagnostic to stderr; without this the filter never sees them.
 filter_stderr = true
-notify_on_truncate = true
-priority_lines = ["^error"]
-# A warning keeps its message and location; its snippet is most of the bytes.
-# Errors are not capped: their snippet carries the compiler's suggested fix.
-block_caps = [
-  { start = "^warning(\\[[\\w-]+\\])?: ", end = "^(\\s*$|[A-Za-z])", max_lines = 2 },
+# A warning keeps its message, location and advice; its snippet only repeats the
+# file. Errors keep theirs.
+block_strip = [
+  { start = "^warning(\\[[\\w-]+\\])?: ", end = "^(\\s*$|[A-Za-z])", strip = ["^\\s*\\d+\\s*\\|", "^\\s*\\|[\\s^|~+-]*$"] },
 ]
 strip_lines_matching = [
+  "^\\s*= note: `#\\[warn\\([\\w:]+\\)\\]`.* on by default$",
   "^\\s*$",
   "^\\s*Checking",
   "^\\s*Fresh",
   "^\\s*Downloading",
   "^\\s*Downloaded"
 ]
-max_lines = 80
 
 [[tests.cargo-clippy]]
 name = "clean"
@@ -52,12 +50,14 @@ warning: this `if` can be removed
 
 Finished dev [unoptimized + debuginfo] target(s) in 0.5s
 """
-expected = """warning: unused import: `std::io::Write`
+expected = """
+warning: unused import: `std::io::Write`
  --> src/main.rs:5:5
+  = help: remove the import
 warning: this `if` can be removed
  --> src/main.rs:10:5
-Finished dev [unoptimized + debuginfo] target(s) in 0.5s
-[... 11 detail lines omitted from 2 blocks ...]"""
+  = help: remove the `if` block
+Finished dev [unoptimized + debuginfo] target(s) in 0.5s"""
 
 [[tests.cargo-clippy]]
 name = "warning snippets collapse to message and location"
@@ -83,8 +83,9 @@ warning: `demo` (lib) generated 2 warnings
 expected = """
 warning: unused variable: `unused_1`
  --> src/lib.rs:2:38
+  |                                      ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_unused_1`
 warning: unused variable: `unused_2`
  --> src/lib.rs:3:38
+  |                                      ^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_unused_2`
 warning: `demo` (lib) generated 2 warnings
-    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.31s
-[... 8 detail lines omitted from 2 blocks ...]"""
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.31s"""

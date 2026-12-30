@@ -7,15 +7,6 @@ strip_lines_matching = [
   "^ok \\d",
   "^\\s*ok \\d",
 ]
-keep_lines_matching = [
-  "^not ok",
-  "^\\s*not ok",
-  "^# (failed|pass|fail|tests)",
-  "^1\\.\\.\\d",
-  "(?i)error",
-  "^\\s{2,}\\S",
-]
-max_lines = 80
 on_empty = "tap: all tests passed"
 
 [[tests.tap]]

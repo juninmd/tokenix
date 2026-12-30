@@ -8,15 +8,6 @@ strip_lines_matching = [
   "^Plan:",
   "^\\s*\\d+ to destroy"
 ]
-keep_lines_matching = [
-  "Error:",
-  "Error:",
-  "│ Error",
-  "│ Warning",
-  "# ",
-  "-/"
-]
-max_lines = 60
 
 [[tests.terraform-plan-destroy]]
 name = "destroy plan"
@@ -37,7 +28,5 @@ No changes. No objects need to be destroyed.
 
 Plan: 0 to add, 0 to change, 0 to destroy.
 """
-expected = '''
-No changes. No objects need to be destroyed.
-
-Plan: 0 to add, 0 to change, 0 to destroy.'''
+expected = """
+No changes. No objects need to be destroyed."""

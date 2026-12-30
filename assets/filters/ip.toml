@@ -1,13 +1,11 @@
 [filters.ip]
-description = "Compact `ip addr` / `ip route` / `ip link` output — drop blank lines, cap and truncate verbose interface dumps."
+description = "`ip addr` / `ip route` / `ip link` output without blank lines"
 match_command = "^ip\\s+(a|addr|address|r|route|l|link|n|neigh)\\b"
 passthrough_when_emptied = true
 strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-head_lines = 60
-truncate_lines_at = 160
 
 [[tests.ip]]
 name = "keeps interface lines, strips blanks"

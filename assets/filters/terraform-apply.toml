@@ -10,19 +10,10 @@ strip_lines_matching = [
   "^\\s*Creation complete",
   "^\\s*Modification complete",
   "^\\s*Destruction complete",
-  "^Apply complete"
+  "^Apply complete",
+  ": Still creating\\.\\.\\. \\[",
+  "^[\\s─━│┃┌┐└┘├┤┬┴┼╭╮╯╰╷╵═║╔╗╚╝╠╣╦╩╬]+$",
 ]
-keep_lines_matching = [
-  "Error:",
-  "Warning:",
-  "Error: ",
-  "│ Error",
-  "│ Warning",
-  "still creating",
-  "still modifying",
-  "still destroying"
-]
-max_lines = 60
 
 
 [[tests.terraform-apply]]
@@ -33,7 +24,9 @@ aws_instance.web: Still creating... [10s elapsed]
 aws_instance.web: Still creating... [20s elapsed]
 Error: Error launching instance: InvalidParameterValue
 """
-expected = "Error: Error launching instance: InvalidParameterValue"
+expected = """
+aws_instance.web: Creating...
+Error: Error launching instance: InvalidParameterValue"""
 
 [[tests.terraform-apply]]
 name = "silent success stays empty"

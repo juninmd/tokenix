@@ -6,7 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-max_lines = 40
 
 
 [[tests.go-build]]

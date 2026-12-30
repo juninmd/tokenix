@@ -7,8 +7,6 @@ strip_lines_matching = [
   "^task: \\[.*\\] ",
   "^task: Task .* is up to date",
 ]
-truncate_lines_at = 150
-max_lines = 50
 # All-up-to-date runs are pure noise; the engine suppresses this message
 # automatically when the raw output carries a failure signal.
 on_empty = "task: ok"

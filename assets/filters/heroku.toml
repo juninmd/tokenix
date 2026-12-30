@@ -9,18 +9,6 @@ strip_lines_matching = [
   "^remote:\\s*$",
   "^remote:        ",
 ]
-keep_lines_matching = [
-  "Build succeeded",
-  "Build failed",
-  "Verifying deploy",
-  "deployed to Heroku",
-  "Released ",
-  "(?i)error",
-  "Push rejected",
-  "Push failed",
-]
-max_lines = 50
-token_budget = 1500
 
 [[tests.heroku]]
 name = "build success kept, install noise dropped"

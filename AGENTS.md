@@ -2,9 +2,11 @@
 
 Rust CLI that gives AI coding agents compact repository context: a local SQLite index
 (chunks + tree-sitter symbol graph), deterministic output filters, and hooks for Claude
-Code, Copilot, Codex, Antigravity and OpenCode. No embeddings, no model, no text search.
+Code, Copilot, Codex, Antigravity and OpenCode. No embeddings, no text search, and no model
+unless the user configures a reader (`~/.tokenix/reader.toml`, off by default).
 
 - User docs: `README.md` and one guide per agent in `docs/agents/`.
+- The short output format of each tool: `docs/SHORT_FORMATS.md`.
 - Internals and the reasons behind them: `docs/ARCHITECTURE.md`. Read its section for the
   part you are changing before you change it.
 
@@ -34,7 +36,7 @@ dependencies with `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo upda
 | Area | Files in `src/` |
 |---|---|
 | Index and symbol graph | `chunker` · `indexer` · `store` · `graph` · `freshness` · `modules` · `blast` · `cycles` · `pack` |
-| Hook and output | `hook` · `compress` · `filters` (+ `filters/trust`, `filters/regex_lint`) · `recall` · `loopguard` · `redact` |
+| Hook and output | `hook` · `compress` · `filters` (+ `filters/short`, `filters/blocks`, `filters/trust`, `filters/regex_lint`) · `shape` · `reader` · `recall` · `loopguard` · `redact` |
 | MCP | `mcp` (six tools) · `mcp_proxy` (wraps another server) |
 | CLI and dashboard | `main` (clap, installers) · `cmd_filter` · `doctor` · `harness` (each agent's instruction files, skills and hooks) · `tui` (+ `tui/explorer`, `tui/theme`, `tui/widgets`, `tui/palette`) · `ui` |
 | Reports from transcripts (`forensics`) | `usage` · `discover` · `envfacts` · `mcp_audit` · `conversation_audit` · `transcripts` |
@@ -64,6 +66,27 @@ dependencies with `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo upda
     directory it returns false and stops the walk.
 12. **The hook log is NDJSON** and `gain.rs` reads it: change both together.
 
+## How output is reduced (definitive)
+
+These rules apply to every filter and to every change in `compress`, `filters` and `shape`.
+
+1. **Ask the tool first.** Use the tool's own short format before writing a filter rule:
+   `git status --short --branch`, `ruff check --output-format concise`. Declare it as a
+   `short` entry and add it to `docs/SHORT_FORMATS.md`. It must carry the same information,
+   and it never replaces a format that the caller or the project's configuration chose.
+2. **No line limits.** A filter never cuts by count: no head, tail, maximum of lines, rows,
+   blocks or characters. Such a key fails to parse. Position says nothing about importance.
+3. **A filter removes only known noise**, by naming it: banners, progress, blank lines,
+   passing tests, repeated text. A bundled filter never lists what to keep, because such a
+   list hides every line its author did not foresee. Errors, warnings, findings, places, totals and versions stay.
+4. **Success is declared only over recognized output.** A message such as "all tests passed"
+   needs output that proves it. Unknown output is shown, not summarized.
+5. **What is still large is reduced by content, not by position** (`shape`): repeated lines
+   are folded with every place kept, and the rare line is always shown. File contents,
+   diffs and searches are never rearranged into something the agent cannot quote.
+6. **A model is optional and off by default.** It only reads reports above the configured
+   size, its answer is checked against the output, and any failure falls back to the rules.
+
 ## Tests
 
 - End-to-end tests use `tests/common::Sandbox` (own git repo and `TOKENIX_HOME`), so no test
@@ -72,7 +95,8 @@ dependencies with `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo upda
 
 ## Common tasks
 
-**Add a filter.** Create `assets/filters/<slug>.toml` with at least two
+**Add a filter.** Look for the tool's short format first (`docs/SHORT_FORMATS.md`). Then
+create `assets/filters/<slug>.toml` with at least two
 `[[tests.<name>]]` golden cases, one of them a failure. A tool that prints nothing on
 success sets both `on_empty` and `passthrough_when_emptied`. The `regex` crate has no
 look-around. Then run `cargo test --bin tokenix filters::tests::`.

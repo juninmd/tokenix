@@ -7,14 +7,6 @@ strip_lines_matching = [
   "^\\s*✓",
   "^\\s*green ",
 ]
-keep_lines_matching = [
-  "^\\s*✖",
-  "Spec Files:",
-  "\\bfailed\\b",
-  "\\bFailed\\b",
-  "(?i)error",
-]
-max_lines = 80
 on_empty = "wdio: all specs passed"
 
 [[tests.wdio]]

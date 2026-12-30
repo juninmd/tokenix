@@ -10,17 +10,7 @@ strip_lines_matching = [
   "^Executing busybox",
   "^Executing .*-trigger",
 ]
-keep_lines_matching = [
-  "^OK:",
-  "^ERROR:",
-  "^WARNING:",
-  "unsatisfiable constraints",
-  "No such package",
-  "^\\(\\d+/\\d+\\) (?:Upgrading|Replacing) ",
-]
-max_lines = 40
 on_empty = "apk: ok"
-token_budget = 1200
 
 [[tests.apk]]
 name = "result kept, per-package churn dropped"
@@ -43,4 +33,7 @@ ERROR: unable to select packages:
   nosuchpkg (no such package):
     required by: world[nosuchpkg]
 """
-expected = """ERROR: unable to select packages:"""
+expected = """
+ERROR: unable to select packages:
+  nosuchpkg (no such package):
+    required by: world[nosuchpkg]"""

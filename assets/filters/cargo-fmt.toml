@@ -8,11 +8,6 @@ strip_lines_matching = [
   "^\\s*Checking",
   "^\\s*Formatted"
 ]
-keep_lines_matching = [
-  "error:",
-  "Diff at"
-]
-max_lines = 30
 
 
 [[tests.cargo-fmt]]
@@ -23,7 +18,10 @@ Diff at src/main.rs:10:5
 -    let x = 5;
 +    let x = 5 ;
 """
-expected = "Diff at src/main.rs:10:5"
+expected = """
+Diff at src/main.rs:10:5
+-    let x = 5;
++    let x = 5 ;"""
 
 [[tests.cargo-fmt]]
 name = "silent success stays empty"

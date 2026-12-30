@@ -6,9 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-truncate_lines_at = 140
-max_lines = 60
-token_budget = 2000
 
 [[tests.git-ls-files]]
 name = "tracked files listed"

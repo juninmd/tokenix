@@ -3,17 +3,6 @@ description = "Keep shfmt diff/list output (files needing formatting)"
 match_command = "\\bshfmt\\b"
 passthrough_when_emptied = true
 strip_ansi = true
-keep_lines_matching = [
-  "^---",
-  "^\\+\\+\\+",
-  "^@@",
-  "^[+-]",
-  "\\.sh$",
-  "\\.bash$",
-  "(?i)error",
-]
-max_lines = 80
-token_budget = 2000
 
 [[tests.shfmt]]
 name = "diff kept"
@@ -27,11 +16,15 @@ input = """
  	echo ok
  fi
 """
-expected = """--- scripts/deploy.sh.orig
+expected = """
+--- scripts/deploy.sh.orig
 +++ scripts/deploy.sh
 @@ -1,4 +1,4 @@
--if [ \"$x\" = \"1\" ]; then
-+if [ \"$x\" = \"1\" ]; then"""
+ #!/usr/bin/env bash
+-if [ "$x" = "1" ]; then
++if [ "$x" = "1" ]; then
+ 	echo ok
+ fi"""
 
 [[tests.shfmt]]
 name = "list of files needing format"

@@ -9,19 +9,17 @@ strip_lines_matching = [
   "^\\s*={3,}",
   "^\\s*\\d+/\\d+ \\[",
 ]
-keep_lines_matching = [
-  "\\[OK\\]",
-  "\\[ERROR\\]",
-  "Found \\d+ error",
-  "No errors",
-  "^\\s+Line\\b",
-  "^\\s+\\d+\\s+[A-Za-z]",
-  "^\\s+\\S+\\.php",
-  "^\\s+[🪪💡]",
-  "^\\s{9,}\\S",
-]
-max_lines = 60
-token_budget = 2000
+
+# No progress.
+[[filters.phpstan.short]]
+after = "phpstan analyse"
+add = ["--no-progress"]
+unless = ["--no-progress", "-q", "--quiet"]
+
+[[filters.phpstan.short]]
+after = "phpstan analyze"
+add = ["--no-progress"]
+unless = ["--no-progress", "-q", "--quiet"]
 
 [[tests.phpstan]]
 name = "error rows, wrapped message and identifier rows kept"

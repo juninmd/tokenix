@@ -10,7 +10,6 @@ strip_lines_matching = [
   "^Unpacking objects:",
   "^Already up to date"
 ]
-max_lines = 30
 passthrough_when_emptied = true
 
 [[tests.git-pull]]

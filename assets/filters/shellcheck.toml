@@ -5,7 +5,12 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-max_lines = 50
+
+# Path:line:col, level, message and code, without the source excerpt.
+[[filters.shellcheck.short]]
+after = "shellcheck"
+add = ["-f", "gcc"]
+unless = ["-f", "--format"]
 
 [[tests.shellcheck]]
 name = "multi-warning output stripped of blank lines only"

@@ -6,13 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "^\\d+/[uvd] ",
-  "no change",
-  "Dirty database",
-  "(?i)error",
-]
-max_lines = 80
 on_empty = "migrate: no change"
 
 [[tests.migrate]]

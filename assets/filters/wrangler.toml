@@ -11,20 +11,6 @@ strip_lines_matching = [
   "^\\s*Your worker has access to",
   "^Current Version ID:"
 ]
-keep_lines_matching = [
-  "error",
-  "ERROR",
-  "Error:",
-  "Failed",
-  "failed",
-  "✘",
-  "Published",
-  "Uploaded",
-  "Success",
-  "https://",
-  "Deployment complete"
-]
-max_lines = 40
 
 [[tests.wrangler]]
 name = "wrangler deploy success"

@@ -9,21 +9,16 @@ strip_lines_matching = [
 # grep output *is* the requested signal — every matched line matters. An earlier
 # `keep_lines_matching = [":"]` masked real matches from single-file greps
 # (`grep pat file` emits bare lines with no `file:line:` prefix) as "no matches".
-replace_patterns = [
-  ["^([^:\\n]+):(\\d+):(\\s*)", "$1:$2:"]
-]
-truncate_lines_at = 180
-max_lines = 50
 
 [[tests.grep]]
-name = "source matches are compacted"
+name = "source matches keep their indentation"
 input = """
 src/agent/editorial.ts:65:  if (draft.title.trim().length > 100) errors.push("title is too long");
 src/agent/writer.ts:123:        const attempt = await retryDraft();
 """
 expected = """
-src/agent/editorial.ts:65:if (draft.title.trim().length > 100) errors.push("title is too long");
-src/agent/writer.ts:123:const attempt = await retryDraft();"""
+src/agent/editorial.ts:65:  if (draft.title.trim().length > 100) errors.push("title is too long");
+src/agent/writer.ts:123:        const attempt = await retryDraft();"""
 
 [[tests.grep]]
 name = "single-file matches without colon prefix are preserved"

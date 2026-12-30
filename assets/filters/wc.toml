@@ -6,9 +6,6 @@ passthrough_when_emptied = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-priority_lines = ["(?i)\\btotal\\b"]
-max_lines = 40
-token_budget = 1000
 
 [[tests.wc]]
 name = "single file line count"

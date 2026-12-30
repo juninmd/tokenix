@@ -1,13 +1,11 @@
 [filters.kubectl-explain]
-description = "Compact `kubectl explain` schema docs — drop blank lines and cap the long DESCRIPTION/FIELDS prose."
+description = "`kubectl explain` schema docs without blank lines"
 match_command = "^kubectl\\s+explain\\b"
 passthrough_when_emptied = true
 strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-head_lines = 50
-truncate_lines_at = 160
 
 [[tests.kubectl-explain]]
 name = "keeps schema header and fields, strips blanks"

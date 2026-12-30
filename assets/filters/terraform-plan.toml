@@ -14,14 +14,8 @@ strip_lines_matching = [
   "^\\s*Terraform used the selected providers",
   "^\\s*Resource actions are indicated",
 ]
-max_lines = 80
 on_empty = "terraform plan: no changes detected"
-replace_patterns = [
-  ["\\(ID: [a-f0-9-]+\\)", "(ID: <uuid>)"],
-  ["[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}", "<resource_id>"],
-  ["arn:aws:[^\\s]+", "arn:aws:<resource>"],
-  ["\\d+\\.\\d+s", "<duration>"],
-]
+
 
 [[tests.terraform-plan]]
 name = "changes plan keeps resource diff and Plan summary"

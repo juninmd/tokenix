@@ -10,18 +10,6 @@ strip_lines_matching = [
   "Inspect: ",
   "^\\s*Retrieving ",
 ]
-keep_lines_matching = [
-  "Production: ",
-  "Preview: ",
-  "Ready",
-  "Build Completed",
-  "deployed",
-  "(?i)error",
-  "Failed",
-  "✅|❌",
-]
-max_lines = 50
-token_budget = 1500
 
 [[tests.vercel]]
 name = "production url kept, banner dropped"

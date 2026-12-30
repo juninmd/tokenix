@@ -7,26 +7,10 @@ strip_lines_matching = [
   "^\\s*$",
   "^\\s*\\$ ",
   "^\\s*Running ",
-  "^\\s*Done in"
+  "^\\s*Done in",
+  "^> ",
+  "^\\s*[✓✔√] ",
 ]
-keep_lines_matching = [
-  "FAIL",
-  "PASS",
-  "Test Suites:",
-  "Tests:",
-  "Error:",
-  "TypeError:",
-  "AssertionError",
-  "●",
-  "Expected",
-  "Received",
-  "expect\\(",
-  "^\\s+at ",
-  "^\\s*[-+] ",
-  "^\\s*>?\\s*\\d+ \\|",
-  "^\\s*\\|"
-]
-max_lines = 60
 
 [[tests.pnpm-test]]
 name = "tests pass"

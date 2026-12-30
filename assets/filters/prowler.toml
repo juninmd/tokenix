@@ -7,19 +7,9 @@ strip_lines_matching = [
   "^\\s*PASS ",
   "^\\s*\\[PASS\\]",
 ]
-keep_lines_matching = [
-  "FAIL",
-  "CRITICAL",
-  "HIGH",
-  "MEDIUM",
-  "Findings",
-  "(?i)error",
-]
-max_lines = 100
 passthrough_when_emptied = true
 uniform_success = { pattern = "^\\s*PASS ", message = "prowler: {n} checks passed" }
 on_empty = "prowler: no failed checks"
-token_budget = 2000
 
 [[tests.prowler]]
 name = "failed checks kept"

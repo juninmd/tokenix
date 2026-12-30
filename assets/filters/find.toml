@@ -1,5 +1,5 @@
 [filters.find]
-description = "Compact find output: drop permission-denied noise, cap long path listings"
+description = "find output without permission-denied noise"
 match_command = "^find\\b"
 passthrough_when_emptied = true
 strip_ansi = true
@@ -9,8 +9,6 @@ strip_lines_matching = [
   "^find: .*No such file or directory",
   "^find: .*cannot (access|read|open)",
 ]
-max_lines = 50
-token_budget = 2000
 
 [[tests.find]]
 name = "paths listed"

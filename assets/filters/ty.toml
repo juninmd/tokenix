@@ -8,7 +8,6 @@ strip_lines_matching = [
   "^Checking \\d+ file",
   "^ty \\d+\\.\\d+",
 ]
-max_lines = 50
 
 [[tests.ty]]
 name = "strips noise, keeps diagnostics"

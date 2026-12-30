@@ -6,15 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "^Topic:",
-  "^\\s*Topic:",
-  "Partition:",
-  "Created topic",
-  "(?i)error",
-  "(?i)exception",
-]
-max_lines = 80
 on_empty = "kafka-topics: ok"
 
 [[tests.kafka-topics]]

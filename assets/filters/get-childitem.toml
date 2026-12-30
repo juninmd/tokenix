@@ -8,9 +8,6 @@ strip_lines_matching = [
   "^\\s*FullName\\s*$",
   "^\\s*--------\\s*$",
 ]
-truncate_lines_at = 200
-max_lines = 60
-token_budget = 2000
 
 [[tests.get-childitem]]
 name = "listing preserved"

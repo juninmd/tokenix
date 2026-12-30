@@ -7,14 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "Making directory",
 ]
-keep_lines_matching = [
-  "Writing \\d+ bytes",
-  "Converting notebook",
-  "(?i)error",
-  "(?i)exception",
-  "(?i)traceback",
-]
-max_lines = 40
 on_empty = "nbconvert: done"
 
 [[tests.nbconvert]]

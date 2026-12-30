@@ -6,15 +6,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^Linting ",
 ]
-keep_lines_matching = [
-  "^Errors:",
-  "^Warnings:",
-  "^Suggestions:",
-  "^\\s*\\d+\\.",
-  "All good",
-  "(?i)error",
-]
-max_lines = 80
 on_empty = "publint: all good"
 
 [[tests.publint]]

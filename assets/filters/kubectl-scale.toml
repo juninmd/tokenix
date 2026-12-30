@@ -7,14 +7,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^\\s*\\w+/\\w+\\s+scaled$"
 ]
-keep_lines_matching = [
-  "error:",
-  "Error:",
-  "Failed",
-  "FAILED",
-  "cannot"
-]
-max_lines = 20
 
 
 [[tests.kubectl-scale]]

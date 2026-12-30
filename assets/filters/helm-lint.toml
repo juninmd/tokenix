@@ -8,16 +8,6 @@ strip_lines_matching = [
   "^==> Linting ",
   "^\\[INFO\\]",
 ]
-keep_lines_matching = [
-  "^\\[ERROR\\]",
-  "^\\[WARNING\\]",
-  "chart\\(s\\) failed",
-  "chart\\(s\\) linted",
-  "(?i)error",
-  "no chart found",
-]
-max_lines = 50
-token_budget = 1500
 
 [[tests.helm-lint]]
 name = "error kept, info dropped"

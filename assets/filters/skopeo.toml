@@ -1,5 +1,5 @@
 [filters.skopeo]
-description = "Compact skopeo output — truncate large manifests, strip verbosity"
+description = "skopeo output without copy progress"
 match_command = "^skopeo\\b"
 strip_ansi = true
 strip_lines_matching = [
@@ -10,8 +10,6 @@ strip_lines_matching = [
   "^Writing manifest",
   "^Storing signatures",
 ]
-max_lines = 30
-truncate_lines_at = 120
 # A clean copy is pure progress noise; the engine suppresses this message
 # automatically when the raw output carries a failure signal.
 on_empty = "skopeo: ok"

@@ -11,7 +11,12 @@ strip_lines_matching = [
   "^nothing to commit, working tree clean",
   "^\\s*$"
 ]
-max_lines = 100
+
+# Same facts, one line per file; the branch line keeps ahead/behind.
+[[filters.git-status.short]]
+after = "git status"
+add = ["--short", "--branch"]
+unless = ["--short", "-s", "--porcelain", "--long", "-v", "--verbose", "-z", "--show-stash"]
 
 [[tests.git-status]]
 name = "long status modified and untracked"

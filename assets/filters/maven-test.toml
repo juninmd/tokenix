@@ -3,28 +3,34 @@ description = "Compact Maven test output"
 match_command = "^mvn\\s+test\\b"
 passthrough_when_emptied = true
 strip_ansi = true
+# Plugin banners, downloads and passing classes go; anything not listed stays.
 strip_lines_matching = [
   "^\\s*$",
-  "^\\[INFO\\]\\s+---",
-  "^\\[INFO\\]\\s+Running ",
-  "^\\[INFO\\]\\s+Tests run:",
-  "^\\[INFO\\]\\s+BUILD SUCCESS"
+  "^(\\[[^\\]]+\\] )?\\[INFO\\]\\s*$",
+  "^(\\[[^\\]]+\\] )?\\[ERROR\\]\\s*$",
+  "^(\\[[^\\]]+\\] )?\\[INFO\\]\\s+-{3,}",
+  "^(\\[[^\\]]+\\] )?\\[INFO\\]\\s+-+[<\\[]",
+  "^(\\[[^\\]]+\\] )?\\[INFO\\] (Scanning for projects|Processing build on daemon|BuildTimeEventSpy|Using the SmartBuilder|Average project wall time|Total concurrency|Finished at:|Results:|Reactor Build Order:|Bottleneck projects)",
+  "^(\\[[^\\]]+\\] )?\\[INFO\\]\\s+\\S.*\\s{3,}\\[(pom|jar|war|ear|maven-plugin)\\]$",
+  "^(\\[[^\\]]+\\] )?\\[INFO\\] \\t- ",
+  "^(\\[[^\\]]+\\] )?\\[INFO\\]\\s+Build(ing|ed) ",
+  "^(\\[[^\\]]+\\] )?\\[INFO\\]\\s+from .*pom\\.xml$",
+  "^(\\[[^\\]]+\\] )?\\[INFO\\]\\s+Download(ing|ed) ",
+  "^\\[INFO\\]\\s+Final Memory:",
+  "^(\\[[^\\]]+\\] )?\\[INFO\\]\\s+T E S T S",
+  "^(\\[[^\\]]+\\] )?\\[INFO\\] Running ",
+  "^(\\[[^\\]]+\\] )?\\[INFO\\] Tests run:.*Time elapsed",
+  "^(\\[[^\\]]+\\] )?\\[INFO\\] Using auto detected provider",
+  "^(\\[[^\\]]+\\] )?\\[INFO\\] argLine set to ",
+  "^(\\[[^\\]]+\\] )?\\[INFO\\] (Copying \\d+ resource|skip non existing resourceDirectory|Nothing to compile|Changes detected|Recompiling the module|Compiling \\d+ source|No sources to compile|Deleting |Installing |Building jar: )",
+  "^Progress ",
+  "^(\\[\\w+\\] )?\\s*at (java\\.base/|java\\.|javax\\.|jdk\\.|sun\\.|com\\.sun\\.|org\\.junit\\.|junit\\.|org\\.opentest4j\\.|org\\.testng\\.|org\\.hamcrest\\.|org\\.assertj\\.|org\\.apache\\.maven\\.|org\\.gradle\\.|worker\\.org\\.gradle\\.|org\\.scalatest\\.|scala\\.|sbt\\.)",
+  "^\\s*\\.\\.\\. \\d+ (more|common frames omitted)",
+  "^(\\[[^\\]]+\\] )?\\[ERROR\\] (-> \\[Help 1\\]|To see the full stack trace|Re-run Maven using|For more information about|\\[Help \\d+\\] |See .*surefire-reports|See dump files)",
 ]
-keep_lines_matching = [
-  "ERROR",
-  "FAILURE",
-  "FAILURE!",
-  "Tests run:.*Failures:",
-  "Tests run:.*Errors:",
-  "<<< FAILURE",
-  "<<< ERROR",
-  "^\\s+(?:symbol|location|required|found|reason):",
-  "^[\\w.]*(?:Exception|Error)(?::|$)",
-  "^Caused by:",
-  "^\\s*(?:expected|but was)\\s*:"
+replace_patterns = [
+  ["^(\\[INFO\\] \\S.*?) \\.{3,} ", "$1 .. "],
 ]
-max_lines = 60
-
 
 [[tests.maven-test]]
 name = "failure keeps exception message and assertion continuations"
@@ -52,10 +58,12 @@ expected = """
 [ERROR] Tests run: 3, Failures: 2, Errors: 0, Skipped: 0, Time elapsed: 0.05 s <<< FAILURE! -- in com.example.MyTest
 [ERROR] com.example.MyTest.testAdd -- Time elapsed: 0.01 s <<< FAILURE!
 org.opentest4j.AssertionFailedError: expected: <3> but was: <4>
+	at com.example.MyTest.testAdd(MyTest.java:12)
 [ERROR] com.example.MyTest.testName -- Time elapsed: 0.01 s <<< FAILURE!
 java.lang.AssertionError:
 expected: "John"
  but was: "Jane"
+	at com.example.MyTest.testName(MyTest.java:20)
 [ERROR] Failures:
 [ERROR]   MyTest.testAdd:12 expected: <3> but was: <4>
 [ERROR] Tests run: 3, Failures: 2, Errors: 0, Skipped: 0

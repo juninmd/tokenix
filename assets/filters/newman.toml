@@ -12,20 +12,9 @@ strip_lines_matching = [
   "^\\s+PUT ",
   "^\\s+DELETE ",
   "^\\s+PATCH ",
+  "^[\\s─━│┃┌┐└┘├┤┬┴┼╭╮╯╰╷╵═║╔╗╚╝╠╣╦╩╬]+$",
 ]
-keep_lines_matching = [
-  "[✗✖×]",
-  "AssertionError",
-  "[┌┐└┘├┤┬┴┼│─]",
-  "detected",
-  "failure",
-  "^#\\s",
-]
-max_lines = 60
-replace_patterns = [
-  ["\\[\\d{3} [^\\]]+, [^\\]]+, \\d+m?s\\]", "[<resp>]"],
-]
-token_budget = 2500
+
 
 [[tests.newman]]
 name = "failures and summary table kept"
@@ -50,16 +39,15 @@ Collection
 │              assertions │                  2 │                  1 │
 └─────────────────────────┴────────────────────┴────────────────────┘
 """
-expected = """  ✗  Body has email field
-┌─────────────────────────┬────────────────────┬────────────────────┐
+expected = """
+newman
+Collection
+  ✗  Body has email field
+   1. expected { name: 'x' } to have property 'email'
 │                         │           executed │             failed │
-├─────────────────────────┼────────────────────┼────────────────────┤
 │              iterations │                  1 │                  0 │
-├─────────────────────────┼────────────────────┼────────────────────┤
 │                requests │                  1 │                  0 │
-├─────────────────────────┼────────────────────┼────────────────────┤
-│              assertions │                  2 │                  1 │
-└─────────────────────────┴────────────────────┴────────────────────┘"""
+│              assertions │                  2 │                  1 │"""
 
 [[tests.newman]]
 name = "all green keeps summary table"
@@ -74,6 +62,6 @@ newman
 │              assertions │                  1 │                  0 │
 └─────────────────────────┴────────────────────┴────────────────────┘
 """
-expected = """┌─────────────────────────┬────────────────────┬────────────────────┐
-│              assertions │                  1 │                  0 │
-└─────────────────────────┴────────────────────┴────────────────────┘"""
+expected = """
+newman
+│              assertions │                  1 │                  0 │"""

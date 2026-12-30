@@ -9,7 +9,6 @@ strip_lines_matching = [
   "^Reply from .+: bytes=",
   "^\\s*$",
 ]
-tail_lines = 4
 
 [[tests.ping]]
 name = "success keeps summary only"

@@ -9,13 +9,6 @@ strip_lines_matching = [
   "^\\s*Enter \".help\"",
   "^\\s*Connected to"
 ]
-keep_lines_matching = [
-  "Error:",
-  "Error:",
-  "near ",
-  "syntax error"
-]
-max_lines = 30
 
 
 [[tests.sqlite3]]

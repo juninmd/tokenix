@@ -1,11 +1,10 @@
 [filters.systemctl-status]
-description = "Compact systemctl status output — strip blank lines, limit to 20 lines"
+description = "systemctl status output without blank lines"
 match_command = "^systemctl\\s+status\\b"
 strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-max_lines = 20
 
 [[tests.systemctl-status]]
 name = "verbose unit status stripped of blank lines"

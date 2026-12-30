@@ -3,30 +3,24 @@ description = "Compact sbt output: drop [info] noise, keep warn/error/success"
 match_command = "^sbt\\b"
 passthrough_when_emptied = true
 strip_ansi = true
-# [info] is NOT blanket-stripped: scalatest prints test failures via [info]
-# ("*** FAILED ***" plus the indented assertion line); the keep list below
-# decides which [info] lines carry signal.
+# scalatest and munit report failures as [info] too: only a passing test, which ends
+# without a "*** FAILED ***" or "!!! IGNORED !!!" mark, is noise.
+match_output = [
+  { pattern = "(?m)^\\[info\\] (Tests: succeeded \\d+, failed 0, .*|Passed: Total .*)$", message = "$1", unless = "\\[error\\]|\\[warn\\]|FAILED|IGNORED|Failed: Total" },
+]
 strip_lines_matching = [
   "^\\s*$",
   "^download(?:ing|ed) ",
+  "^\\[info\\]\\s*$",
+  "^\\[info\\] (welcome to sbt|loading |set current project|[Cc]ompiling \\d+|Done |done |Updating|Resolving|Fetching)",
+  "^\\[info\\]\\s+[-+] (.*[^*! ])$",
+  "^\\[info\\] (Run (completed|starting)|Total number of tests run|All tests passed)",
+  "^\\[info\\] Test run (started|finished)",
+  "^\\[info\\] (\\[\\w+\\] )?\\s*at (java\\.base/|java\\.|javax\\.|jdk\\.|sun\\.|com\\.sun\\.|org\\.junit\\.|junit\\.|org\\.opentest4j\\.|org\\.testng\\.|org\\.hamcrest\\.|org\\.assertj\\.|org\\.apache\\.maven\\.|org\\.gradle\\.|worker\\.org\\.gradle\\.|org\\.scalatest\\.|scala\\.|sbt\\.)",
 ]
-keep_lines_matching = [
-  "^\\[error\\]",
-  "^\\[warn\\]",
-  "^\\[success\\]",
-  "Tests: ",
-  "tests? (?:passed|failed)",
-  "Compilation failed",
-  "^\\[E\\]",
-  "FAILED \\*\\*\\*",
-  "^\\[info\\]\\s{2,}\\S.*\\(\\S+\\.scala:\\d+\\)",
-  "Passed: Total",
-]
-max_lines = 60
 replace_patterns = [
-  ["Total time: \\d+ s", "Total time: <duration>"],
+  ["^\\[info\\] ?", ""],
 ]
-token_budget = 1500
 
 [[tests.sbt]]
 name = "success kept, info dropped"
@@ -37,8 +31,9 @@ input = """
 [warn] one deprecation warning; re-run with -deprecation
 [success] Total time: 9 s, completed Jun 23, 2026
 """
-expected = """[warn] one deprecation warning; re-run with -deprecation
-[success] Total time: <duration>, completed Jun 23, 2026"""
+expected = """
+[warn] one deprecation warning; re-run with -deprecation
+[success] Total time: 9 s, completed Jun 23, 2026"""
 
 [[tests.sbt]]
 name = "scalatest failure keeps FAILED line and assertion continuation"
@@ -55,10 +50,12 @@ input = """
 [error] 	com.example.MySpec
 [error] (Test / test) sbt.TestsFailedException: Tests unsuccessful
 """
-expected = """[info] - should compute sum *** FAILED ***
-[info]   3 did not equal 4 (MySpec.scala:12)
-[info] Tests: succeeded 4, failed 1, canceled 0, ignored 0, pending 0
-[info] *** 1 TEST FAILED ***
+expected = """
+MySpec:
+- should compute sum *** FAILED ***
+  3 did not equal 4 (MySpec.scala:12)
+Tests: succeeded 4, failed 1, canceled 0, ignored 0, pending 0
+*** 1 TEST FAILED ***
 [error] Failed tests:
 [error] 	com.example.MySpec
 [error] (Test / test) sbt.TestsFailedException: Tests unsuccessful"""

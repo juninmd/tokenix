@@ -78,11 +78,11 @@ fn claude_bash_filtered_command_is_rewritten_to_tokenix_run() {
 }
 
 #[test]
-fn claude_git_status_is_rewritten_to_short() {
+fn claude_git_status_is_rewritten_to_short_with_branch() {
     let (stdout, code) = run_hook(&claude_bash_payload("git status"));
     assert_eq!(code, 0);
     let cmd = updated_command(&stdout).expect("git status must be rewritten");
-    assert_eq!(cmd, "git status --short");
+    assert_eq!(cmd, "git status --short --branch");
 }
 
 /// Regression: `git-log.toml` used to make the hook wrap `git log` in
@@ -99,7 +99,7 @@ fn claude_git_log_is_never_wrapped_in_tokenix_run() {
     let (stdout, code) = run_hook(&claude_bash_payload("git log -1"));
     assert_eq!(code, 0);
     assert!(
-        stdout.trim().is_empty(),
+        !stdout.contains("tokenix run") && stdout.contains("\"git log --format="),
         "git log must stay a plain `git` invocation, not opaque tokenix run: {stdout}"
     );
 }
@@ -114,7 +114,8 @@ fn claude_compound_command_with_trailing_git_segment_stays_plain() {
     ));
     assert_eq!(code, 0);
     assert!(
-        stdout.trim().is_empty(),
+        !stdout.contains("tokenix run")
+            && stdout.contains("\"pwd && git status --short --branch && git log --oneline -5\""),
         "a compound command ending in `git log` must not be wrapped either: {stdout}"
     );
 }

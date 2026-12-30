@@ -13,19 +13,6 @@ strip_lines_matching = [
   "^Details \\(",
   "^\\s+(?:DNS-lookup|req write|resp wait|resp read):",
 ]
-keep_lines_matching = [
-  "^Summary:",
-  "Total:",
-  "Requests/sec:",
-  "Average:",
-  "Slowest:",
-  "Fastest:",
-  "^Status code distribution:",
-  "^\\s+\\[\\d+\\]",
-  "Error",
-]
-max_lines = 50
-token_budget = 1500
 
 [[tests.hey]]
 name = "summary and status codes kept, histogram dropped"

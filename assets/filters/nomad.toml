@@ -6,16 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "^\\w[\\w ]*=",
-  "^ID\\s",
-  "Status",
-  "running",
-  "failed",
-  "dead",
-  "(?i)error",
-]
-max_lines = 80
 on_empty = "nomad: ok"
 
 [[tests.nomad]]

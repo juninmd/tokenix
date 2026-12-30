@@ -11,11 +11,10 @@ strip_lines_matching = [
 match_output = [
   { pattern = "Build complete!", message = "ok (build complete)", unless = "(?i)warning:|error:" },
 ]
-max_lines = 60
 on_empty = "swift build: ok"
 
 [[tests.swift-build]]
-name = "clean build short-circuits to ok"
+name = "clean build collapses to the verdict"
 input = """
 Building for debugging...
 Compiling MyApp main.swift

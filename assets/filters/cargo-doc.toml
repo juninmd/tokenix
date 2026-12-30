@@ -12,7 +12,6 @@ strip_lines_matching = [
   "^\\s*Downloading",
   "^\\s*Downloaded"
 ]
-max_lines = 50
 
 [[tests.cargo-doc]]
 name = "clean doc generation"

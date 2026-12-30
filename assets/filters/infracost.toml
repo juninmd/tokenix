@@ -8,19 +8,10 @@ strip_lines_matching = [
   "^\\s*├─",
   "^\\s*└─",
 ]
-keep_lines_matching = [
-  "OVERALL TOTAL",
-  "Monthly Cost",
-  "^\\s*Project:",
-  "Total Monthly Cost",
-  "\\$[0-9]",
-  "(?i)error",
-]
-max_lines = 60
 on_empty = "infracost: no cost data"
 
 [[tests.infracost]]
-name = "totals kept, sub-resources dropped"
+name = "totals kept"
 input = """
  Project: org/repo
 
@@ -31,8 +22,10 @@ input = """
 
  OVERALL TOTAL                             $74.62
 """
-expected = """ Project: org/repo
+expected = """
+ Project: org/repo
  Name                  Monthly Qty  Unit   Monthly Cost
+ aws_instance.web
  OVERALL TOTAL                             $74.62"""
 
 [[tests.infracost]]

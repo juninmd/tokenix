@@ -13,18 +13,6 @@ strip_lines_matching = [
   "^\\s*✔ CDN requesting",
   "^\\s*✔ Finished uploading",
 ]
-keep_lines_matching = [
-  "Deploy is live",
-  "Website URL:",
-  "Website Draft URL:",
-  "Unique Deploy URL:",
-  "Logs:",
-  "(?i)error",
-  "Failed",
-  "Build failed",
-]
-max_lines = 50
-token_budget = 1500
 
 [[tests.netlify]]
 name = "live url kept, hashing noise dropped"

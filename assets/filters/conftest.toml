@@ -6,19 +6,9 @@ strip_lines_matching = [
   "^\\s*$",
   "^PASS - ",
 ]
-keep_lines_matching = [
-  "^FAIL - ",
-  "^WARN - ",
-  "exception",
-  "\\d+ tests?, \\d+ passed",
-  "failure",
-  "(?i)error",
-]
-max_lines = 60
 passthrough_when_emptied = true
 uniform_success = { pattern = "^PASS - ", message = "conftest: {n} policies passed" }
 on_empty = "conftest: all passed"
-token_budget = 2000
 
 [[tests.conftest]]
 name = "failures kept, passes dropped"

@@ -8,15 +8,6 @@ strip_lines_matching = [
   "Transferring:",
   "^\\s*\\* ",
 ]
-keep_lines_matching = [
-  "^Transferred:",
-  "^Errors:",
-  "^Checks:",
-  "^Elapsed time:",
-  "^Deleted:",
-  "(?i)error",
-]
-max_lines = 40
 on_empty = "rclone: done"
 
 [[tests.rclone]]

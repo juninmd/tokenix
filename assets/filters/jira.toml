@@ -6,8 +6,6 @@ strip_lines_matching = [
   "^\\s*$",
   "^\\s*--",
 ]
-truncate_lines_at = 120
-max_lines = 40
 
 [[tests.jira]]
 name = "strips blank lines from issue list"

@@ -1,13 +1,11 @@
 [filters.netstat]
-description = "Compact `netstat` output — drop blank lines, cap and truncate large connection/route tables."
+description = "`netstat` tables without blank lines"
 match_command = "^netstat\\b"
 passthrough_when_emptied = true
 strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-head_lines = 80
-truncate_lines_at = 200
 
 [[tests.netstat]]
 name = "keeps connections, strips blanks"

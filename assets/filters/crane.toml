@@ -5,7 +5,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-max_lines = 60
 on_empty = "crane: ok"
 
 [[tests.crane]]

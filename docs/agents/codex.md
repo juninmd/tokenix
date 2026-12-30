@@ -38,7 +38,7 @@ On Linux and macOS the hook calls `"<abs path>/tokenix" hook` directly.
 | Codex calls | tokenix answers |
 |---|---|
 | A shell command that matches a filter | Rewritten to `tokenix run '<cmd>'` (`updatedInput`), same exit code |
-| `git status` | Rewritten to `git status --short` |
+| `git status` | Rewritten to `git status --short --branch` |
 | `grep_search` | Same path as Claude's `Grep`: passes through, with a `head_limit` cap on unbounded content output |
 | Anything else, or no/stale index | Passes through |
 
@@ -49,7 +49,7 @@ Codex's matcher does not include file reads. For big files, the instructions and
 
 ```bash
 echo '{"tool_name":"Bash","tool_input":{"command":"git status"}}' | tokenix hook
-# → {"hookSpecificOutput":{..."updatedInput":{..."command":"git status --short"...}}}
+# → {"hookSpecificOutput":{..."updatedInput":{..."command":"git status --short --branch"...}}}
 
 tx-read src/big_file.rs      # outline of a large file
 tokenix gain                 # after a session

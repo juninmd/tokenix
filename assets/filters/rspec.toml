@@ -10,28 +10,6 @@ strip_lines_matching = [
   "^\\s*Finished in",
   "^\\s*Randomized with seed",
 ]
-keep_lines_matching = [
-  "Failures:",
-  "failed",
-  "Error",
-  "Error:",
-  "expect",
-  "expected",
-  "received",
-  "got:",
-  "backtrace",
-  "NoMethodError",
-  "ArgumentError",
-  "RuntimeError",
-  "Summary",
-  "examples?",
-  "failures?",
-  "pending",
-  "^\\s*\\d+\\) ",
-  "^\\s*# \\./",
-  "^rspec \\./",
-]
-max_lines = 50
 
 
 [[tests.rspec]]
@@ -57,11 +35,13 @@ Failed examples:
 
 rspec ./spec/models/user_spec.rb:10 # User#name returns the name
 """
-expected = """Failures:
+expected = """
+Failures:
   1) User#name returns the name
      Failure/Error: expect(user.name).to eq("John")
        expected: "John"
             got: "Jane"
+       (compared using ==)
      # ./spec/models/user_spec.rb:10:in `block (2 levels) in <top (required)>'
 5 examples, 1 failure
 Failed examples:

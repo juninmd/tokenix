@@ -7,27 +7,9 @@ strip_lines_matching = [
   "^\\s*$",
   "^> ",
   "^\\s*npm notice",
-  "^\\s*npm WARN"
+  "^\\s*npm (WARN|warn) deprecated",
+  "^\\s*[✓✔√] ",
 ]
-keep_lines_matching = [
-  "FAIL",
-  "PASS",
-  "Test Suites:",
-  "Tests:",
-  "Error:",
-  "TypeError:",
-  "AssertionError",
-  "●",
-  "Expected",
-  "Received",
-  "expect\\(",
-  "not ok",
-  "^\\s+at ",
-  "^\\s*[-+] ",
-  "^\\s*>?\\s*\\d+ \\|",
-  "^\\s*\\|"
-]
-max_lines = 60
 
 [[tests.npm-test]]
 name = "tests pass"

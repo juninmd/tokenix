@@ -9,17 +9,6 @@ strip_lines_matching = [
   "^Building dependency ",
   "^Comparing release",
 ]
-keep_lines_matching = [
-  "^Upgrading release",
-  "^Listing releases",
-  "^Affected releases",
-  "has been (upgraded|installed|uninstalled)",
-  "STATUS: deployed",
-  "^UPDATED RELEASES",
-  "(?i)error",
-  "(?i)fail",
-]
-max_lines = 80
 on_empty = "helmfile: no changes"
 
 [[tests.helmfile]]
@@ -32,15 +21,18 @@ Upgrading release=web, chart=stable/web
 Release "web" has been upgraded. Happy Helming!
 STATUS: deployed
 """
-expected = """Upgrading release=web, chart=stable/web
+expected = """
+Updating repo
+Upgrading release=web, chart=stable/web
 Release "web" has been upgraded. Happy Helming!
 STATUS: deployed"""
 
 [[tests.helmfile]]
-name = "no-op sync collapses"
+name = "no-op sync is shown, not declared clean"
 input = """
 Adding repo stable https://charts.example.com
 Updating repo
 Comparing release=web, chart=stable/web
 """
-expected = "helmfile: no changes"
+expected = """
+Updating repo"""

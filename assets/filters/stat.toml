@@ -7,8 +7,6 @@ strip_lines_matching = [
   "^\\s*Device:",
   "^\\s*Birth:",
 ]
-truncate_lines_at = 120
-max_lines = 20
 
 [[tests.stat]]
 name = "linux stat output strips device and birth"

@@ -8,15 +8,12 @@ strip_lines_matching = [
   "^\\s*Issues:",
   "^\\s*Found \\d+ issues"
 ]
-keep_lines_matching = [
-  "\\.go:\\d+:\\d+:",
-  "error:",
-  "warning:",
-  "^\\t",
-  "^\\s+\\^"
-]
-max_lines = 60
 
+# Path:line:col, message, linter and totals, without the source excerpt.
+[[filters.golangci-lint.short]]
+after = "golangci-lint run"
+add = ["--output.text.print-issued-lines=false"]
+unless = ["--output.text.print-issued-lines", "--output.json.path", "--output.tab.path", "--output.code-climate.path", "--output.sarif.path", "--output.checkstyle.path", "--output.junit-xml.path", "--output.html.path", "--output.teamcity.path", "--out-format", "--print-issued-lines"]
 
 [[tests.golangci-lint]]
 name = "issues shown with source line and caret"

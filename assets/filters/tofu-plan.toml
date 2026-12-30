@@ -14,7 +14,6 @@ strip_lines_matching = [
   "^\\s*OpenTofu used the selected providers",
   "^\\s*Resource actions are indicated",
 ]
-max_lines = 80
 on_empty = "tofu plan: no changes detected"
 
 [[tests.tofu-plan]]

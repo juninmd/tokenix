@@ -9,16 +9,7 @@ strip_lines_matching = [
   "^lerna verb ",
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "^lerna success",
-  "^lerna ERR",
-  "^lerna WARN",
-  "(?i)error",
-  "failed",
-]
-max_lines = 50
 on_empty = "lerna: ok"
-token_budget = 1500
 
 [[tests.lerna]]
 name = "success kept, info dropped"

@@ -15,7 +15,6 @@ strip_lines_matching = [
   "^\\s*Locking",
   "^\\s*Blocking",
 ]
-max_lines = 80
 
 [[tests.cargo-run]]
 name = "program output kept, build noise stripped"

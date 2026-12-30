@@ -7,27 +7,9 @@ strip_lines_matching = [
   "^\\s*$",
   "^\\$ ",
   "^\\s*yarn run",
-  "^\\s*Done in"
+  "^\\s*Done in",
+  "^\\s*[✓✔√] ",
 ]
-keep_lines_matching = [
-  "FAIL",
-  "PASS",
-  "Test Suites:",
-  "Tests:",
-  "Error:",
-  "TypeError:",
-  "AssertionError",
-  "●",
-  "Expected",
-  "Received",
-  "error Command failed",
-  "expect\\(",
-  "^\\s+at ",
-  "^\\s*[-+] ",
-  "^\\s*>?\\s*\\d+ \\|",
-  "^\\s*\\|"
-]
-max_lines = 60
 
 [[tests.yarn-test]]
 name = "tests pass with counts visible"
@@ -111,8 +93,10 @@ expected = """
     expect(received).toEqual(expected) // deep equality
     - Expected - 1
     + Received + 1
+      Object {
     -   "name": "John",
     +   "name": "Jane",
+      }
 Test Suites: 1 failed, 1 total
 Tests:       1 failed, 0 passed, 1 total
 error Command failed with exit code 1."""

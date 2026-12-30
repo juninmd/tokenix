@@ -12,7 +12,6 @@ strip_lines_matching = [
   "^\\s*─+\\s*$",
   "^\\s*$",
 ]
-max_lines = 40
 on_empty = "pint: ok"
 
 [[tests.pint]]

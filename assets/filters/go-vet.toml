@@ -6,13 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-keep_lines_matching = [
-  "\\.go:\\d+:\\d+:",
-  "^# ",
-  "error:",
-  "warning:"
-]
-max_lines = 50
 
 
 [[tests.go-vet]]

@@ -6,13 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "^error",
-  "^warning",
-  "┌─",
-  "(?i)error",
-]
-max_lines = 60
 on_empty = "taplo: ok"
 
 [[tests.taplo]]
@@ -24,8 +17,12 @@ error: expected `=`, `.`
 3 │ key value
   │     ^^^^^
 """
-expected = """error: expected `=`, `.`
-  ┌─ config.toml:3:5"""
+expected = """
+error: expected `=`, `.`
+  ┌─ config.toml:3:5
+  │
+3 │ key value
+  │     ^^^^^"""
 
 [[tests.taplo]]
 name = "clean file collapses"

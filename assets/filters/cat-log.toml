@@ -6,18 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$"
 ]
-keep_lines_matching = [
-  "ERROR",
-  "Error:",
-  "error:",
-  "WARN",
-  "Failed",
-  "Exception",
-  "Traceback",
-  "PANIC",
-  "FATAL",
-]
-max_lines = 120
 
 [[tests.cat-log]]
 name = "keeps log failures"
@@ -30,8 +18,11 @@ WARN retrying
 INFO done
 """
 expected = """
+INFO boot
+DEBUG polling
 ERROR tool failed
-WARN retrying"""
+WARN retrying
+INFO done"""
 
 [[tests.cat-log]]
 name = "silent success stays empty"

@@ -6,12 +6,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "^[EW][0-9]{4}",
-  "^[a-zA-Z0-9_./-]+:[0-9]+:[0-9]+",
-  "(?i)error",
-]
-max_lines = 100
 on_empty = "cfn-lint: no issues"
 
 [[tests.cfn-lint]]

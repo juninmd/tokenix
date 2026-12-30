@@ -13,17 +13,7 @@ strip_lines_matching = [
   "^PLAY RECAP",
   "^Using ",
 ]
-keep_lines_matching = [
-  "^\\S+\\s*:.*failed=[1-9]",
-  "^\\S+\\s*:.*unreachable=[1-9]",
-  "^fatal:",
-  "(?i)error",
-  "FAILED",
-  "idempotence test failed",
-]
-max_lines = 60
 on_empty = "molecule: passed"
-token_budget = 2000
 
 [[tests.molecule]]
 name = "failed recap surfaced"
@@ -48,4 +38,5 @@ PLAY RECAP *******************************************************************
 instance                   : ok=5    changed=2    unreachable=0    failed=0
 INFO     Running default > idempotence
 """
-expected = "molecule: passed"
+expected = """
+instance                   : ok=5    changed=2    unreachable=0    failed=0"""

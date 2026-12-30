@@ -10,24 +10,6 @@ strip_lines_matching = [
 # JSON/pino-style logs (the `error:`/`"message"`/`"name"`/`stack`/`at ...` lines).
 # Without these, the headline "ERROR" line is kept but the line that actually
 # says *what* went wrong (e.g. `"message": "require is not defined"`) is dropped.
-keep_lines_matching = [
-  "ERROR",
-  "FATAL",
-  "PANIC",
-  "Exception",
-  "Error:",
-  "Error from server",
-  "Failed",
-  "WARN",
-  "error",
-  "\"message\"",
-  "\"name\"",
-  "_description",
-  "stack",
-  "^\\s+at\\s"
-]
-truncate_lines_at = 240
-max_lines = 120
 
 [[tests.kubectl-logs]]
 name = "logs with errors"
@@ -39,8 +21,11 @@ input = """
 2024-01-15 10:30:08 INFO  Connected to redis
 """
 expected = """
+2024-01-15 10:30:00 INFO  Starting server on port 8080
+2024-01-15 10:30:01 INFO  Connected to database
 2024-01-15 10:30:02 ERROR Failed to connect to redis: connection refused
-2024-01-15 10:30:03 WARN  Retrying in 5s"""
+2024-01-15 10:30:03 WARN  Retrying in 5s
+2024-01-15 10:30:08 INFO  Connected to redis"""
 
 [[tests.kubectl-logs]]
 name = "missing pod error preserved"
@@ -64,9 +49,11 @@ input = """
 [03:14:05] WARN: YouTube token validation failed
 """
 expected = """
+[03:14:05] INFO: Processando upload enfileirado
 [03:14:05] ERROR: Failed to decrypt YouTube refresh token from database
     error: {
       "name": "ReferenceError",
       "message": "require is not defined",
         at getYouTubeAuth (/app/src/core/youtube.service.ts:158:7)
+    }
 [03:14:05] WARN: YouTube token validation failed"""

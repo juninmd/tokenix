@@ -5,14 +5,6 @@ strip_ansi = true
 strip_lines_matching = [
   "^\\s*$",
 ]
-keep_lines_matching = [
-  "^NAME\\s",
-  "^\\S+\\s+\\d+m\\b",
-  "^\\S+\\s+\\d+",
-  "^error:",
-  "Metrics API not available",
-]
-max_lines = 50
 passthrough_when_emptied = true
 
 [[tests.kubectl-top]]
