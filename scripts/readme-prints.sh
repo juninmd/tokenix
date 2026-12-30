@@ -24,8 +24,9 @@ git -C "$work/tokenix" checkout --quiet "$(git log -1 --format=%H --grep='^feat'
 pushd "$work/tokenix" >/dev/null
 "$bin" index . >/dev/null
 
-# Real commands through the real pipeline: this is what the Gain tab adds up.
-for cmd in "git status" "git log -20" "git log -5 --stat" "git diff HEAD~3" "git show HEAD" \
+# Real commands through the real pipeline: this is what the Gain tab adds up. Diffs stay
+# in src: one that redrew these images would inflate the savings shown.
+for cmd in "git status" "git log -20" "git log -5 --stat" "git diff HEAD~3 -- src" "git show HEAD -- src" \
   "cargo tree" "cargo metadata --format-version 1 --no-deps" "ls -la src" "git log -20" "git branch -a"; do
   "$bin" run "$cmd" >/dev/null 2>&1 || true
 done
