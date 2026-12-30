@@ -293,9 +293,15 @@ Copilot or OpenCode to install into the current repository instead).
 ## 🖥 Dashboard
 
 Run bare `tokenix` (a build with the `tui` feature, which the release binaries have) for a terminal dashboard with thirteen tabs and no flags,
-grouped in four sections: **1·Overview**, **2·Code**, **3·Savings**, **4·Health**.
+listed in a sidebar under four sections: **1 Overview**, **2 Code**, **3 Savings**, **4 Health**
+(a terminal under 100 columns shows them in a bar on top).
+`Ctrl+P` (or `:`) opens the command palette: type part of a name to open a tab or run an action.
 `1`–`4` jump to a section, `←`/`→` walk the tabs, `↑`/`↓` move, `?` lists the keys
 of the current tab, `y` copies a report tab's text to the clipboard, `q` quits.
+
+`T` switches the theme and remembers it: `midnight`, `ember`, `daylight` (light), or
+`terminal`, which keeps your terminal's own colors. `TOKENIX_THEME=<name>` picks one for a
+single run, and `NO_COLOR` is respected.
 
 On a terminal, a report command opens its own tab: `tokenix doctor` lands on
 Doctor, `tokenix gain` on Gain. Piping, `--json`, `--statusline`,
@@ -330,7 +336,7 @@ open a UI.
 </tr>
 <tr>
 <td><img src=".github/prints/symbols.png" alt="Symbols tab" /></td>
-<td><img src=".github/prints/pack.png" alt="Pack tab" /></td>
+<td><img src=".github/prints/commands.png" alt="Command palette" /></td>
 </tr>
 </table>
 

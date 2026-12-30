@@ -1,8 +1,9 @@
 //! Unified interactive shell for tokenix's human commands, opened by a bare
-//! `tokenix` (or `tokenix filter`) in a TTY. One persistent window with a command
-//! tab bar on top — move between tabs with ← / → (or Tab) and never re-type a
-//! command; `1`–`4` jump between the Overview · Code · Savings · Health sections
-//! and `?` lists the keys of the current tab. It opens on the Stats dashboard
+//! `tokenix` (or `tokenix filter`) in a TTY. One persistent window with every tab
+//! in a sidebar (a bar on top when the terminal is small) — move with ← / → (or
+//! Tab) and never re-type a command; `Ctrl+P` finds any tab or action, `1`–`4`
+//! jump between the Overview · Code · Savings · Health sections, `T` changes the
+//! theme and `?` lists the keys of the current tab. It opens on the Stats dashboard
 //! (wordmark, version, next steps, hook status, index summary). Report commands (Doctor, Gain, Tokenmap) self-execute the binary and
 //! show their output in a scrollable pane; Index runs in the foreground with live
 //! progress and returns here; Filters is a three-pane browser (groups · filters ·
@@ -16,22 +17,29 @@ use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
 use anyhow::Result;
-use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind};
+use ratatui::crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 use ratatui::layout::{Constraint, Layout, Rect};
-use ratatui::style::{Modifier, Style, Stylize};
+use ratatui::style::{Color, Modifier, Style, Stylize};
 use ratatui::text::{Line, Span, Text};
-use ratatui::widgets::{Block, List, ListItem, ListState, Paragraph, Tabs, Wrap};
+use ratatui::widgets::{Clear, ListItem, ListState, Paragraph, Wrap};
 use ratatui::{DefaultTerminal, Frame};
 
 use crate::filters::{self, ActiveFilter};
 
 mod explorer;
+mod palette;
+mod theme;
+mod widgets;
+
+use palette::{Action, Outcome, Palette};
+use theme::Theme;
+use widgets::{list_widget, panel};
 
 use crate::NO_TUI_ENV;
 
 /// A tab of the shell. Also the target a direct command redirects to, so
 /// `tokenix doctor` and the Doctor tab are one interface, not two.
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Cmd {
     Stats,
     Symbols,
@@ -239,6 +247,9 @@ struct Shell {
     /// Why the index needs a refresh (`None` = fresh, or not indexed at all).
     index_stale: Option<String>,
     help: bool,
+    theme: Theme,
+    /// The open command palette, if any.
+    palette: Option<Palette>,
     /// One-line result of the last copy / action on a report tab.
     report_msg: Option<String>,
     scroll: u16,
@@ -357,6 +368,8 @@ fn new_shell(entry: Entry) -> Shell {
         pack_changed: false,
         index_stale: read_index_staleness(&proj_root),
         help: false,
+        theme: Theme::detect(),
+        palette: None,
         report_msg: None,
         scroll: 0,
         max_scroll: Cell::new(0),
@@ -382,7 +395,9 @@ impl Shell {
         let polled = self.report_rx.as_ref().map(|(i, rx)| (*i, rx.try_recv()));
         match polled {
             Some((idx, Ok(body))) => {
-                self.reports.insert(idx, body);
+                // The blank lines that set a command apart in a terminal.
+                self.reports
+                    .insert(idx, body.trim_start_matches('\n').to_string());
                 self.report_rx = None;
             }
             // The capture thread died without sending: stop the spinner so the
@@ -428,69 +443,8 @@ impl Shell {
                 continue;
             }
 
-            // The help overlay swallows the key that closes it.
-            if self.help {
-                self.help = false;
-                continue;
-            }
-
-            // Symbols filter capture owns all keys while active.
-            if self.cmd == Cmd::Symbols && self.explorer.searching {
-                self.explorer.key_search(key.code);
-                continue;
-            }
-
-            // Search capture (Filters tab) owns all keys while active.
-            if self.searching {
-                match key.code {
-                    KeyCode::Esc => {
-                        self.search.clear();
-                        self.searching = false;
-                    }
-                    KeyCode::Enter => self.searching = false,
-                    KeyCode::Backspace => {
-                        self.search.pop();
-                    }
-                    KeyCode::Char(c) => self.search.push(c),
-                    _ => {}
-                }
-                self.pane = Pane::Filters;
-                self.clamp();
-                continue;
-            }
-
-            match key.code {
-                KeyCode::Char('q') | KeyCode::Esc => return Ok(()),
-                KeyCode::Left => self.switch_tab(-1),
-                KeyCode::Right => self.switch_tab(1),
-                KeyCode::Char('?') => self.help = true,
-                KeyCode::Char(d @ '1'..='4') => self.jump_section(d as usize - '1' as usize),
-                // Tab toggles the two-pane Filters focus; elsewhere it
-                // advances tabs.
-                KeyCode::Tab | KeyCode::BackTab if self.cmd == Cmd::Filters => self.toggle_pane(),
-                KeyCode::Tab | KeyCode::BackTab if self.cmd == Cmd::Symbols => {
-                    self.explorer.key(key.code)
-                }
-                KeyCode::Tab | KeyCode::BackTab if self.cmd == Cmd::Studio => {
-                    self.studio_pane = match self.studio_pane {
-                        StudioPane::Recordings => StudioPane::Saved,
-                        StudioPane::Saved => StudioPane::Recordings,
-                    };
-                    self.studio_confirm_delete = false;
-                }
-                KeyCode::Tab => self.switch_tab(1),
-                KeyCode::BackTab => self.switch_tab(-1),
-                _ => match self.cmd {
-                    Cmd::Stats => self.key_stats(key.code),
-                    Cmd::Filters => self.key_filters(key.code),
-                    Cmd::Studio => self.key_studio(key.code),
-                    Cmd::Symbols => self.explorer.key(key.code),
-                    Cmd::Blast => self.key_blast(key.code),
-                    Cmd::Pack => self.key_pack(key.code),
-                    Cmd::Gain => self.key_gain(key.code),
-                    Cmd::Usage => self.key_usage(key.code),
-                    _ => self.key_scroll(key.code),
-                },
+            if self.on_key(key) {
+                return Ok(());
             }
 
             // Index runs in the foreground with live progress: drop out of the
@@ -526,6 +480,137 @@ impl Shell {
                 self.studio_msg = Some("Filter generation finished.".to_string());
             }
         }
+    }
+
+    /// Handle one key press; `true` quits.
+    fn on_key(&mut self, key: KeyEvent) -> bool {
+        if key.modifiers.contains(KeyModifiers::CONTROL) {
+            match key.code {
+                KeyCode::Char('c') => return true,
+                KeyCode::Char('p') => {
+                    self.help = false;
+                    self.palette = match self.palette {
+                        Some(_) => None,
+                        None => Some(Palette::default()),
+                    };
+                }
+                _ => {}
+            }
+            return false;
+        }
+
+        if let Some(palette) = &mut self.palette {
+            match palette.key(key.code) {
+                Outcome::Stay => {}
+                Outcome::Close => self.palette = None,
+                Outcome::Run(action) => {
+                    self.palette = None;
+                    return self.run_action(action);
+                }
+            }
+            return false;
+        }
+
+        self.report_msg = None;
+
+        // The help overlay swallows the key that closes it.
+        if self.help {
+            self.help = false;
+            return false;
+        }
+
+        // Symbols filter capture owns all keys while active.
+        if self.cmd == Cmd::Symbols && self.explorer.searching {
+            self.explorer.key_search(key.code);
+            return false;
+        }
+
+        // Search capture (Filters tab) owns all keys while active.
+        if self.searching {
+            match key.code {
+                KeyCode::Esc => {
+                    self.search.clear();
+                    self.searching = false;
+                }
+                KeyCode::Enter => self.searching = false,
+                KeyCode::Backspace => {
+                    self.search.pop();
+                }
+                KeyCode::Char(c) => self.search.push(c),
+                _ => {}
+            }
+            self.pane = Pane::Filters;
+            self.clamp();
+            return false;
+        }
+
+        match key.code {
+            KeyCode::Char('q') | KeyCode::Esc => return true,
+            KeyCode::Char(':') => self.palette = Some(Palette::default()),
+            KeyCode::Char('T') => self.next_theme(),
+            KeyCode::Left => self.switch_tab(-1),
+            KeyCode::Right => self.switch_tab(1),
+            KeyCode::Char('?') => self.help = true,
+            KeyCode::Char(d @ '1'..='4') => self.jump_section(d as usize - '1' as usize),
+            // Tab toggles the two-pane Filters focus; elsewhere it
+            // advances tabs.
+            KeyCode::Tab | KeyCode::BackTab if self.cmd == Cmd::Filters => self.toggle_pane(),
+            KeyCode::Tab | KeyCode::BackTab if self.cmd == Cmd::Symbols => {
+                self.explorer.key(key.code)
+            }
+            KeyCode::Tab | KeyCode::BackTab if self.cmd == Cmd::Studio => {
+                self.studio_pane = match self.studio_pane {
+                    StudioPane::Recordings => StudioPane::Saved,
+                    StudioPane::Saved => StudioPane::Recordings,
+                };
+                self.studio_confirm_delete = false;
+            }
+            KeyCode::Tab => self.switch_tab(1),
+            KeyCode::BackTab => self.switch_tab(-1),
+            _ => match self.cmd {
+                Cmd::Stats => self.key_stats(key.code),
+                Cmd::Filters => self.key_filters(key.code),
+                Cmd::Studio => self.key_studio(key.code),
+                Cmd::Symbols => self.explorer.key(key.code),
+                Cmd::Blast => self.key_blast(key.code),
+                Cmd::Pack => self.key_pack(key.code),
+                Cmd::Gain => self.key_gain(key.code),
+                Cmd::Usage => self.key_usage(key.code),
+                _ => self.key_scroll(key.code),
+            },
+        }
+        false
+    }
+
+    /// Run a palette entry; `true` quits.
+    fn run_action(&mut self, action: Action) -> bool {
+        match action {
+            Action::Open(cmd) => self.go_to(cmd),
+            Action::Index => self.request_index = true,
+            Action::Theme => self.next_theme(),
+            Action::Help => self.help = true,
+            Action::Quit => return true,
+            Action::Copy if self.argv_tab() => self.copy_report(),
+            Action::Copy => self.report_msg = Some("this tab has no report to copy".to_string()),
+            Action::Refresh => match self.cmd {
+                Cmd::Stats => {
+                    self.agents = detect_agents();
+                    self.index_stats = read_index_stats();
+                    self.index_stale = read_index_staleness(&self.repo_root);
+                }
+                Cmd::Symbols => self.explorer.reload(),
+                Cmd::Gain => self.key_gain(KeyCode::Char('r')),
+                Cmd::Filters | Cmd::Studio => self.reload_filters(),
+                _ => self.reload_report(),
+            },
+        }
+        false
+    }
+
+    fn next_theme(&mut self) {
+        self.theme = self.theme.next();
+        self.theme.save();
+        self.report_msg = Some(format!("theme: {}", self.theme.name()));
     }
 
     fn switch_tab(&mut self, dir: i32) {
@@ -1071,10 +1156,10 @@ impl Shell {
     // ── scroll / action tabs ─────────────────────────────────────────────
 
     /// Bound `scroll` to the content drawn last frame and return the clamped
-    /// offset to render with, so a bordered pane shorter than its content never
+    /// offset to render with, so a pane shorter than its content never
     /// scrolls past the final row into emptiness on a small terminal.
     fn scroll_for(&self, content_lines: usize, area: Rect) -> u16 {
-        let inner = area.height.saturating_sub(2); // top/bottom border
+        let inner = area.height.saturating_sub(widgets::PANEL_ROWS);
         let max = (content_lines as u16).saturating_sub(inner);
         self.max_scroll.set(max);
         self.scroll.min(max)
@@ -1157,23 +1242,21 @@ impl Shell {
     fn next_steps(&self) -> Vec<String> {
         let mut steps = Vec::new();
         match (&self.index_stats, &self.index_stale) {
-            (None, _) => steps.push(
-                "Index this repo (action below) — unlocks Symbols, Blast and Pack".to_string(),
-            ),
-            (Some(_), Some(reason)) => steps.push(format!(
-                "Index is stale ({reason}) — reindex so symbols match the working tree"
-            )),
+            (None, _) => {
+                steps.push("Index this repo: it unlocks Symbols, Blast and Pack".to_string())
+            }
+            (Some(_), Some(reason)) => steps.push(format!("Index is stale ({reason}): reindex")),
             _ => {}
         }
         let missing = self.agents.iter().filter(|a| !a.installed).count();
         if missing > 0 {
             steps.push(format!(
-                "{missing} agent(s) have no hook — “Install hooks” keeps their output short"
+                "{missing} agent(s) without a hook: run “Install hooks”"
             ));
         }
         if let Some(dir) = crate::global_bin_dir() {
             if !crate::dir_on_path(&dir) {
-                steps.push("`tokenix` is not on PATH — “Install binary” fixes that".to_string());
+                steps.push("`tokenix` is not on PATH: run “Install binary”".to_string());
             }
         }
         steps
@@ -1183,7 +1266,10 @@ impl Shell {
         let _ = capture(&["install-hook", "--tool", "all"]);
         self.agents = detect_agents();
         let installed = self.agents.iter().filter(|a| a.installed).count();
-        self.stats_msg = Some(format!("Hooks installed · {installed}/4 agents wired."));
+        self.stats_msg = Some(format!(
+            "Hooks installed · {installed}/{} agents wired.",
+            self.agents.len()
+        ));
     }
 
     /// Self-execute `tokenix install-binary` and surface its (short) report.
@@ -1221,67 +1307,148 @@ impl Shell {
     // ── rendering ─────────────────────────────────────────────────────────
 
     fn draw(&self, f: &mut Frame) {
+        let area = f.area();
+        let roomy = area.height >= 20;
+        let wide = area.width >= 100 && roomy;
         let rows = Layout::vertical([
-            Constraint::Length(3),
+            Constraint::Length(if wide { 1 } else { 2 }),
+            Constraint::Length(u16::from(roomy)),
             Constraint::Min(0),
+            Constraint::Length(u16::from(roomy)),
             Constraint::Length(1),
         ])
-        .split(f.area());
-        self.draw_tabs(f, rows[0]);
+        .horizontal_margin(1)
+        .split(area);
+        self.draw_header(f, rows[0]);
+        let mut body = rows[2];
+        if wide {
+            let cols = Layout::horizontal([Constraint::Length(17), Constraint::Min(0)])
+                .spacing(1)
+                .split(body);
+            self.draw_sidebar(f, cols[0]);
+            body = cols[1];
+        } else {
+            self.draw_tab_bar(f, rows[0]);
+        }
         match self.cmd {
-            Cmd::Stats => self.draw_stats(f, rows[1]),
-            Cmd::Filters => self.draw_filters(f, rows[1]),
-            Cmd::Studio => self.draw_studio(f, rows[1]),
-            Cmd::Symbols => self.explorer.draw(f, rows[1]),
-            Cmd::Gain => self.draw_gain(f, rows[1]),
-            _ => self.draw_report(f, rows[1]),
+            Cmd::Stats => self.draw_stats(f, body),
+            Cmd::Filters => self.draw_filters(f, body),
+            Cmd::Studio => self.draw_studio(f, body),
+            Cmd::Symbols => self.explorer.draw(f, body),
+            Cmd::Gain => self.draw_gain(f, body),
+            _ => self.draw_report(f, body),
         }
-        self.draw_footer(f, rows[2]);
+        self.draw_footer(f, rows[4]);
         if self.help {
-            self.draw_help(f, f.area());
+            self.draw_help(f, area);
         }
+        if let Some(palette) = &self.palette {
+            draw_palette(f, area, palette);
+        }
+        self.theme.apply(f.buffer_mut());
     }
 
-    /// Section names in the border title (the active one lit), and only the
-    /// active section's tabs inside — seventeen tabs never fit one row.
-    fn draw_tabs(&self, f: &mut Frame, area: Rect) {
-        let active = self.cmd.section();
-        let mut title = vec![Span::raw(" tokenix ")];
+    /// Brand and version on the left, the repository and its index on the right.
+    fn draw_header(&self, f: &mut Frame, area: Rect) {
+        let brand = Line::from(vec![
+            Span::styled("token", theme::heading()),
+            Span::styled("ix", theme::brand().bold()),
+            Span::styled(concat!("  v", env!("CARGO_PKG_VERSION")), theme::muted()),
+        ]);
+        let (dot, state) = match (&self.index_stats, &self.index_stale) {
+            (None, _) => (Style::new().red(), "not indexed"),
+            (Some(_), Some(_)) => (Style::new().yellow(), "index stale"),
+            _ => (Style::new().green(), "index fresh"),
+        };
+        let repo = self
+            .repo_root
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let status = Line::from(vec![
+            Span::raw(trunc(&repo, 30)),
+            Span::styled("  ● ", dot),
+            Span::styled(state, theme::muted()),
+        ]);
+        let area = Rect { height: 1, ..area };
+        f.render_widget(Paragraph::new(brand), area);
+        let width = (status.width() as u16).min(area.width.saturating_sub(18));
+        f.render_widget(
+            Paragraph::new(status.right_aligned()),
+            Rect {
+                x: area.right() - width,
+                width,
+                ..area
+            },
+        );
+    }
+
+    /// Every tab, under its section.
+    fn draw_sidebar(&self, f: &mut Frame, area: Rect) {
+        let gaps = area.height as usize >= Cmd::ALL.len() + 2 * Cmd::SECTIONS.len() - 1;
+        let width = area.width as usize;
+        let mut lines: Vec<Line> = Vec::new();
         for (i, name) in Cmd::SECTIONS.iter().enumerate() {
-            let style = if i == active {
-                Style::default().cyan().add_modifier(Modifier::BOLD)
-            } else {
-                Style::default().dim()
-            };
-            title.push(Span::styled(format!(" {}·{name} ", i + 1), style));
+            if gaps && i > 0 {
+                lines.push(Line::default());
+            }
+            lines.push(Line::from(vec![
+                Span::styled(format!("{} ", i + 1), theme::faint()),
+                Span::styled(*name, theme::muted()),
+            ]));
+            for c in Cmd::ALL.iter().filter(|c| c.section() == i) {
+                let row = format!("  {:<1$}", c.title(), width - 2);
+                lines.push(Line::from(if *c == self.cmd {
+                    Span::styled(row, theme::selected(true))
+                } else {
+                    Span::raw(row)
+                }));
+            }
         }
-        let visible: Vec<Cmd> = Cmd::ALL
-            .iter()
-            .copied()
-            .filter(|c| c.section() == active)
-            .collect();
-        let selected = visible.iter().position(|&c| c == self.cmd).unwrap_or(0);
-        let tabs = Tabs::new(visible.iter().map(|c| c.title()))
-            .select(selected)
-            .block(
-                Block::bordered()
-                    .title(Line::from(title))
-                    .title(Line::from(" ? help ").right_aligned()),
-            )
-            .highlight_style(Style::default().add_modifier(Modifier::BOLD).cyan())
-            .divider("│");
-        f.render_widget(tabs, area);
+        f.render_widget(Paragraph::new(lines), area);
+    }
+
+    /// The navigation of a small terminal: the sections and the tabs of the
+    /// active one, on the row under the brand.
+    fn draw_tab_bar(&self, f: &mut Frame, area: Rect) {
+        let active = self.cmd.section();
+        let mut spans = Vec::new();
+        for (i, name) in Cmd::SECTIONS.iter().enumerate() {
+            if i != active {
+                spans.push(Span::styled(format!("{} {name}  ", i + 1), theme::muted()));
+                continue;
+            }
+            for c in Cmd::ALL.iter().filter(|c| c.section() == active) {
+                spans.push(if *c == self.cmd {
+                    Span::styled(format!(" {} ", c.title()), theme::selected(true))
+                } else {
+                    Span::raw(format!(" {} ", c.title()))
+                });
+            }
+            spans.push(Span::raw("  "));
+        }
+        let row = Rect {
+            y: area.y + 1,
+            height: area.height.saturating_sub(1),
+            ..area
+        };
+        f.render_widget(Paragraph::new(Line::from(spans)), row);
     }
 
     fn draw_help(&self, f: &mut Frame, area: Rect) {
-        use ratatui::widgets::Clear;
         let mut lines = vec![
             Line::from("Navigation".bold()),
-            Line::from("  ← →  Tab  previous / next tab"),
+            Line::from("  ← →  Tab   previous / next tab"),
             Line::from("  1-4        jump to Overview · Code · Savings · Health"),
+            Line::from("  Ctrl+P :   find a tab or an action by name"),
             Line::from("  ↑ ↓  j k   move / scroll      PgUp PgDn  page      g End  top / bottom"),
             Line::from("  r          refresh the current tab"),
             Line::from("  y          copy a report tab's text to the clipboard"),
+            Line::from(format!(
+                "  T          next theme (now {}; {} overrides it)",
+                self.theme.name(),
+                theme::THEME_ENV
+            )),
             Line::from("  q  Esc     quit"),
             Line::from(""),
             Line::from(format!("{} tab", self.cmd.title()).bold()),
@@ -1317,162 +1484,189 @@ impl Shell {
         lines.push(Line::from(""));
         lines.push(Line::from("any key closes".dim()));
 
-        let w = area.width.min(96);
-        let h = (lines.len() as u16 + 2).min(area.height);
-        let rect = Rect {
-            x: area.x + (area.width - w) / 2,
-            y: area.y + (area.height - h) / 2,
-            width: w,
-            height: h,
-        };
-        f.render_widget(Clear, rect);
+        let rect = modal(f, area, 92, lines.len() as u16 + widgets::PANEL_ROWS + 1);
         f.render_widget(
             Paragraph::new(lines)
                 .wrap(Wrap { trim: false })
-                .block(Block::bordered().title(" help ").cyan()),
+                .block(panel("help", true)),
             rect,
         );
     }
 
     fn draw_stats(&self, f: &mut Frame, area: Rect) {
-        let mut lines: Vec<Line> = Vec::new();
-        for w in crate::WORDMARK {
-            lines.push(Line::from(Span::styled(
-                w,
-                Style::default().cyan().add_modifier(Modifier::BOLD),
-            )));
-        }
-        lines.push(Line::from(Span::styled(
-            format!(" ($)  {}", crate::TAGLINE),
-            Style::default().yellow(),
-        )));
-        lines.push(Line::from(""));
-        lines.push(Line::from(format!(
-            "version   {}",
-            env!("CARGO_PKG_VERSION")
-        )));
-        lines.push(Line::from(""));
+        let steps = self.step_lines();
+        let actions = self.action_lines();
+        let agents = self.agent_lines();
+        let index = self.index_lines();
 
-        lines.push(Line::from("next steps".bold()));
+        const HERO: u16 = 7;
+        const SIDE: u16 = 33;
+        // Rows of a card, counting the lines that wrap in its text width.
+        let height = |lines: &[Line], card: u16| {
+            let text = card.saturating_sub(3).max(1) as usize;
+            let rows: usize = lines.iter().map(|l| l.width().div_ceil(text).max(1)).sum();
+            rows as u16 + widgets::PANEL_ROWS + 1
+        };
+        let main = area.width.saturating_sub(SIDE + 1);
+        let left_h = height(&steps, main) + height(&actions, main) + 1;
+        let right_h = height(&agents, SIDE) + height(&index, SIDE) + 1;
+        if area.width >= 88 && area.height >= HERO + left_h.max(right_h) {
+            self.max_scroll.set(0);
+            let rows = Layout::vertical([Constraint::Length(HERO), Constraint::Min(0)]).split(area);
+            let mut hero = vec![Line::default()];
+            hero.extend(wordmark().map(Line::centered));
+            hero.push(Line::default());
+            hero.push(Line::from(crate::TAGLINE.dim()).centered());
+            f.render_widget(Paragraph::new(hero), rows[0]);
+
+            let cols = Layout::horizontal([Constraint::Min(0), Constraint::Length(SIDE)])
+                .spacing(1)
+                .split(rows[1]);
+            for (col, cards) in [
+                (
+                    cols[0],
+                    [("next steps", steps, false), ("actions", actions, true)],
+                ),
+                (
+                    cols[1],
+                    [("agents", agents, false), ("index", index, false)],
+                ),
+            ] {
+                let slots = Layout::vertical(
+                    cards
+                        .iter()
+                        .map(|c| Constraint::Length(height(&c.1, col.width))),
+                )
+                .spacing(1)
+                .split(col);
+                for ((title, lines, focused), slot) in cards.into_iter().zip(slots.iter()) {
+                    f.render_widget(
+                        Paragraph::new(lines)
+                            .wrap(Wrap { trim: false })
+                            .block(panel(title, focused)),
+                        *slot,
+                    );
+                }
+            }
+            return;
+        }
+
+        // No room for cards: one scrollable column, what you can act on first.
+        let mut lines: Vec<Line> = Vec::new();
+        for (title, body) in [
+            ("actions", actions),
+            ("next steps", steps),
+            ("agents", agents),
+            ("index", index),
+        ] {
+            if !lines.is_empty() {
+                lines.push(Line::default());
+            }
+            lines.push(Line::from(title.bold()));
+            lines.extend(body);
+        }
+        let scroll = self.scroll_for(lines.len(), area);
+        f.render_widget(
+            Paragraph::new(lines)
+                .block(panel("stats", false))
+                .scroll((scroll, 0)),
+            area,
+        );
+        widgets::scrollbar(f, area, self.max_scroll.get(), scroll);
+    }
+
+    fn step_lines(&self) -> Vec<Line<'static>> {
         let steps = self.next_steps();
         if steps.is_empty() {
-            lines.push(Line::from(Span::styled(
-                "  ✓ set up — press 2 for Code: browse Symbols, check Blast, copy a Pack",
-                Style::default().green(),
-            )));
+            return vec![Line::from(vec![
+                "✓ ".green(),
+                Span::raw("All set. Press 2 for Code: Symbols, Blast, Pack"),
+            ])];
         }
-        for step in steps {
-            lines.push(Line::from(vec![
-                Span::styled("  ▸ ", Style::default().yellow()),
-                Span::raw(step),
-            ]));
-        }
-        lines.push(Line::from(""));
+        steps
+            .into_iter()
+            .map(|step| Line::from(vec!["▸ ".yellow(), Span::raw(step)]))
+            .collect()
+    }
 
-        lines.push(Line::from("hooks".bold()));
-        for a in &self.agents {
-            let (mark, style) = if a.installed {
-                ("✓", Style::default().green())
-            } else {
-                ("✗", Style::default().red())
-            };
-            let scope = if a.installed {
-                a.scope.clone()
-            } else {
-                "not installed".to_string()
-            };
-            lines.push(Line::from(vec![
-                Span::styled(format!("  {mark} "), style),
-                Span::raw(format!("{:<13}", a.name)),
-                Span::styled(scope, Style::default().dim()),
-            ]));
-        }
-        lines.push(Line::from(""));
+    fn agent_lines(&self) -> Vec<Line<'static>> {
+        self.agents
+            .iter()
+            .map(|a| {
+                let (mark, scope) = if a.installed {
+                    ("● ".green(), a.scope.clone())
+                } else {
+                    ("○ ".dim(), "no hook".to_string())
+                };
+                Line::from(vec![
+                    mark,
+                    Span::raw(format!("{:<13}", a.name)),
+                    Span::styled(scope, theme::muted()),
+                ])
+            })
+            .collect()
+    }
 
-        lines.push(Line::from("index (this repo)".bold()));
-        match self.index_stats {
-            Some((files, chunks, tokens)) => {
-                lines.push(Line::from(format!("  files     {files}")));
-                lines.push(Line::from(format!("  chunks    {chunks}")));
-                lines.push(Line::from(format!(
-                    "  tokens    {}",
-                    crate::ui::format_num(tokens)
-                )));
-            }
-            None => lines.push(Line::from("  not indexed".to_string().dim())),
-        }
-        lines.push(Line::from(""));
+    fn index_lines(&self) -> Vec<Line<'static>> {
+        let Some((files, chunks, tokens)) = self.index_stats else {
+            return vec![Line::from("not indexed yet".dim())];
+        };
+        [("files", files), ("chunks", chunks), ("tokens", tokens)]
+            .into_iter()
+            .map(|(label, n)| {
+                Line::from(vec![
+                    Span::styled(format!("{label:<8}"), theme::muted()),
+                    Span::raw(format!("{:>12}", crate::ui::format_num(n))),
+                ])
+            })
+            .collect()
+    }
 
-        // Actions: index + install, selectable with ↑↓ and run with Enter.
-        lines.push(Line::from("actions".bold()));
+    /// Selectable with ↑↓ and run with Enter, plus the confirm prompt or the
+    /// result of the last one.
+    fn action_lines(&self) -> Vec<Line<'static>> {
         let index_note = match self.index_stats {
-            Some((files, ..)) => format!("reindex this repo ({files} files)"),
-            None => "build the index for this repo".to_string(),
+            Some((files, ..)) => format!("reindex {files} files"),
+            None => "build the index".to_string(),
         };
         let missing = self.agents.iter().filter(|a| !a.installed).count();
         let install_note = if missing == 0 {
             "all agents wired".to_string()
         } else {
-            format!("wire {missing} missing agent(s) · writes config files")
+            format!("wire {missing} agent(s)")
         };
         let binary_note = match crate::global_bin_dir() {
-            Some(dir) if crate::dir_on_path(&dir) => {
-                format!("already global · {}", dir.display())
-            }
-            Some(dir) => format!("make `tokenix` runnable anywhere · {}", dir.display()),
+            Some(dir) if crate::dir_on_path(&dir) => format!("on PATH · {}", dir.display()),
+            Some(dir) => format!("add to PATH · {}", dir.display()),
             None => "cannot resolve the per-user bin directory".to_string(),
         };
-        lines.push(action_line(
-            self.stats_sel == 0,
-            "Index repository",
-            &index_note,
-        ));
-        lines.push(action_line(
-            self.stats_sel == 1,
-            "Install hooks (all)",
-            &install_note,
-        ));
-        lines.push(action_line(
-            self.stats_sel == 2,
-            "Install binary (PATH)",
-            &binary_note,
-        ));
-        let ignore_note = format!(
-            "copy .gitignore to {} agent ignore files",
-            crate::AGENT_IGNORE_FILES.len()
-        );
-        lines.push(action_line(
-            self.stats_sel == 3,
-            "Generate ignore files",
-            &ignore_note,
-        ));
+        let ignore_note = format!("{} files from .gitignore", crate::AGENT_IGNORE_FILES.len());
+        let mut lines: Vec<Line> = [
+            ("Index repository", index_note),
+            ("Install hooks (all)", install_note),
+            ("Install binary (PATH)", binary_note),
+            ("Generate ignore files", ignore_note),
+        ]
+        .iter()
+        .enumerate()
+        .map(|(i, (label, note))| action_line(self.stats_sel == i, label, note))
+        .collect();
 
         if self.stats_confirm {
-            let warn = if self.stats_sel == 2 {
-                "⚠ copies the executable and updates your user PATH — press Enter to confirm"
-            } else if self.stats_sel == 3 {
-                "⚠ creates agent ignore files from .gitignore (if absent) — press Enter to confirm"
-            } else {
-                "⚠ writes config files — press Enter to confirm"
+            let warn = match self.stats_sel {
+                2 => "copies the executable and updates your user PATH",
+                3 => "creates agent ignore files from .gitignore (if absent)",
+                _ => "writes config files",
             };
-            lines.push(Line::from(""));
-            lines.push(Line::from(Span::styled(
-                warn,
-                Style::default().yellow().add_modifier(Modifier::BOLD),
-            )));
+            lines.push(Line::default());
+            lines.push(Line::from(
+                format!("⚠ {warn}. Enter confirms").yellow().bold(),
+            ));
         } else if let Some(msg) = &self.stats_msg {
-            lines.push(Line::from(""));
-            lines.push(Line::from(Span::styled(
-                format!("✓ {msg}"),
-                Style::default().green(),
-            )));
+            lines.push(Line::default());
+            lines.push(Line::from(format!("✓ {msg}").green()));
         }
-
-        let scroll = self.scroll_for(lines.len(), area);
-        let p = Paragraph::new(Text::from(lines))
-            .block(Block::bordered().title(" stats "))
-            .scroll((scroll, 0));
-        f.render_widget(p, area);
+        lines
     }
 
     fn draw_filters(&self, f: &mut Frame, area: Rect) {
@@ -1481,6 +1675,7 @@ impl Shell {
             Constraint::Percentage(33),
             Constraint::Percentage(45),
         ])
+        .spacing(1)
         .split(area);
         self.draw_group_pane(f, cols[0]);
         self.draw_filter_pane(f, cols[1]);
@@ -1502,7 +1697,7 @@ impl Shell {
             GroupMode::Tool => "tool",
             GroupMode::Source => "source",
         };
-        let title = format!(" by {kind}  {}/{} ", self.g_sel + 1, groups.len().max(1));
+        let title = format!(" by {kind} · {}/{} ", self.g_sel + 1, groups.len().max(1));
         let mut state = ListState::default();
         state.select(Some(self.g_sel.min(groups.len().saturating_sub(1))));
         f.render_stateful_widget(
@@ -1524,9 +1719,9 @@ impl Shell {
             .map(|g| g.label.clone())
             .unwrap_or_default();
         let title = if self.search.is_empty() {
-            format!(" {label}  {}/{} ", self.f_sel + 1, vis.len().max(1))
+            format!(" {label} · {}/{} ", self.f_sel + 1, vis.len().max(1))
         } else {
-            format!(" {label}  /{}  {} hits ", self.search, vis.len())
+            format!(" {label} · /{} · {} hits ", self.search, vis.len())
         };
         let mut state = ListState::default();
         if !vis.is_empty() {
@@ -1542,7 +1737,7 @@ impl Shell {
     fn draw_preview_pane(&self, f: &mut Frame, area: Rect) {
         let rows = Layout::vertical([
             Constraint::Percentage(50),
-            Constraint::Length(1),
+            Constraint::Length(3),
             Constraint::Min(0),
         ])
         .split(area);
@@ -1569,7 +1764,7 @@ impl Shell {
         };
         let input_text = sample.unwrap_or_else(|| "no embedded sample for this filter".to_string());
         let input = Paragraph::new(input_text)
-            .block(Block::bordered().title(input_title))
+            .block(panel(input_title, false))
             .wrap(Wrap { trim: false });
         f.render_widget(input, rows[0]);
 
@@ -1581,23 +1776,24 @@ impl Shell {
                 } else {
                     0.0
                 };
-                Line::from(vec![
-                    Span::styled(format!(" {x} "), Style::default().yellow().bold()),
+                let mut spans = vec![
+                    Span::styled(format!("  {x} "), Style::default().yellow().bold()),
                     Span::styled("→", Style::default().dim()),
                     Span::styled(format!(" {y} tokens "), Style::default().cyan().bold()),
                     Span::styled(
                         format!("· {:.1}% saved ", saved_frac * 100.0),
                         Style::default().green().bold(),
                     ),
-                    Span::styled(crate::ui::bar(saved_frac, 16), Style::default().green()),
-                ])
+                ];
+                spans.extend(widgets::bar(saved_frac, 16, Color::Green));
+                Line::from(spans)
             }
             _ => Line::from(Span::styled(
-                " no sample — no token data ",
+                "  no sample, no token data",
                 Style::default().dim(),
             )),
         };
-        f.render_widget(Paragraph::new(gauge), rows[1]);
+        f.render_widget(Paragraph::new(vec![Line::default(), gauge]), rows[1]);
 
         let output_title = match tokens_out {
             Some(t) => format!(" filtered output · {t} tokens "),
@@ -1605,11 +1801,7 @@ impl Shell {
         };
         let output_text = output.unwrap_or_else(|| "—".to_string());
         let out = Paragraph::new(output_text)
-            .block(
-                Block::bordered()
-                    .title(output_title)
-                    .border_style(Style::default().cyan()),
-            )
+            .block(panel(output_title, false))
             .wrap(Wrap { trim: false });
         f.render_widget(out, rows[2]);
     }
@@ -1660,57 +1852,25 @@ impl Shell {
             ));
             f.render_widget(
                 Paragraph::new(Text::from(lines))
-                    .block(Block::bordered().title(" gain "))
+                    .block(panel("gain", false))
                     .wrap(Wrap { trim: true }),
                 area,
             );
             return;
         }
 
-        // Headline: the one number this tab exists for.
-        lines.push(Line::from(vec![
-            Span::styled(" ✦ TOKENS SAVED  ", green.add_modifier(bold)),
-            Span::styled(
-                crate::ui::format_num(s.tokens_saved),
-                green.add_modifier(bold),
-            ),
-            Span::styled(
-                format!("  ·  {:.1}% less than without tokenix", s.pct_saved),
-                Style::default().dim(),
-            ),
-        ]));
-        // No dollar figure here (see AGENTS.md, "`gain` reports tokens").
-        lines.push(Line::from(vec![
-            Span::raw("   "),
-            Span::styled(crate::ui::bar(s.pct_saved / 100.0, 28), green),
-        ]));
-        lines.push(Line::from(""));
-
-        lines.push(Line::from("token summary".bold()));
-        lines.push(metric(
-            "original",
-            &crate::ui::format_num(s.tokens_original),
-            Style::default().yellow(),
-        ));
-        lines.push(metric(
-            "optimized",
-            &crate::ui::format_num(s.tokens_used),
-            Style::default().cyan(),
-        ));
-        lines.push(metric(
-            "saved",
-            &crate::ui::format_num(s.tokens_saved),
-            green.add_modifier(bold),
-        ));
-        let ipct = s.intercepted as f64 / s.total_calls as f64 * 100.0;
-        lines.push(Line::from(
-            format!(
-                "  {:<11}{} intercepted ({:.0}%) · {} passed",
-                "calls", s.intercepted, ipct, s.passed
-            )
-            .dim(),
-        ));
-        lines.push(Line::from(""));
+        // With room, the headline numbers become tiles above the detail.
+        let mut area = area;
+        if area.width >= 84 && area.height >= 20 {
+            lines.clear();
+            let rows = Layout::vertical([Constraint::Length(6), Constraint::Min(0)])
+                .spacing(1)
+                .split(area);
+            draw_gain_tiles(f, rows[0], s, scope);
+            area = rows[1];
+        } else {
+            headline_lines(&mut lines, s);
+        }
 
         // Index capability: how many tokens are indexed.
         lines.push(Line::from("index".bold()));
@@ -1783,16 +1943,15 @@ impl Shell {
             let comp_total = s.tokens_saved.max(1);
             for (i, (cmd, count, saved)) in s.by_command.iter().take(12).enumerate() {
                 let share = *saved as f64 / comp_total as f64;
+                let [bar_on, bar_off] = widgets::bar(*saved as f64 / max as f64, 12, Color::Cyan);
                 lines.push(Line::from(vec![
                     Span::styled(format!("  {:>2}  ", i + 1), Style::default().dim()),
                     Span::raw(format!("{:<18} ", trunc(cmd, 18))),
                     Span::styled(format!("{count:>5} "), Style::default().dim()),
                     Span::styled(format!("{:>10}  ", crate::ui::format_num(*saved)), green),
                     Span::styled(format!("{:>5.1}%  ", share * 100.0), Style::default().dim()),
-                    Span::styled(
-                        crate::ui::bar(*saved as f64 / max as f64, 12),
-                        Style::default().dim(),
-                    ),
+                    bar_on,
+                    bar_off,
                 ]));
             }
             if s.by_command.len() > 12 {
@@ -1830,15 +1989,14 @@ impl Shell {
                 .max(1);
             for (i, (label, saved, total, inter)) in view.projects.iter().take(15).enumerate() {
                 let share = *saved as f64 / global_saved as f64;
+                let [bar_on, bar_off] = widgets::bar(*saved as f64 / max as f64, 12, Color::Cyan);
                 lines.push(Line::from(vec![
                     Span::styled(format!("  {:>2}  ", i + 1), Style::default().dim()),
                     Span::raw(format!("{:<22} ", trunc(&short_path(label), 22))),
                     Span::styled(format!("{:>10}  ", crate::ui::format_num(*saved)), green),
                     Span::styled(format!("{:>5.1}%  ", share * 100.0), Style::default().dim()),
-                    Span::styled(
-                        crate::ui::bar(*saved as f64 / max as f64, 12),
-                        Style::default().dim(),
-                    ),
+                    bar_on,
+                    bar_off,
                     Span::styled(format!("  {inter}/{total}"), Style::default().dim()),
                 ]));
             }
@@ -1853,16 +2011,19 @@ impl Shell {
         let scroll = self.scroll_for(lines.len(), area);
         f.render_widget(
             Paragraph::new(Text::from(lines))
-                .block(Block::bordered().title(" gain "))
+                .block(panel("breakdown", false))
                 .scroll((scroll, 0)),
             area,
         );
+        widgets::scrollbar(f, area, self.max_scroll.get(), scroll);
     }
 
     fn draw_studio(&self, f: &mut Frame, area: Rect) {
         let cols = Layout::horizontal([Constraint::Percentage(38), Constraint::Percentage(62)])
+            .spacing(1)
             .split(area);
         let left = Layout::vertical([Constraint::Percentage(58), Constraint::Percentage(42)])
+            .spacing(1)
             .split(cols[0]);
 
         // ── Left top: candidate commands (recordings + unfiltered sinks) ─
@@ -2018,10 +2179,11 @@ impl Shell {
         let scroll = self.scroll_for(lines.len(), cols[1]);
         f.render_widget(
             Paragraph::new(Text::from(lines))
-                .block(Block::bordered().title(" preview "))
+                .block(panel("preview", false))
                 .scroll((scroll, 0)),
             cols[1],
         );
+        widgets::scrollbar(f, cols[1], self.max_scroll.get(), scroll);
     }
 
     /// Build the before/after preview for a recorded command: raw sample head,
@@ -2119,39 +2281,31 @@ impl Shell {
             return;
         };
         let scroll = self.scroll_for(body.lines().count(), area);
-        let title = match &self.report_msg {
-            Some(m) => format!(" {title} · {m} "),
-            None => format!(" {title} "),
-        };
-        let p = Paragraph::new(body.clone())
-            .block(Block::bordered().title(title))
-            .scroll((scroll, 0));
-        f.render_widget(p, area);
+        let block = panel(title, false);
+        let inner = block.inner(area);
+        f.render_widget(block, area);
+        f.render_widget(widgets::report(body, scroll, inner.height), inner);
+        widgets::scrollbar(f, area, self.max_scroll.get(), scroll);
     }
 
-    fn draw_footer(&self, f: &mut Frame, area: Rect) {
-        let hint = if self.searching {
-            format!("/{}_   Enter: apply · Esc: clear", self.search)
+    /// The keys of the current tab as `key: label · …` (see `widgets::hints`).
+    fn footer_hints(&self) -> String {
+        if self.searching {
+            format!("/: {}▏ · Enter: apply · Esc: clear", self.search)
         } else {
             match self.cmd {
-                Cmd::Symbols => match self.explorer.status() {
-                    Some(m) => m.to_string(),
-                    None => self.explorer.footer(),
-                },
+                Cmd::Symbols => self.explorer.footer(),
                 Cmd::Blast => format!(
-                    "←→: tab · ↑↓: scroll · s: base ({}) · d: hops ({}) · y: copy · ?: help · q",
+                    "←→: tab · ↑↓: scroll · s: base ({}) · d: hops ({}) · y: copy · q: quit",
                     BLAST_REFS[self.blast_ref % BLAST_REFS.len()],
                     self.blast_depth
                 ),
                 Cmd::Pack => format!(
-                    "←→: tab · ↑↓: scroll · b: budget ({}) · p: profile ({}) · c: changed ({}) · y: copy · q",
+                    "←→: tab · ↑↓: scroll · b: budget ({}) · p: profile ({}) · c: changed ({}) · y: copy · q: quit",
                     PACK_BUDGETS[self.pack_budget % PACK_BUDGETS.len()],
                     PACK_PROFILES[self.pack_profile % PACK_PROFILES.len()],
                     if self.pack_changed { "on" } else { "off" }
                 ),
-                _ if self.report_msg.is_some() && self.argv_tab() => {
-                    self.report_msg.clone().unwrap_or_default()
-                }
                 Cmd::Filters => {
                     "←→: tab · Tab: pane · ↑↓: move · /: search · s: tool/source · q: quit"
                         .to_string()
@@ -2172,7 +2326,7 @@ impl Shell {
                     "x: confirm delete filter · any other key cancels".to_string()
                 }
                 Cmd::Studio => {
-                    "←→: tab · Tab: pane · ↑↓: move · r: record · s: stop · g: generate · x: delete · q"
+                    "←→: tab · Tab: pane · ↑↓: move · r: record · s: stop · g: generate · x: delete · q: quit"
                         .to_string()
                 }
                 Cmd::Stats if self.stats_confirm => {
@@ -2181,45 +2335,124 @@ impl Shell {
                 Cmd::Stats => {
                     "←→: tab · ↑↓: action · PgUp/PgDn: scroll · Enter: run · q: quit".to_string()
                 }
-                _ => "←→: tab · ↑↓/PgUp/PgDn: scroll · r: refresh · y: copy · ?: help · q"
+                _ => "←→: tab · ↑↓/PgUp/PgDn: scroll · r: refresh · y: copy · q: quit"
                     .to_string(),
             }
-        };
-        f.render_widget(Paragraph::new(hint.dim()), area);
+        }
     }
+
+    /// Result of the last action, shown in place of the key hints until the
+    /// next key.
+    fn toast(&self) -> Option<&str> {
+        match self.cmd {
+            Cmd::Symbols => self.explorer.status().or(self.report_msg.as_deref()),
+            _ => self.report_msg.as_deref(),
+        }
+    }
+
+    fn draw_footer(&self, f: &mut Frame, area: Rect) {
+        let right = Line::from(vec![
+            Span::styled("^P", theme::heading()),
+            Span::styled(" commands   ", theme::muted()),
+            Span::styled("?", theme::heading()),
+            Span::styled(" help ", theme::muted()),
+        ]);
+        let cols = Layout::horizontal([
+            Constraint::Min(0),
+            Constraint::Length(right.width() as u16 + 1),
+        ])
+        .split(area);
+        let left = match self.toast() {
+            Some(msg) if !self.searching => Line::from(vec![
+                Span::styled("● ", theme::brand()),
+                Span::raw(msg.to_string()),
+            ]),
+            _ => widgets::hints(&self.footer_hints(), cols[0].width as usize),
+        };
+        f.render_widget(Paragraph::new(left), cols[0]);
+        f.render_widget(Paragraph::new(right.right_aligned()), cols[1]);
+    }
+}
+
+/// The brand in half blocks, two-tone.
+fn wordmark() -> [Line<'static>; 3] {
+    [
+        ("▀█▀ █▀█ █ █ █▀▀ █▄ █ ", "█ █ █"),
+        (" █  █ █ █▀▄ █▀▀ █ ▀█ ", "█ ▄▀▄"),
+        (" ▀  ▀▀▀ ▀ ▀ ▀▀▀ ▀  ▀ ", "▀ ▀ ▀"),
+    ]
+    .map(|(token, ix)| Line::from(vec![Span::raw(token), Span::styled(ix, theme::brand())]))
+}
+
+/// Fade the frame and clear a centered box on it for an overlay.
+fn modal(f: &mut Frame, area: Rect, width: u16, height: u16) -> Rect {
+    for cell in &mut f.buffer_mut().content {
+        cell.fg = Color::DarkGray;
+        cell.modifier = Modifier::empty();
+        if cell.bg == Color::Cyan {
+            cell.bg = Color::Reset;
+        }
+    }
+    let (width, height) = (width.min(area.width), height.min(area.height));
+    let rect = Rect {
+        x: area.x + (area.width - width) / 2,
+        y: area.y + (area.height - height) / 3,
+        width,
+        height,
+    };
+    f.render_widget(Clear, rect);
+    rect
+}
+
+fn draw_palette(f: &mut Frame, area: Rect, palette: &Palette) {
+    let items = palette.items();
+    let rect = modal(f, area, 56, 24);
+    let block = panel("commands", true);
+    let inner = block.inner(rect);
+    f.render_widget(block, rect);
+    let rows = Layout::vertical([
+        Constraint::Length(1),
+        Constraint::Length(1),
+        Constraint::Min(0),
+    ])
+    .split(inner);
+    let input = if palette.query.is_empty() {
+        vec!["▏".cyan(), "type to search".dim()]
+    } else {
+        vec![Span::raw(palette.query.clone()), "▏".cyan()]
+    };
+    f.render_widget(Paragraph::new(Line::from(input)), rows[0]);
+    if items.is_empty() {
+        f.render_widget(Paragraph::new("nothing matches".dim()), rows[2]);
+        return;
+    }
+    let width = rows[2].width.saturating_sub(16) as usize;
+    let list = items.iter().map(|i| {
+        ListItem::new(Line::from(vec![
+            Span::raw(format!(" {:<width$}", i.label)),
+            Span::styled(format!("{:<10}", i.group), theme::muted()),
+            Span::styled(format!("{:>4}", i.key), theme::muted()),
+        ]))
+    });
+    let mut state = ListState::default().with_selected(Some(palette.sel));
+    f.render_stateful_widget(
+        ratatui::widgets::List::new(list).highlight_style(theme::selected(true)),
+        rows[2],
+        &mut state,
+    );
 }
 
 /// A selectable dashboard action row: `▸ Label   note`.
 fn action_line(selected: bool, label: &str, note: &str) -> Line<'static> {
     let (cursor, label_style) = if selected {
-        ("▸ ", Style::default().cyan().add_modifier(Modifier::BOLD))
+        ("▸ ", theme::brand().bold())
     } else {
         ("  ", Style::default())
     };
     Line::from(vec![
-        Span::styled(format!("{cursor}{label:<20}"), label_style),
+        Span::styled(format!("{cursor}{label:<23}"), label_style),
         Span::styled(note.to_string(), Style::default().dim()),
     ])
-}
-
-/// A focus-aware bordered list with reverse-video selection.
-fn list_widget(items: Vec<ListItem>, title: String, focused: bool) -> List {
-    let items = if items.is_empty() {
-        vec![ListItem::new(Span::styled(
-            "— no results —",
-            Style::default().dim(),
-        ))]
-    } else {
-        items
-    };
-    let mut block = Block::bordered().title(title);
-    if focused {
-        block = block.border_style(Style::default().cyan());
-    }
-    List::new(items)
-        .block(block)
-        .highlight_style(Style::default().add_modifier(Modifier::REVERSED))
-        .highlight_symbol("▸ ")
 }
 
 /// The one braille spinner used by every loading state, so the animation is
@@ -2231,7 +2464,7 @@ fn spinner_frame(tick: usize) -> char {
 }
 
 /// The single loading panel: optional green ✓ note, animated spinner + bold
-/// label, and a dim sub-line, in a titled border. Every tab that waits on data
+/// label, and a dim sub-line, in a panel. Every tab that waits on data
 /// renders through this so the loading experience is standardized.
 fn draw_loading(
     f: &mut Frame,
@@ -2268,7 +2501,7 @@ fn draw_loading(
         )));
     }
     f.render_widget(
-        Paragraph::new(Text::from(lines)).block(Block::bordered().title(format!(" {title} "))),
+        Paragraph::new(Text::from(lines)).block(panel(title, false)),
         area,
     );
 }
@@ -2329,6 +2562,105 @@ fn copy_to_clipboard(text: &str) -> Result<(), String> {
     Err(last_err)
 }
 
+/// Totals of the Gain tab as text, for terminals without room for the tiles.
+fn headline_lines(lines: &mut Vec<Line>, s: &crate::gain::GainStats) {
+    let green = Style::default().green();
+    let bold = Modifier::BOLD;
+    // Headline: the one number this tab exists for.
+    lines.push(Line::from(vec![
+        Span::styled(" ✦ TOKENS SAVED  ", green.add_modifier(bold)),
+        Span::styled(
+            crate::ui::format_num(s.tokens_saved),
+            green.add_modifier(bold),
+        ),
+        Span::styled(
+            format!("  ·  {:.1}% less than without tokenix", s.pct_saved),
+            Style::default().dim(),
+        ),
+    ]));
+    // No dollar figure here (see AGENTS.md, "`gain` reports tokens").
+    let mut reduction = vec![Span::raw("   ")];
+    reduction.extend(widgets::bar(s.pct_saved / 100.0, 28, Color::Green));
+    lines.push(Line::from(reduction));
+    lines.push(Line::from(""));
+
+    lines.push(Line::from("token summary".bold()));
+    lines.push(metric(
+        "original",
+        &crate::ui::format_num(s.tokens_original),
+        Style::default().yellow(),
+    ));
+    lines.push(metric(
+        "optimized",
+        &crate::ui::format_num(s.tokens_used),
+        Style::default().cyan(),
+    ));
+    lines.push(metric(
+        "saved",
+        &crate::ui::format_num(s.tokens_saved),
+        green.add_modifier(bold),
+    ));
+    let ipct = s.intercepted as f64 / s.total_calls as f64 * 100.0;
+    lines.push(Line::from(
+        format!(
+            "  {:<11}{} intercepted ({:.0}%) · {} passed",
+            "calls", s.intercepted, ipct, s.passed
+        )
+        .dim(),
+    ));
+    lines.push(Line::from(""));
+}
+
+/// The headline numbers of the Gain tab: saved, before → after, calls.
+///
+/// No dollar figure here (see AGENTS.md, "`gain` reports tokens").
+fn draw_gain_tiles(f: &mut Frame, area: Rect, s: &crate::gain::GainStats, scope: &str) {
+    let cols = Layout::horizontal([
+        Constraint::Fill(4),
+        Constraint::Fill(3),
+        Constraint::Fill(3),
+    ])
+    .spacing(1)
+    .split(area);
+    let num = crate::ui::format_num;
+    let bar_line = |frac: f64, area: Rect, color: Color| {
+        Line::from(widgets::bar(frac, area.width.saturating_sub(4) as usize, color).to_vec())
+    };
+    let pair = |label: &str, value: String, style: Style| {
+        Line::from(vec![
+            Span::styled(format!("{label:<11}"), theme::muted()),
+            Span::styled(value, style),
+        ])
+    };
+    let intercepted = s.intercepted as f64 / s.total_calls.max(1) as f64;
+
+    let saved = vec![
+        Line::from(num(s.tokens_saved).green().bold()),
+        Line::from(format!("{:.1}% less than without tokenix", s.pct_saved).dim()),
+        Line::default(),
+        bar_line(s.pct_saved / 100.0, cols[0], Color::Green),
+    ];
+    let tokens = vec![
+        pair("original", num(s.tokens_original), Style::new().yellow()),
+        pair("optimized", num(s.tokens_used), Style::new().cyan()),
+        Line::default(),
+        bar_line(1.0 - s.pct_saved / 100.0, cols[1], Color::Cyan),
+    ];
+    let calls = vec![
+        pair("optimized", s.intercepted.to_string(), Style::new().cyan()),
+        pair("passed", s.passed.to_string(), Style::new()),
+        Line::default(),
+        bar_line(intercepted, cols[2], Color::Cyan),
+    ];
+    for (title, lines, area) in [
+        (format!("tokens saved · {scope}"), saved, cols[0]),
+        ("tokens".to_string(), tokens, cols[1]),
+        (format!("hook calls · {}", s.total_calls), calls, cols[2]),
+    ] {
+        f.render_widget(Paragraph::new(lines).block(panel(title, false)), area);
+    }
+}
+
 /// `  label      value` with the value styled — a gain summary metric row.
 fn metric(label: &str, value: &str, style: Style) -> Line<'static> {
     Line::from(vec![
@@ -2340,6 +2672,7 @@ fn metric(label: &str, value: &str, style: Style) -> Line<'static> {
 /// `  name   count   saved  ████░░` — a labelled bar row for by-tool / by-command.
 fn bar_row(label: &str, count: usize, saved: i64, max: i64) -> Line<'static> {
     let frac = saved as f64 / max.max(1) as f64;
+    let [bar_on, bar_off] = widgets::bar(frac, 14, Color::Cyan);
     Line::from(vec![
         Span::raw(format!("  {:<16}", trunc(label, 16))),
         Span::styled(format!("{count:>5} "), Style::default().dim()),
@@ -2347,7 +2680,8 @@ fn bar_row(label: &str, count: usize, saved: i64, max: i64) -> Line<'static> {
             format!("{:>9}  ", crate::ui::format_num(saved)),
             Style::default().green(),
         ),
-        Span::styled(crate::ui::bar(frac, 14), Style::default().dim()),
+        bar_on,
+        bar_off,
     ])
 }
 
@@ -2653,6 +2987,102 @@ mod tests {
         assert_eq!(Cmd::Modules.argv().unwrap(), ["modules"]);
     }
 
+    fn press(s: &mut Shell, code: KeyCode) -> bool {
+        s.on_key(KeyEvent::new(code, KeyModifiers::NONE))
+    }
+
+    fn ctrl(s: &mut Shell, c: char) -> bool {
+        s.on_key(KeyEvent::new(KeyCode::Char(c), KeyModifiers::CONTROL))
+    }
+
+    fn screen(s: &Shell, w: u16, h: u16) -> String {
+        use ratatui::{backend::TestBackend, Terminal};
+        let mut term = Terminal::new(TestBackend::new(w, h)).unwrap();
+        term.draw(|f| s.draw(f)).unwrap();
+        let cells = &term.backend().buffer().content;
+        cells
+            .chunks(w as usize)
+            .map(|row| row.iter().map(|c| c.symbol()).collect::<String>() + "\n")
+            .collect()
+    }
+
+    #[test]
+    fn every_tab_and_overlay_draws_at_any_size() {
+        for tab in Cmd::ALL {
+            let mut s = new_shell(Entry::tab(tab));
+            s.reports
+                .insert(tab.index(), "# Título\n  a:   b\n".repeat(80));
+            for (w, h) in [(1, 1), (12, 4), (40, 10), (80, 24), (120, 34), (220, 60)] {
+                screen(&s, w, h);
+                s.help = true;
+                screen(&s, w, h);
+                s.help = false;
+                s.palette = Some(Palette::default());
+                screen(&s, w, h);
+                s.palette = None;
+            }
+        }
+    }
+
+    #[test]
+    fn navigation_shows_every_tab_when_wide_and_the_section_when_narrow() {
+        let s = new_shell(Entry::tab(Cmd::Blast));
+        let wide = screen(&s, 120, 34);
+        for c in Cmd::ALL {
+            assert!(wide.contains(c.title()), "{} missing", c.title());
+        }
+        let narrow = screen(&s, 80, 24);
+        assert!(narrow.contains("Tokenmap") && narrow.contains("4 Health"));
+        assert!(!narrow.contains("Studio"));
+    }
+
+    #[test]
+    fn stats_actions_stay_visible_in_a_standard_terminal() {
+        let mut s = new_shell(Entry::default());
+        s.stats_confirm = true;
+        s.stats_sel = 1;
+        let text = screen(&s, 80, 24);
+        assert!(text.contains("Generate ignore files"), "{text}");
+        assert!(text.contains("Enter confirms"), "{text}");
+    }
+
+    #[test]
+    fn command_palette_opens_a_tab_and_owns_the_keyboard() {
+        let mut s = new_shell(Entry::default());
+        ctrl(&mut s, 'p');
+        for c in "quit".chars() {
+            assert!(!press(&mut s, KeyCode::Char(c)), "`q` quit while typing");
+        }
+        // Esc closes the palette, not the dashboard.
+        assert!(!press(&mut s, KeyCode::Esc));
+        assert!(s.palette.is_none());
+
+        press(&mut s, KeyCode::Char(':'));
+        for c in "doct".chars() {
+            press(&mut s, KeyCode::Char(c));
+        }
+        press(&mut s, KeyCode::Enter);
+        assert!(s.cmd == Cmd::Doctor && s.palette.is_none());
+        assert!(press(&mut s, KeyCode::Char('q')));
+    }
+
+    #[test]
+    fn ctrl_c_quits_from_anywhere() {
+        let mut s = new_shell(Entry::tab(Cmd::Pack));
+        assert!(ctrl(&mut s, 'c'));
+        assert!(!s.pack_changed, "Ctrl+C toggled the changed-files option");
+        s.searching = true;
+        assert!(ctrl(&mut s, 'c'));
+    }
+
+    #[test]
+    fn opening_a_tab_from_the_palette_disarms_confirmations() {
+        let mut s = new_shell(Entry::default());
+        s.stats_confirm = true;
+        s.run_action(Action::Open(Cmd::Stats));
+        assert!(!s.stats_confirm);
+    }
+
     #[test]
     fn switching_tabs_disarms_destructive_confirmations() {
         // Regression: an armed confirmation used to survive a tab switch, so
@@ -2695,25 +3125,24 @@ mod tests {
         ];
 
         // Report tabs self-exec. Under `cargo test` the current exe is the test
-        // harness, so point them at the real binary sitting two levels up from
-        // `target/<profile>/deps/`.
+        // harness, so point them at the real binary: the nearest one in a parent
+        // directory, since how deep cargo puts the harness depends on its version.
         let harness = std::env::current_exe().expect("current exe");
+        let name = format!("tokenix{}", std::env::consts::EXE_SUFFIX);
         let bin = harness
-            .parent()
-            .and_then(|p| p.parent())
-            .expect("target dir")
-            .join(format!("tokenix{}", std::env::consts::EXE_SUFFIX));
-        assert!(
-            bin.is_file(),
-            "build the binary first (`cargo build`): {} not found",
-            bin.display()
-        );
+            .ancestors()
+            .skip(1)
+            .map(|dir| dir.join(&name))
+            .find(|bin| bin.is_file())
+            .expect("build the binary first (`cargo build`)");
         std::env::set_var("TOKENIX_SELF_EXE", &bin);
 
         let out = std::path::Path::new(".github/prints");
         std::fs::create_dir_all(out).expect("prints dir");
 
         let mut tabs = SAFE_TABS.to_vec();
+        // The palette is drawn over a tab, so it only needs a name of its own.
+        tabs.push((Cmd::Blast, "commands"));
         if std::env::var_os("TOKENIX_HOME").is_some() {
             tabs.push((Cmd::Gain, "gain"));
         }
@@ -2737,7 +3166,10 @@ mod tests {
                     shell.explorer.key(KeyCode::Tab);
                 }
                 // Diff the last commit so the report is not empty on a clean tree.
-                Cmd::Blast => shell.blast_ref = 1,
+                Cmd::Blast => {
+                    shell.blast_ref = 1;
+                    shell.palette = (*name == "commands").then(Palette::default);
+                }
                 _ => {}
             }
 
@@ -2754,6 +3186,7 @@ mod tests {
                 std::thread::sleep(std::time::Duration::from_millis(50));
             }
 
+            shell.theme = Theme::for_docs();
             let mut term = Terminal::new(TestBackend::new(120, 34)).expect("test terminal");
             term.draw(|f| shell.draw(f)).expect("draw");
             let svg = crate::docshot::buffer_to_svg(term.backend().buffer());
