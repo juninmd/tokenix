@@ -1,6 +1,6 @@
 [filters.npm-install]
 description = "Compact npm/pnpm/yarn install outputs aggressively"
-match_command = "^(npm|ni)\\s+(install|add|i|in|inst|insta|instal)\\b"
+match_command = "^(npm|ni)\\s+(install|add|i|in|inst|insta|instal|uninstall|update|dedupe)\\b"
 passthrough_when_emptied = true
 strip_ansi = true
 strip_lines_matching = [
@@ -24,6 +24,21 @@ unless = ["--no-fund", "--fund", "--json", "-s", "--silent"]
 
 [[filters.npm-install.short]]
 after = "npm i"
+add = ["--no-fund"]
+unless = ["--no-fund", "--fund", "--json", "-s", "--silent"]
+
+[[filters.npm-install.short]]
+after = "npm uninstall"
+add = ["--no-fund"]
+unless = ["--no-fund", "--fund", "--json", "-s", "--silent"]
+
+[[filters.npm-install.short]]
+after = "npm update"
+add = ["--no-fund"]
+unless = ["--no-fund", "--fund", "--json", "-s", "--silent"]
+
+[[filters.npm-install.short]]
+after = "npm dedupe"
 add = ["--no-fund"]
 unless = ["--no-fund", "--fund", "--json", "-s", "--silent"]
 

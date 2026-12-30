@@ -11,6 +11,27 @@ passthrough_when_emptied = true
 uniform_success = { pattern = "^\\s*PASS ", message = "prowler: {n} checks passed" }
 on_empty = "prowler: no failed checks"
 
+# No banner.
+[[filters.prowler.short]]
+after = "prowler aws"
+add = ["--no-banner"]
+unless = ["--no-banner", "-b"]
+
+[[filters.prowler.short]]
+after = "prowler azure"
+add = ["--no-banner"]
+unless = ["--no-banner", "-b"]
+
+[[filters.prowler.short]]
+after = "prowler gcp"
+add = ["--no-banner"]
+unless = ["--no-banner", "-b"]
+
+[[filters.prowler.short]]
+after = "prowler kubernetes"
+add = ["--no-banner"]
+unless = ["--no-banner", "-b"]
+
 [[tests.prowler]]
 name = "failed checks kept"
 input = """

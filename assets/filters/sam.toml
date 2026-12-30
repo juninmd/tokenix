@@ -12,6 +12,17 @@ strip_lines_matching = [
 ]
 on_empty = "sam: done"
 
+# No progress.
+[[filters.sam.short]]
+after = "sam deploy"
+add = ["--no-progressbar"]
+unless = ["--no-progressbar"]
+
+[[filters.sam.short]]
+after = "sam package"
+add = ["--no-progressbar"]
+unless = ["--no-progressbar"]
+
 [[tests.sam]]
 name = "build and deploy results kept"
 input = """

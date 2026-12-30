@@ -1,0 +1,40 @@
+[filters.pyrefly]
+description = "Compact Pyrefly type-check output"
+match_command = "^pyrefly\\b"
+passthrough_when_emptied = true
+strip_ansi = true
+strip_lines_matching = [
+  "^\\s*$",
+  "^No `pyrefly\\.toml` found",
+  "^Run `pyrefly init`",
+  "^Docs: https://pyrefly\\.org",
+]
+
+# One line per finding, without the source excerpt.
+[[filters.pyrefly.short]]
+after = "pyrefly check"
+add = ["--output-format", "min-text"]
+unless = ["--output-format", "--watch", "--summary"]
+
+[[tests.pyrefly]]
+name = "findings and total kept"
+input = """
+ERROR m1.py:6:18-19: Argument `str` is not assignable to parameter `data` with type `Buffer` in function `_pickle.loads` [bad-argument-type]
+ERROR m1.py:7:12-17: `+` is not supported between `int` and `str` [unsupported-operation]
+ INFO 2 errors
+"""
+expected = """
+ERROR m1.py:6:18-19: Argument `str` is not assignable to parameter `data` with type `Buffer` in function `_pickle.loads` [bad-argument-type]
+ERROR m1.py:7:12-17: `+` is not supported between `int` and `str` [unsupported-operation]
+ INFO 2 errors"""
+
+[[tests.pyrefly]]
+name = "clean run without configuration"
+input = """
+ INFO 0 errors
+No `pyrefly.toml` found — using preset `basic`.
+Run `pyrefly init` to continue setting up Pyrefly.
+Docs: https://pyrefly.org/en/docs/installation/
+"""
+expected = """
+ INFO 0 errors"""

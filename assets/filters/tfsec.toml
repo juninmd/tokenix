@@ -16,6 +16,12 @@ strip_lines_matching = [
   "^\\s+(?:disk i/o|parsing|adaptation|checks|total)\\s+[\\d.]+(?:µs|ms|s)$",
 ]
 
+# Every finding and the total, without the timing statistics.
+[[filters.tfsec.short]]
+after = "tfsec"
+add = ["--concise-output"]
+unless = ["--concise-output", "--format", "-f", "--out", "-O"]
+
 [[tests.tfsec]]
 name = "finding kept, footer stats dropped"
 input = """

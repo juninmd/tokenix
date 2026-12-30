@@ -1,0 +1,53 @@
+[filters.ab]
+description = "Compact ApacheBench output"
+match_command = "^ab\\s"
+passthrough_when_emptied = true
+strip_ansi = true
+filter_stderr = true
+strip_lines_matching = [
+  "^\\s*$",
+  "^This is ApacheBench",
+  "^Copyright 1996 Adam Twiss",
+  "^Licensed to The Apache",
+  "^Completed \\d+ requests$",
+  "^Finished \\d+ requests$",
+]
+
+# No progress on standard error.
+[[filters.ab.short]]
+after = "ab"
+add = ["-q"]
+unless = ["-q", "-V", "-h"]
+
+[[tests.ab]]
+name = "measurements kept"
+input = """
+This is ApacheBench, Version 2.3 <$Revision: 1903618 $>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking 127.0.0.1 (be patient)
+Completed 200 requests
+Finished 2000 requests
+
+Concurrency Level:      5
+Complete requests:      2000
+Failed requests:        3
+Requests per second:    420.96 [#/sec] (mean)
+"""
+expected = """
+Benchmarking 127.0.0.1 (be patient)
+Concurrency Level:      5
+Complete requests:      2000
+Failed requests:        3
+Requests per second:    420.96 [#/sec] (mean)"""
+
+[[tests.ab]]
+name = "connection failure kept"
+input = """
+Benchmarking 127.0.0.1 (be patient)...
+apr_socket_recv: Connection refused (111)
+"""
+expected = """
+Benchmarking 127.0.0.1 (be patient)...
+apr_socket_recv: Connection refused (111)"""

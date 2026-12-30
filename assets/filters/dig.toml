@@ -1,0 +1,50 @@
+[filters.dig]
+description = "Compact dig output"
+match_command = "^dig\\b"
+passthrough_when_emptied = true
+strip_ansi = true
+strip_lines_matching = [
+  "^\\s*$",
+  "^; <<>> DiG ",
+  "^;; global options:",
+  "^;; Got answer:$",
+]
+
+# No echo of the command and the question.
+[[filters.dig.short]]
+after = "dig"
+add = ["+nocmd", "+noquestion"]
+unless = ["+short", "+noall", "+nocmd", "+question", "+multiline", "+trace", "+yaml", "+json"]
+
+[[tests.dig]]
+name = "status, answer and server kept"
+input = """
+; <<>> DiG 9.18.39 <<>> example.com
+;; global options: +cmd
+;; Got answer:
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 7760
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+
+;; ANSWER SECTION:
+example.com.		300	IN	A	192.0.2.10
+
+;; Query time: 12 msec
+;; SERVER: 192.0.2.53#53(192.0.2.53) (UDP)
+"""
+expected = """
+;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: 7760
+;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1
+;; ANSWER SECTION:
+example.com.		300	IN	A	192.0.2.10
+;; Query time: 12 msec
+;; SERVER: 192.0.2.53#53(192.0.2.53) (UDP)"""
+
+[[tests.dig]]
+name = "timeout kept"
+input = """
+;; communications error to 192.0.2.53#53: timed out
+;; no servers could be reached
+"""
+expected = """
+;; communications error to 192.0.2.53#53: timed out
+;; no servers could be reached"""

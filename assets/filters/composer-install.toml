@@ -1,6 +1,6 @@
 [filters.composer-install]
 description = "Compact composer install/update/require output"
-match_command = "^composer\\s+(install|update|require)\\b"
+match_command = "^composer\\s+(install|update|require|remove|create-project)\\b"
 passthrough_when_emptied = true
 strip_ansi = true
 strip_lines_matching = [
@@ -30,6 +30,16 @@ unless = ["--no-progress", "-q", "--quiet"]
 
 [[filters.composer-install.short]]
 after = "composer require"
+add = ["--no-progress"]
+unless = ["--no-progress", "-q", "--quiet"]
+
+[[filters.composer-install.short]]
+after = "composer remove"
+add = ["--no-progress"]
+unless = ["--no-progress", "-q", "--quiet"]
+
+[[filters.composer-install.short]]
+after = "composer create-project"
 add = ["--no-progress"]
 unless = ["--no-progress", "-q", "--quiet"]
 

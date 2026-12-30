@@ -17,6 +17,12 @@ strip_lines_matching = [
   "^Time: ",
 ]
 
+# No progress.
+[[filters.phpunit.short]]
+after = "phpunit"
+add = ["--no-progress"]
+unless = ["--no-progress", "--no-output", "--teamcity", "--testdox", "--debug"]
+
 [[tests.phpunit]]
 name = "all green keeps OK summary"
 input = """

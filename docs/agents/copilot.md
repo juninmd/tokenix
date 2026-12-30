@@ -76,4 +76,4 @@ tokenix remove-hook --tool copilot --local    # deletes the two .github/ files
 tokenix owns these files, so it deletes them whole. If you added your own hooks to
 `.github/hooks/hooks.json`, copy them somewhere safe first.
 
-[← Back to the README](../../README.md#-agent-guides)
+[← Back to the README](../../README.md#connect-your-agent)

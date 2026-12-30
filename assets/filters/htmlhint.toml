@@ -7,6 +7,12 @@ strip_lines_matching = [
 ]
 on_empty = "htmlhint: no errors"
 
+# Path:line:col, message and rule, with the total.
+[[filters.htmlhint.short]]
+after = "htmlhint"
+add = ["--format", "unix"]
+unless = ["--format", "-f"]
+
 [[tests.htmlhint]]
 name = "errors and summary kept"
 input = """

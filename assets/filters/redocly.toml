@@ -1,0 +1,52 @@
+[filters.redocly]
+description = "Compact Redocly lint output"
+match_command = "^(?:npx\\s+)?redocly\\s+lint\\b"
+passthrough_when_emptied = true
+strip_ansi = true
+filter_stderr = true
+strip_lines_matching = [
+  "^\\s*$",
+  "^No configurations were provided",
+  "^validating \\S+\\.\\.\\.$",
+  "^run `redocly lint --generate-ignore-file`",
+]
+
+# One line per finding, with the totals.
+[[filters.redocly.short]]
+after = "redocly lint"
+add = ["--format", "stylish"]
+unless = ["--format", "--generate-ignore-file"]
+
+[[tests.redocly]]
+name = "findings and totals kept"
+input = """
+o.yaml:
+  1:1    error    no-empty-servers      Servers must be present.
+  7:71   error    no-unresolved-refs    Can't resolve $ref
+
+No configurations were provided -- using built in recommended configuration by default.
+
+validating o.yaml...
+o.yaml: validated in 42ms
+
+❌ Validation failed with 2 errors.
+run `redocly lint --generate-ignore-file` to add all problems to the ignore file.
+"""
+expected = """
+o.yaml:
+  1:1    error    no-empty-servers      Servers must be present.
+  7:71   error    no-unresolved-refs    Can't resolve $ref
+o.yaml: validated in 42ms
+❌ Validation failed with 2 errors."""
+
+[[tests.redocly]]
+name = "valid description kept"
+input = """
+validating o.yaml...
+o.yaml: validated in 11ms
+
+Woohoo! Your API description is valid. 🎉
+"""
+expected = """
+o.yaml: validated in 11ms
+Woohoo! Your API description is valid. 🎉"""

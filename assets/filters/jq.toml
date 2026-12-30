@@ -7,6 +7,12 @@ strip_lines_matching = [
   "^\\s*$"
 ]
 
+# Same JSON without the indentation.
+[[filters.jq.short]]
+after = "jq"
+add = ["-c"]
+unless = ["-c", "--compact-output", "--indent", "--tab"]
+
 [[tests.jq]]
 name = "clean json output"
 input = """

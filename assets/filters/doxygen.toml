@@ -1,0 +1,45 @@
+[filters.doxygen]
+description = "Compact Doxygen output: warnings and errors"
+match_command = "^doxygen\\b"
+passthrough_when_emptied = true
+strip_ansi = true
+filter_stderr = true
+strip_lines_matching = [
+  "^\\s*$",
+  "^(?:Searching|Reading|Parsing|Preprocessing|Building|Computing|Associating|Flushing|Creating|Determining|Sorting|Adding|Inheriting|Generating|Resolving|Finding|Freeing|Combining|Counting|Transferring|Distributing|Correcting|Warning about|Add enum) .*(?:\\.\\.\\.|\\.)$",
+  "^(?:Running dot|Patching output file) ",
+  "^finished\\.\\.\\.$",
+  "^lookup cache used ",
+  "^symbol cache used ",
+]
+
+# Only warnings and errors.
+[[filters.doxygen.short]]
+after = "doxygen"
+add = ["-q"]
+unless = ["-q", "-s", "-g", "-u", "-l", "-w", "-e", "-f", "-x", "-x_noenv", "-h", "-v", "-V", "--help", "--version"]
+
+[[tests.doxygen]]
+name = "warning kept"
+input = """
+Doxygen version used: 1.9.8
+Searching for include files...
+Parsing files
+Preprocessing /src/a.h...
+Parsing file /src/a.h...
+/src/a.h:3: warning: argument 'nope' of command @param is not found in the argument list of f(int a)
+Generating docs for file src/a.h...
+finished...
+"""
+expected = """
+Doxygen version used: 1.9.8
+Parsing files
+/src/a.h:3: warning: argument 'nope' of command @param is not found in the argument list of f(int a)"""
+
+[[tests.doxygen]]
+name = "missing configuration kept"
+input = """
+error: configuration file Doxyfile not found!
+"""
+expected = """
+error: configuration file Doxyfile not found!"""

@@ -27,6 +27,12 @@ strip_lines_matching = [
 ]
 on_empty = "pulumi destroy: nothing to destroy"
 
+# No progress dots.
+[[filters.pulumi-destroy.short]]
+after = "pulumi destroy"
+add = ["--suppress-progress"]
+unless = ["--suppress-progress", "--json", "-j"]
+
 [[tests.pulumi-destroy]]
 name = "strips destroy header and url banner"
 input = """

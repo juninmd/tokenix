@@ -8,6 +8,12 @@ strip_lines_matching = [
 ]
 on_empty = "flake8: ok"
 
+# One line per finding, also when the configuration asks for excerpts.
+[[filters.flake8.short]]
+after = "flake8"
+add = ["--no-show-source"]
+unless = ["--show-source", "--no-show-source", "--format", "-q", "--quiet"]
+
 [[tests.flake8]]
 name = "violations kept"
 input = """

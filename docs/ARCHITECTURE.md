@@ -65,7 +65,7 @@ TUI opens. It is limited to terminal, human commands: no network or cache work i
 hooks, MCP, pack/read, piped output or CI. The check is cached for 24 hours;
 the installed binary changes for the next invocation. A development binary under
 `target/` may check and notify but must never silently overwrite the per-user
-binary. Keep this behavior documented in `README.md`.
+binary. Keep this behavior documented in `docs/REFERENCE.md`.
 The GitHub token belongs only on the release API request, whose client forbids
 redirects. Asset URLs must be HTTPS links to this repo's release path and use an
 unauthenticated client; both the asset and `sha256sums.txt` are checked before a
@@ -287,7 +287,7 @@ infer "raw" from environment heuristics — same guard-safety rule as the
 `never_mask_failure` filter invariant.
 
 **Keep docs in sync.** Every new or changed user-facing feature MUST update both
-`README.md` (Commands, and any affected section) and this file in the same change.
+`docs/REFERENCE.md` (Commands, and any affected section) and this file in the same change.
 A change to what `install-hook` writes, or to how an agent's payload is parsed,
 also updates that agent's guide in `docs/agents/`. Every command and payload
 shown there was run against the real binary; keep it that way.
@@ -295,7 +295,7 @@ shown there was run against the real binary; keep it that way.
 ## Output filters
 
 Resolution: `<repo>/.tokenix/filters` (trust-gated) → `~/.tokenix/filters` →
-bundled. Currently **536 filters / 1,173 golden cases**.
+bundled. Currently **558 filters / 1,218 golden cases**.
 
 **Hot path uses `load_filters_for_command()`, not `load_all_filters()`.** A
 prefilter narrows candidates before any regex compiles; `find_filter` matches via

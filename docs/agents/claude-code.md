@@ -71,4 +71,4 @@ tokenix remove-hook --tool claude-code          # add --local for the project fi
 
 Only entries that mention `tokenix` are removed from `PreToolUse`/`PostToolUse`.
 
-[← Back to the README](../../README.md#-agent-guides)
+[← Back to the README](../../README.md#connect-your-agent)

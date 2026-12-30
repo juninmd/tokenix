@@ -70,4 +70,4 @@ tokenix remove-hook --tool antigravity            # agy plugin uninstall tokenix
 tokenix remove-hook --tool antigravity --local    # deletes .agents/plugins/tokenix/
 ```
 
-[← Back to the README](../../README.md#-agent-guides)
+[← Back to the README](../../README.md#connect-your-agent)

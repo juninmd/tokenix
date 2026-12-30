@@ -14,6 +14,12 @@ strip_lines_matching = [
   "^\\s*~+\\s*$",
 ]
 
+# One line per error, also when the configuration asks for excerpts.
+[[filters.tsc.short]]
+after = "tsc"
+add = ["--pretty", "false"]
+unless = ["--pretty", "--build", "-b", "--init", "--showConfig", "--help", "-h", "--version", "-v", "--all"]
+
 [[tests.tsc]]
 name = "errors shown"
 input = """

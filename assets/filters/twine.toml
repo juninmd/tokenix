@@ -11,6 +11,12 @@ strip_lines_matching = [
 ]
 on_empty = "twine: uploaded"
 
+# No progress.
+[[filters.twine.short]]
+after = "twine upload"
+add = ["--disable-progress-bar"]
+unless = ["--disable-progress-bar"]
+
 [[tests.twine]]
 name = "uploaded files and url kept"
 input = """

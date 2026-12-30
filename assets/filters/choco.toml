@@ -1,0 +1,49 @@
+[filters.choco]
+description = "Compact Chocolatey output"
+match_command = "^(?:choco|cinst|cup)\\b"
+passthrough_when_emptied = true
+strip_ansi = true
+strip_lines_matching = [
+  "^\\s*$",
+  "^Progress: .+ \\d+%$",
+  "^Chocolatey v\\d+[\\d.]*$",
+]
+
+# No progress.
+[[filters.choco.short]]
+after = "choco install"
+add = ["--no-progress"]
+unless = ["--no-progress", "-r", "--limit-output"]
+
+[[filters.choco.short]]
+after = "choco upgrade"
+add = ["--no-progress"]
+unless = ["--no-progress", "-r", "--limit-output"]
+
+[[tests.choco]]
+name = "installed packages kept"
+input = """
+Chocolatey v2.3.0
+Installing the following packages:
+jq
+Progress: Downloading jq 1.7.1... 20%
+Progress: Downloading jq 1.7.1... 100%
+
+jq v1.7.1 [Approved]
+Chocolatey installed 1/1 packages.
+"""
+expected = """
+Installing the following packages:
+jq
+jq v1.7.1 [Approved]
+Chocolatey installed 1/1 packages."""
+
+[[tests.choco]]
+name = "unknown package kept"
+input = """
+nope not installed. The package was not found with the source(s) listed.
+Chocolatey installed 0/1 packages. 1 packages failed.
+"""
+expected = """
+nope not installed. The package was not found with the source(s) listed.
+Chocolatey installed 0/1 packages. 1 packages failed."""

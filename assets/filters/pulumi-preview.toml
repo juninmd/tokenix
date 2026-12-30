@@ -26,6 +26,12 @@ strip_lines_matching = [
 ]
 on_empty = "pulumi preview: no changes"
 
+# No progress dots.
+[[filters.pulumi-preview.short]]
+after = "pulumi preview"
+add = ["--suppress-progress"]
+unless = ["--suppress-progress", "--json", "-j"]
+
 [[tests.pulumi-preview]]
 name = "strips header, url and duration noise"
 input = """

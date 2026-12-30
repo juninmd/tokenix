@@ -11,6 +11,12 @@ strip_lines_matching = [
 passthrough_when_emptied = true
 strip_ansi = true
 
+# No line per passing test; failures and the totals stay.
+[[filters.meson.short]]
+after = "meson test"
+add = ["-q"]
+unless = ["-q", "--quiet", "-v", "--verbose", "--list", "--interactive", "--gdb"]
+
 [[tests.meson]]
 name = "compile failure keeps compiler diagnostic, snippet and caret"
 input = """

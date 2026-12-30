@@ -2238,6 +2238,23 @@ fn apply_filter_with_exit_inner(output: &str, f: &FilterDef, exit_ok: Option<boo
     never_worse(output, result)
 }
 
+/// Every line of this standard error is one the command's filter names as noise.
+pub fn is_only_known_noise(cmd: &str, stderr: &str) -> bool {
+    let groups = load_filter_groups_for_command(cmd);
+    let Some(f) = find_filter_ranked(cmd, &groups).filter(|f| f.filter_stderr) else {
+        return false;
+    };
+    let patterns: Vec<Arc<Regex>> = f
+        .strip_lines_matching
+        .iter()
+        .filter_map(|p| cached_regex(p))
+        .collect();
+    let text = crate::compress::strip_ansi(stderr);
+    let mut lines = text.lines().filter(|l| !l.trim().is_empty()).peekable();
+    lines.peek().is_some()
+        && lines.all(|l| patterns.iter().any(|re| re.is_match(l)) && !is_total(l))
+}
+
 /// Strict detection of an unambiguous command-failure signal in raw output.
 /// Used as a safety net so a filter never reports its success `on_empty`
 /// message for output that actually describes a failure. Patterns are

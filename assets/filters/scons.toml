@@ -12,6 +12,12 @@ strip_lines_matching = [
 ]
 on_empty = "scons: done"
 
+# No reading and building messages; the commands and errors stay.
+[[filters.scons.short]]
+after = "scons"
+add = ["-Q"]
+unless = ["-Q", "-s", "--silent", "--quiet", "-h", "-H", "--help"]
+
 [[tests.scons]]
 name = "result kept, compile commands dropped"
 input = """

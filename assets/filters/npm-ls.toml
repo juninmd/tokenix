@@ -9,6 +9,17 @@ strip_lines_matching = [
   "^npm notice",
 ]
 
+# Plain branches instead of box-drawing characters.
+[[filters.npm-ls.short]]
+after = "npm ls"
+add = ["--no-unicode"]
+unless = ["--no-unicode", "--unicode", "--json", "--parseable", "-p"]
+
+[[filters.npm-ls.short]]
+after = "npm list"
+add = ["--no-unicode"]
+unless = ["--no-unicode", "--unicode", "--json", "--parseable", "-p"]
+
 [[tests.npm-ls]]
 name = "tree kept, warn noise stripped"
 input = """

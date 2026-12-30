@@ -1,0 +1,43 @@
+[filters.sphinx-build]
+description = "Compact Sphinx output: warnings and the result"
+match_command = "^sphinx-build\\b"
+passthrough_when_emptied = true
+strip_ansi = true
+strip_lines_matching = [
+  "^\\s*$",
+  "^(?:loading (?:translations|pickled environment)|making output directory|building \\[|updating environment|reading sources|looking for now-outdated files|pickling environment|checking consistency|preparing documents|copying |writing (?:output|additional pages)|generating indices|dumping |Writing evaluated template result)",
+]
+
+[[tests.sphinx-build]]
+name = "warning and result kept"
+input = """
+Running Sphinx v9.2.0
+loading translations [en]... done
+building [html]: targets for 1 source files that are out of date
+reading sources... [100%] index
+pickling environment... done
+writing output... [100%] index
+dumping object inventory... done
+build succeeded, 1 warning.
+
+The HTML pages are in o.
+index.rst:4: WARNING: undefined label: 'nope' [ref.ref]
+"""
+expected = """
+Running Sphinx v9.2.0
+build succeeded, 1 warning.
+The HTML pages are in o.
+index.rst:4: WARNING: undefined label: 'nope' [ref.ref]"""
+
+[[tests.sphinx-build]]
+name = "failed build kept"
+input = """
+Running Sphinx v9.2.0
+
+Configuration error:
+There is a syntax error in your configuration file: invalid syntax (conf.py, line 3)
+"""
+expected = """
+Running Sphinx v9.2.0
+Configuration error:
+There is a syntax error in your configuration file: invalid syntax (conf.py, line 3)"""

@@ -1,6 +1,6 @@
 [filters.apt-get]
 description = "Compact apt/apt-get install & update output"
-match_command = "^(?:sudo\\s+)?apt(?:-get)?\\s+(install|update|upgrade|full-upgrade|dist-upgrade|remove|purge)\\b"
+match_command = "^(?:sudo\\s+)?apt(?:-get)?\\s+(install|update|upgrade|full-upgrade|dist-upgrade|remove|purge|autoremove)\\b"
 passthrough_when_emptied = true
 strip_ansi = true
 strip_lines_matching = [
@@ -24,7 +24,67 @@ strip_lines_matching = [
 # No progress.
 [[filters.apt-get.short]]
 after = "apt-get install"
-add = ["-q"]
+add = ["-q", "-o", "Dpkg::Use-Pty=0"]
+unless = ["-q", "--quiet", "-qq"]
+
+[[filters.apt-get.short]]
+after = "apt-get upgrade"
+add = ["-q", "-o", "Dpkg::Use-Pty=0"]
+unless = ["-q", "--quiet", "-qq"]
+
+[[filters.apt-get.short]]
+after = "apt-get dist-upgrade"
+add = ["-q", "-o", "Dpkg::Use-Pty=0"]
+unless = ["-q", "--quiet", "-qq"]
+
+[[filters.apt-get.short]]
+after = "apt-get remove"
+add = ["-q", "-o", "Dpkg::Use-Pty=0"]
+unless = ["-q", "--quiet", "-qq"]
+
+[[filters.apt-get.short]]
+after = "apt-get purge"
+add = ["-q", "-o", "Dpkg::Use-Pty=0"]
+unless = ["-q", "--quiet", "-qq"]
+
+[[filters.apt-get.short]]
+after = "apt-get autoremove"
+add = ["-q", "-o", "Dpkg::Use-Pty=0"]
+unless = ["-q", "--quiet", "-qq"]
+
+[[filters.apt-get.short]]
+after = "apt install"
+add = ["-q", "-o", "Dpkg::Use-Pty=0"]
+unless = ["-q", "--quiet", "-qq"]
+
+[[filters.apt-get.short]]
+after = "apt upgrade"
+add = ["-q", "-o", "Dpkg::Use-Pty=0"]
+unless = ["-q", "--quiet", "-qq"]
+
+[[filters.apt-get.short]]
+after = "apt dist-upgrade"
+add = ["-q", "-o", "Dpkg::Use-Pty=0"]
+unless = ["-q", "--quiet", "-qq"]
+
+[[filters.apt-get.short]]
+after = "apt full-upgrade"
+add = ["-q", "-o", "Dpkg::Use-Pty=0"]
+unless = ["-q", "--quiet", "-qq"]
+
+[[filters.apt-get.short]]
+after = "apt remove"
+add = ["-q", "-o", "Dpkg::Use-Pty=0"]
+unless = ["-q", "--quiet", "-qq"]
+
+[[filters.apt-get.short]]
+after = "apt purge"
+add = ["-q", "-o", "Dpkg::Use-Pty=0"]
+unless = ["-q", "--quiet", "-qq"]
+
+[[filters.apt-get.short]]
+after = "apt autoremove"
+add = ["-q", "-o", "Dpkg::Use-Pty=0"]
 unless = ["-q", "--quiet", "-qq"]
 
 [[filters.apt-get.short]]
@@ -33,7 +93,7 @@ add = ["-q"]
 unless = ["-q", "--quiet", "-qq"]
 
 [[filters.apt-get.short]]
-after = "apt-get upgrade"
+after = "apt update"
 add = ["-q"]
 unless = ["-q", "--quiet", "-qq"]
 

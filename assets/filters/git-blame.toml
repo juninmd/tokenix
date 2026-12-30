@@ -7,6 +7,12 @@ strip_lines_matching = [
   "^\\s*$"
 ]
 
+# The day of each change, without time and zone.
+[[filters.git-blame.short]]
+after = "git blame"
+add = ["--date=short"]
+unless = ["--date", "-t", "-s", "-p", "--porcelain", "--line-porcelain", "--incremental", "-c"]
+
 [[tests.git-blame]]
 name = "blame output"
 input = """

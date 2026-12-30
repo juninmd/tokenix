@@ -70,5 +70,5 @@ tokenix remove-hook --tool opencode --local   # removes repo-local .opencode/plu
 
 Only `tokenix.ts`, `mcp.servers.tokenix`, and any legacy `mcp.tokenix` entry are deleted; `servers` and `mcp` objects are dropped only when empty, leaving other MCP servers and settings untouched.
 
-[← Back to the README](../../README.md#-agent-guides)
+[← Back to the README](../../README.md#connect-your-agent)
 
