@@ -40,7 +40,8 @@ you are about to touch.
 | `usage.rs` (forensics) | Token spend from agent transcripts (`message.usage`, incl. cache fields), plus the cost the agent itself logged |
 | `envfacts.rs` (forensics) | `tokenix facts` — recurring "command not found" + the runner form that worked, from transcripts. Report only |
 | `mcp.rs` / `mcp_proxy.rs` | MCP server: six tools (`symbols`, `graph`, `blast`, `modules`, `deps`, `tokenmap`), `tool_list()`; they return locations or diagrams, never code, and none reads files, runs commands or keeps notes / stdio passthrough that compresses results |
-| `mcp_audit.rs` (forensics) | `prompt-audit` / `session-audit`, `context_weight()` |
+| `harness.rs` | What each agent loads into every request: instruction files, skill listing, hooks, and the findings about them. Used by `doctor` and `prompt-audit`; see [Agent setup](#agent-setup-harnessrs) |
+| `mcp_audit.rs` (forensics) | `prompt-audit` / `session-audit`: MCP schemas plus the weight `harness` reports |
 | `discover.rs` (forensics) | Replays current filters over historical agent output |
 | `transcripts.rs` (forensics) | Per-agent history roots and parsers |
 | `conversation_audit.rs` (forensics) | `conversation-audit` (token-waste patterns in transcripts) |
@@ -48,7 +49,7 @@ you are about to touch.
 | `recordings.rs` | `filter record` sessions — captures command output for filter authoring; redacted and self-gitignored, because captures land in the working tree and `filter generate` uploads them to an AI CLI |
 | `cmd_filter.rs` (spawning) | Programs (`claude`, `gh`, `git`, sample commands) resolve only through `resolve_in_path`: absolute PATH entries, never the cwd — `cmd`/`where` search the cwd first on Windows, so a cloned repo shipping `claude.cmd` would run (CWE-427). Children get `NoDefaultCurrentDirectoryInExePath=1` |
 | `benchmark.rs` (forensics) | Token-reduction benchmark (`tokenix benchmark`): Read outlines, symbol workflows, command filters |
-| `doctor.rs` | Install diagnosis — filter inventory and config issues, recording state |
+| `doctor.rs` | Install diagnosis — filter inventory and config issues, agent setups (`harness`), recording state |
 | `artifacts.rs` | Reads build artifacts referenced by agent output |
 | `docshot.rs` | `#[cfg(test)]` only — renders README screenshots as SVG, never ships in the binary |
 | `tui.rs` | (`tui` feature) Ratatui shell — the only human interface. 13 tabs in four sections (`Cmd::SECTIONS`: Overview · Code · Savings · Health; `1`–`4` jump, `Ctrl+P` command palette, `?` help overlay, `y` copies a report). Report tabs (Modules, Blast, Pack, …) self-exec the binary through `argv`/`dyn_argv`, so they can never drift from the CLI |
@@ -462,6 +463,33 @@ retires the fact.
   `pip install pytest` are not ways to run pytest.
 - A transcript that names no `cwd` cannot be attributed and is left out unless
   `--all-projects`.
+
+## Agent setup (`harness.rs`)
+
+Everything an agent sends before the user types is paid for on every request, so the
+module models what each one *loads*, not what is on disk. These rules decide the totals:
+
+| Agent | Instruction files | Skills left out of the listing | Listing budget |
+|---|---|---|---|
+| Claude Code | `CLAUDE.md`, `.claude/CLAUDE.md`, `CLAUDE.local.md` up the tree, their `@imports` (4 hops), `.claude/rules` without `paths:`. `AGENTS.md` only when there is no project `CLAUDE.md` | `disable-model-invocation`, `skillOverrides`, plugins that are not enabled, old versions in the plugin cache | 1% of the window, or `skillListingBudgetFraction` / `SLASH_COMMAND_TOOL_CHAR_BUDGET`. Each description stops at 1,536 characters |
+| Codex | One file per directory (`AGENTS.override.md` first), 32 KiB in total (`project_doc_max_bytes`) | `[[skills.config]] enabled = false`, `allow_implicit_invocation: false` | 2% of the window, or `skills.max_context_tokens` |
+| Copilot | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md` and unscoped rules, all merged | `disabledSkills` | Not published |
+| OpenCode | `AGENTS.md`, or `CLAUDE.md` in a directory without one | No description, `disable-model-invocation`, `skill` permission `deny` | None |
+| Antigravity | `AGENTS.md` and `GEMINI.md` in the repository, `.agents` and `~/.gemini` | None | Not published |
+
+- **The window is never guessed.** No config file states it, so without
+  `TOKENIX_CONTEXT_WINDOW` a listing is counted in full and only compared with the budget
+  of a 200k window, in those words. A cap from a guessed window reported descriptions as
+  dropped in sessions that kept them all.
+- **An unused skill is shortened, not removed.** The suggested override is `name-only`: the
+  model can still pick the skill and the user can still run it. "Unused" needs 10 sessions
+  in which the model answered.
+- **Deferred MCP schemas count as names.** Claude Code's tool search sends a tool's name and
+  loads the schema on demand, so `prompt-audit` adds the names, unless the server sets
+  `alwaysLoad` or tool search is off.
+- **Bundled skills and organization-managed settings are not read.** They are the agent's
+  or the administrator's, and nothing here could act on them.
+- `doctor` spawns nothing and changes no agent file. It prints the fix.
 
 ## One interface
 

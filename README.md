@@ -91,7 +91,7 @@ what gets installed, what gets intercepted and how to undo it.
 ### 4️⃣ Verify that it works
 
 ```bash
-tokenix doctor     # binary, filters, recordings
+tokenix doctor     # binary, filters, skills, hooks, recordings
 tokenix            # dashboard → Stats tab: which agents are wired
 tokenix gain       # after a session: hook calls, intercepts, tokens removed
 ```
@@ -323,7 +323,7 @@ open a UI.
 | **Tokenmap** | The repository as a tree weighted by token count, heaviest paths first |
 | **Discover** | Replays the current filters over past agent output: savings you could have had, plus commands no filter covers |
 | **Audit** | MCP/tool weight of each agent's effective system prompt, plus always-on instruction files and skills |
-| **Doctor** | Bundled-filter inventory, user/local filter config issues, active recording session |
+| **Doctor** | Bundled-filter inventory, user/local filter config issues, what each agent loads into every request (instruction files, skills, hooks) and how to cut it, active recording session |
 
 <table>
 <tr>
@@ -427,7 +427,7 @@ has the full evidence review.
 | `tokenix install-hook` / `remove-hook` | Install or remove agent hooks and instructions (default `--tool all`) |
 | `tokenix install-binary` | Copy the running executable to a per-user bin dir and put it on PATH |
 | `tokenix update` | Check for, install, or toggle automatic updates from GitHub releases (`--check`, `--auto`, `--enable-auto`, `--disable-auto`) |
-| `tokenix doctor` | Diagnose the install: filter inventory, filter config and recording state. `--fix` sets aside (`.toml.bak`) your copies of bundled filters whose rules cannot compile, so the bundled version applies again |
+| `tokenix doctor` | Diagnose the install (filter inventory, filter config, recording state) and each agent's setup: tokens that instruction files and the skill listing add to every request, skills and plugins no recent session used, text loaded twice, files over the agent's limits, broken or duplicated hooks. Each finding comes with its fix; nothing is changed. `--json` for scripts. `TOKENIX_CONTEXT_WINDOW` sets the window the listing budgets are computed from. `--fix` sets aside (`.toml.bak`) your copies of bundled filters whose rules cannot compile, so the bundled version applies again |
 | `tokenix gain` | Tokens removed, split by source (command filters vs Grep cap), holdout control counts, and session shape. |
 | `tokenix discover` | Replay current filters over past agent output: recoverable savings plus uncovered commands (`--agent`, `--top`, `--json`) |
 | `tokenix facts [PATH]` | Environment facts this repo's sessions keep rediscovering by failing at them (`pytest` not on PATH, `python -m pytest` works). Needs the failure in 3 sessions; retires when the bare tool works again. Report only: `--md` prints lines to paste into `AGENTS.md` / `CLAUDE.md` (`--min-sessions`, `--since-days`, `--agent`, `--all-projects`, `--json`) |

@@ -30,7 +30,8 @@ for cmd in "git status" "git log -20" "git log -5 --stat" "git diff HEAD~3 -- sr
   "cargo tree" "cargo metadata --format-version 1 --no-deps" "ls -la src" "git log -20" "git branch -a"; do
   "$bin" run "$cmd" >/dev/null 2>&1 || true
 done
-"$tests" render_docs_svg --ignored --quiet
+# The Doctor tab reads the agents of this home, so give it an empty one.
+HOME="$work/home" "$tests" render_docs_svg --ignored --quiet
 popd >/dev/null
 cp "$work"/tokenix/.github/prints/*.svg .github/prints/
 

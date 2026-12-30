@@ -10,14 +10,14 @@
 //! bloated.
 //!
 //! Beyond MCP, it also weighs the *context* an agent loads before doing anything:
-//! instruction files (CLAUDE.md / AGENTS.md / copilot-instructions.md) and skills
-//! (always-on listing entry + on-invoke body). See "Context weight" below.
+//! instruction files and the skill listing, as `harness` reads them.
 //!
 //! The number is a *relative bloat indicator*, not the exact system-prompt token
 //! count (native baseline is approximate, HTTP/SSE servers are not introspected,
 //! and `count_tokens` is a ~4-chars/token estimate).
 
 use crate::chunker::count_tokens;
+use crate::harness::{self, Setup};
 use anyhow::Result;
 use colored::Colorize;
 use serde_json::{json, Value};
@@ -33,57 +33,18 @@ use std::time::{Duration, Instant};
 /// Per-server live introspection timeout.
 const INTROSPECT_TIMEOUT: Duration = Duration::from_secs(5);
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Agent {
-    ClaudeCode,
-    Codex,
-    Copilot,
-    OpenCode,
-    Antigravity,
-}
+pub use crate::harness::Agent;
 
-impl Agent {
-    pub fn all() -> [Agent; 5] {
-        [
-            Agent::ClaudeCode,
-            Agent::Codex,
-            Agent::Copilot,
-            Agent::OpenCode,
-            Agent::Antigravity,
-        ]
-    }
-
-    fn label(self) -> &'static str {
-        match self {
-            Agent::ClaudeCode => "Claude Code",
-            Agent::Codex => "Codex",
-            Agent::Copilot => "Copilot",
-            Agent::OpenCode => "OpenCode",
-            Agent::Antigravity => "Antigravity",
-        }
-    }
-
-    fn key(self) -> &'static str {
-        match self {
-            Agent::ClaudeCode => "claude-code",
-            Agent::Codex => "codex",
-            Agent::Copilot => "copilot",
-            Agent::OpenCode => "opencode",
-            Agent::Antigravity => "antigravity",
-        }
-    }
-
-    /// Rough static token cost of the agent's built-in (non-MCP) tools. These are
-    /// approximations that drift between agent versions; centralized here so they
-    /// are easy to retune. They are NOT measured from a real system prompt.
-    fn native_tokens(self) -> usize {
-        match self {
-            Agent::ClaudeCode => 2500,
-            Agent::Codex => 1500,
-            Agent::Copilot => 1500,
-            Agent::OpenCode => 1500,
-            Agent::Antigravity => 1500,
-        }
+/// Rough static token cost of an agent's built-in (non-MCP) tools. These are
+/// approximations that drift between agent versions; centralized here so they
+/// are easy to retune. They are NOT measured from a real system prompt.
+fn native_tokens(agent: Agent) -> usize {
+    match agent {
+        Agent::ClaudeCode => 2500,
+        Agent::Codex => 1500,
+        Agent::Copilot => 1500,
+        Agent::OpenCode => 1500,
+        Agent::Antigravity => 1500,
     }
 }
 
@@ -108,11 +69,21 @@ struct ServerSpec {
     /// (`~/.claude.json`, `~/.copilot/`, `~/.codex/`) are the user's own and
     /// carry no such gate.
     repo_local: bool,
+    /// `alwaysLoad` keeps this server's schemas out of Claude Code's tool search.
+    always_load: bool,
 }
 
 #[derive(Clone)]
 enum Status {
-    Ok { tools: usize, tokens: usize },
+    Ok {
+        tools: usize,
+        /// The full schemas.
+        tokens: usize,
+        /// The tool names alone.
+        names: usize,
+        /// The agent sends the names and loads a schema when it needs the tool.
+        deferred: bool,
+    },
     Unknown(String),
     Error(String),
 }
@@ -222,6 +193,9 @@ fn collect_audit(
     let repo_root = crate::find_repo_root(cwd);
     let repo_trusted = crate::filters::repo_inputs_trusted(&repo_root);
 
+    let tool_search = harness::Env::current(cwd)
+        .is_some_and(|env| harness::claude_loads_schemas_upfront(&env).is_none());
+
     // Introspect each unique stdio transport once, reuse across agents.
     let mut cache: HashMap<String, Status> = HashMap::new();
     let mut reports: Vec<(Agent, String, Status)> = Vec::new();
@@ -255,6 +229,20 @@ fn collect_audit(
                     .or_insert_with(|| introspect_stdio(command, args, env))
                     .clone()
             }
+        };
+        let status = match status {
+            Status::Ok {
+                tools,
+                tokens,
+                names,
+                ..
+            } => Status::Ok {
+                tools,
+                tokens,
+                names,
+                deferred: tool_search && spec.agent == Agent::ClaudeCode && !spec.always_load,
+            },
+            other => other,
         };
         reports.push((spec.agent, spec.name.clone(), status));
     }
@@ -298,6 +286,7 @@ fn parse_json_server(
     val: &Value,
     repo_local: bool,
 ) -> Option<ServerSpec> {
+    let always_load = val.get("alwaysLoad").and_then(Value::as_bool) == Some(true);
     // HTTP/SSE servers carry a `url`; introspection is skipped for them.
     if let Some(url) = val.get("url").and_then(Value::as_str) {
         return Some(ServerSpec {
@@ -307,6 +296,7 @@ fn parse_json_server(
                 url: url.to_string(),
             },
             repo_local,
+            always_load,
         });
     }
     let command = val.get("command")?.as_str()?.to_string();
@@ -333,6 +323,7 @@ fn parse_json_server(
         name: name.to_string(),
         transport: Transport::Stdio { command, args, env },
         repo_local,
+        always_load,
     })
 }
 
@@ -436,6 +427,7 @@ fn codex_specs_from_str(raw: &str) -> Vec<ServerSpec> {
                 },
                 // `~/.codex/config.toml` — user scope, not the repo's.
                 repo_local: false,
+                always_load: false,
             });
             continue;
         }
@@ -469,6 +461,7 @@ fn codex_specs_from_str(raw: &str) -> Vec<ServerSpec> {
                 env,
             },
             repo_local: false,
+            always_load: false,
         });
     }
     out
@@ -560,6 +553,7 @@ fn opencode_entry_to_spec(name: &str, entry: &Value, repo_local: bool) -> Option
                     url: url.to_string(),
                 },
                 repo_local,
+                always_load: false,
             })
         }
         Some("local") => {
@@ -596,6 +590,7 @@ fn opencode_entry_to_spec(name: &str, entry: &Value, repo_local: bool) -> Option
                     env,
                 },
                 repo_local,
+                always_load: false,
             })
         }
         _ => None,
@@ -731,6 +726,7 @@ fn introspect_stdio(command: &str, args: &[String], env: &[(String, String)]) ->
         // tools/list, following pagination
         let mut tools = 0usize;
         let mut tokens = 0usize;
+        let mut names = 0usize;
         let mut cursor: Option<String> = None;
         let mut id = 2i64;
         let mut pages = 0usize;
@@ -748,6 +744,7 @@ fn introspect_stdio(command: &str, args: &[String], env: &[(String, String)]) ->
                 tools += arr.len();
                 for tool in arr {
                     tokens += count_tokens(&tool.to_string());
+                    names += count_tokens(tool["name"].as_str().unwrap_or_default());
                 }
             }
             pages += 1;
@@ -764,7 +761,12 @@ fn introspect_stdio(command: &str, args: &[String], env: &[(String, String)]) ->
                 None => break,
             }
         }
-        Ok(Status::Ok { tools, tokens })
+        Ok(Status::Ok {
+            tools,
+            tokens,
+            names,
+            deferred: false,
+        })
     })();
 
     let _ = child.kill();
@@ -812,214 +814,11 @@ fn await_response(rx: &mpsc::Receiver<String>, id: i64) -> Result<Value, String>
     }
 }
 
-// ---------------------------------------------------------------------------
-// Context weight: instruction files + skills
-// ---------------------------------------------------------------------------
-//
-// MCP tool schemas are not the only variable prompt cost. Two others are just as
-// real and were previously invisible here:
-//   * instruction files (CLAUDE.md / AGENTS.md / copilot-instructions.md) — read
-//     into context on *every* session, in full;
-//   * skills — their name+description sit in the prompt permanently, and their
-//     body is pulled in whole on invocation (one measured skill load cost
-//     ~198k tokens in this user's history).
-
-/// Skills whose body is reported as an on-invoke cost.
-const HEAVY_SKILL_TOKENS: usize = 5_000;
-/// Depth-bounded scan of plugin trees so a deep node_modules-style directory
-/// cannot turn the audit into a full-disk walk.
-const PLUGIN_SCAN_DEPTH: usize = 4;
-
-pub struct SkillEntry {
-    pub name: String,
-    /// Always-on cost: the name+description entry in the skill listing.
-    pub listing: usize,
-    /// On-invoke cost: the whole SKILL.md body.
-    pub body: usize,
-}
-
-#[derive(Default)]
-pub struct ContextWeight {
-    pub instruction_files: Vec<(String, usize)>,
-    pub skills: Vec<SkillEntry>,
-}
-
-impl ContextWeight {
-    /// Tokens paid on every request, before the agent does anything.
-    fn always_on(&self) -> usize {
-        let files: usize = self.instruction_files.iter().map(|(_, t)| t).sum();
-        let listings: usize = self.skills.iter().map(|s| s.listing).sum();
-        files + listings
+fn context_weight(agent: Agent, cwd: &Path) -> Setup {
+    match harness::Env::current(cwd) {
+        Some(env) => harness::inspect(agent, &env),
+        None => Setup::default(),
     }
-
-    fn is_empty(&self) -> bool {
-        self.instruction_files.is_empty() && self.skills.is_empty()
-    }
-
-    fn heavy_skills(&self) -> Vec<&SkillEntry> {
-        let mut heavy: Vec<&SkillEntry> = self
-            .skills
-            .iter()
-            .filter(|s| s.body >= HEAVY_SKILL_TOKENS)
-            .collect();
-        heavy.sort_by_key(|s| Reverse(s.body));
-        heavy
-    }
-}
-
-fn file_tokens(path: &Path) -> Option<(String, usize)> {
-    let raw = std::fs::read_to_string(path).ok()?;
-    if raw.trim().is_empty() {
-        return None;
-    }
-    // Strip the Windows extended-length prefix `\\?\` that canonicalization adds,
-    // so the reported path is the one the user recognizes.
-    let label = path
-        .to_string_lossy()
-        .replace('\\', "/")
-        .trim_start_matches("//?/")
-        .to_string();
-    Some((label, count_tokens(&raw)))
-}
-
-/// Extract the `name:`/`description:` frontmatter a skill contributes to the
-/// always-loaded listing. Falls back to the file's first line when a skill has
-/// no frontmatter, so an unparsable skill still counts as non-zero.
-fn skill_listing_tokens(raw: &str, fallback_name: &str) -> (String, usize) {
-    let mut name = fallback_name.to_string();
-    let mut description = String::new();
-    if let Some(body) = raw.strip_prefix("---") {
-        if let Some(end) = body.find("\n---") {
-            let lines: Vec<&str> = body[..end].lines().collect();
-            let mut i = 0;
-            while i < lines.len() {
-                let line = lines[i];
-                i += 1;
-                let Some((key, value)) = line.split_once(':') else {
-                    continue;
-                };
-                if !matches!(key.trim(), "name" | "description") {
-                    continue;
-                }
-                let mut value = value.trim().to_string();
-                // YAML block scalars (`description: |`) put the real text on the
-                // following indented lines — the common shape for skills, and
-                // reading only the `|` undercounted the listing ~10x.
-                if value == "|" || value == ">" || value == "|-" || value == ">-" {
-                    value.clear();
-                    while i < lines.len() && lines[i].starts_with([' ', '\t']) {
-                        value.push_str(lines[i].trim());
-                        value.push(' ');
-                        i += 1;
-                    }
-                    value = value.trim_end().to_string();
-                }
-                match key.trim() {
-                    "name" => name = value,
-                    _ => description = value,
-                }
-            }
-        }
-    }
-    if description.is_empty() {
-        description = raw.lines().next().unwrap_or("").to_string();
-    }
-    let listing = count_tokens(&format!("{name}: {description}"));
-    (name, listing)
-}
-
-fn collect_skills_in(dir: &Path, out: &mut Vec<SkillEntry>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let skill_md = entry.path().join("SKILL.md");
-        let Ok(raw) = std::fs::read_to_string(&skill_md) else {
-            continue;
-        };
-        let fallback = entry.file_name().to_string_lossy().to_string();
-        let (name, listing) = skill_listing_tokens(&raw, &fallback);
-        out.push(SkillEntry {
-            name,
-            listing,
-            body: count_tokens(&raw),
-        });
-    }
-}
-
-/// Walk a plugin tree looking for `skills/` directories, bounded in depth.
-fn collect_plugin_skills(dir: &Path, depth: usize, out: &mut Vec<SkillEntry>) {
-    if depth == 0 {
-        return;
-    }
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if !path.is_dir() {
-            continue;
-        }
-        if path.file_name().and_then(|n| n.to_str()) == Some("skills") {
-            collect_skills_in(&path, out);
-        } else {
-            collect_plugin_skills(&path, depth - 1, out);
-        }
-    }
-}
-
-fn context_weight(agent: Agent, cwd: &Path) -> ContextWeight {
-    let repo_root = crate::find_repo_root(cwd);
-    let home = dirs::home_dir();
-    let mut weight = ContextWeight::default();
-
-    let instruction_paths: Vec<std::path::PathBuf> = match agent {
-        Agent::ClaudeCode => {
-            let mut v = vec![repo_root.join("CLAUDE.md"), repo_root.join("AGENTS.md")];
-            if let Some(h) = &home {
-                v.push(h.join(".claude").join("CLAUDE.md"));
-            }
-            v
-        }
-        Agent::Codex => {
-            let mut v = vec![repo_root.join("AGENTS.md")];
-            if let Some(h) = &home {
-                v.push(h.join(".codex").join("AGENTS.md"));
-            }
-            v
-        }
-        Agent::Copilot => vec![
-            repo_root.join(".github").join("copilot-instructions.md"),
-            repo_root.join("AGENTS.md"),
-        ],
-        Agent::OpenCode => vec![repo_root.join("AGENTS.md")],
-        Agent::Antigravity => Vec::new(),
-    };
-    for path in instruction_paths {
-        if let Some(entry) = file_tokens(&path) {
-            weight.instruction_files.push(entry);
-        }
-    }
-
-    // Skills are a Claude Code concept; other agents have no equivalent listing.
-    if agent == Agent::ClaudeCode {
-        collect_skills_in(
-            &repo_root.join(".claude").join("skills"),
-            &mut weight.skills,
-        );
-        if let Some(h) = &home {
-            collect_skills_in(&h.join(".claude").join("skills"), &mut weight.skills);
-            collect_plugin_skills(
-                &h.join(".claude").join("plugins"),
-                PLUGIN_SCAN_DEPTH,
-                &mut weight.skills,
-            );
-        }
-        weight.skills.sort_by(|a, b| a.name.cmp(&b.name));
-        weight.skills.dedup_by(|a, b| a.name == b.name);
-    }
-
-    weight
 }
 
 // ---------------------------------------------------------------------------
@@ -1029,9 +828,11 @@ fn context_weight(agent: Agent, cwd: &Path) -> ContextWeight {
 struct AgentTotals {
     servers: usize,
     tools: usize,
+    /// Tools whose schema is in every request.
+    upfront_tools: usize,
     mcp_tokens: usize,
     native: usize,
-    context: ContextWeight,
+    context: Setup,
     warn: bool,
     reasons: Vec<String>,
 }
@@ -1042,7 +843,7 @@ fn aggregate(
     agent: Agent,
     reports: &[(Agent, String, Status)],
     th: &Thresholds,
-    context: ContextWeight,
+    context: Setup,
 ) -> (Vec<(String, Status)>, AgentTotals) {
     let mut rows: Vec<(String, Status)> = reports
         .iter()
@@ -1052,14 +853,26 @@ fn aggregate(
     rows.sort_by(|a, b| a.0.cmp(&b.0));
 
     let mut tools = 0;
+    let mut upfront_tools = 0;
     let mut mcp_tokens = 0;
     for (_, status) in &rows {
-        if let Status::Ok { tools: t, tokens } = status {
+        if let Status::Ok {
+            tools: t,
+            tokens,
+            names,
+            deferred,
+        } = status
+        {
             tools += t;
-            mcp_tokens += tokens;
+            if *deferred {
+                mcp_tokens += names;
+            } else {
+                upfront_tools += t;
+                mcp_tokens += tokens;
+            }
         }
     }
-    let native = agent.native_tokens();
+    let native = native_tokens(agent);
     let mut reasons = Vec::new();
     if mcp_tokens > th.tokens {
         reasons.push(format!("~{mcp_tokens} MCP tool tokens > {}", th.tokens));
@@ -1067,8 +880,8 @@ fn aggregate(
     if rows.len() > th.servers {
         reasons.push(format!("{} servers > {}", rows.len(), th.servers));
     }
-    if tools > th.tools {
-        reasons.push(format!("{tools} tools > {}", th.tools));
+    if upfront_tools > th.tools {
+        reasons.push(format!("{upfront_tools} tools > {}", th.tools));
     }
     if context.always_on() > th.tokens {
         reasons.push(format!(
@@ -1080,6 +893,7 @@ fn aggregate(
     let totals = AgentTotals {
         servers: rows.len(),
         tools,
+        upfront_tools,
         mcp_tokens,
         native,
         context,
@@ -1125,7 +939,16 @@ fn print_human(
         println!("{}  [{}]", agent.label().bold(), verdict);
         for (name, status) in &rows {
             let detail = match status {
-                Status::Ok { tools, tokens } => format!("{tools} tools, ~{tokens} tok").normal(),
+                Status::Ok {
+                    tools,
+                    tokens,
+                    names,
+                    deferred: true,
+                } => format!("{tools} tools, ~{names} tok (names; ~{tokens} loaded on demand)")
+                    .normal(),
+                Status::Ok { tools, tokens, .. } => {
+                    format!("{tools} tools, ~{tokens} tok").normal()
+                }
                 Status::Unknown(why) => format!("unknown ({why})").dimmed(),
                 Status::Error(why) => format!("error ({why})").red(),
             };
@@ -1166,23 +989,28 @@ fn print_human(
 
 /// Render the non-MCP prompt weight: instruction files (always loaded, in full)
 /// and skills (listing always loaded; body loaded on invoke).
-fn print_context_weight(context: &ContextWeight) {
-    for (path, tokens) in &context.instruction_files {
-        let short = path.rsplit('/').next().unwrap_or(path);
+fn print_context_weight(context: &Setup) {
+    for file in &context.instructions {
+        let name = file.path.file_name().unwrap_or_default().to_string_lossy();
         println!(
             "    {:<24} {}",
-            short,
-            format!("~{tokens} tok (always loaded) — {path}").dimmed()
+            name,
+            format!(
+                "~{} tok (always loaded) — {}",
+                file.tokens,
+                file.path.display()
+            )
+            .dimmed()
         );
     }
     if context.skills.is_empty() {
         return;
     }
-    let listing: usize = context.skills.iter().map(|s| s.listing).sum();
     println!(
-        "    {:<24} {} skills, ~{listing} tok always-on listing",
+        "    {:<24} {} skills, ~{} tok always-on listing",
         "skills",
-        context.skills.len()
+        context.skills.len(),
+        context.listing_tokens()
     );
     for skill in context.heavy_skills().iter().take(3) {
         println!(
@@ -1221,8 +1049,14 @@ fn print_json(
         let servers: Vec<Value> = rows
             .iter()
             .map(|(name, status)| match status {
-                Status::Ok { tools, tokens } => json!({
-                    "name": name, "status": "ok", "tools": tools, "tokens": tokens
+                Status::Ok {
+                    tools,
+                    tokens,
+                    deferred,
+                    ..
+                } => json!({
+                    "name": name, "status": "ok", "tools": tools, "tokens": tokens,
+                    "deferred": deferred
                 }),
                 Status::Unknown(why) => json!({
                     "name": name, "status": "unknown", "reason": why
@@ -1236,9 +1070,9 @@ fn print_json(
         grand_tokens += total;
         let instruction_files: Vec<Value> = totals
             .context
-            .instruction_files
+            .instructions
             .iter()
-            .map(|(path, tokens)| json!({"path": path, "tokens": tokens}))
+            .map(|i| json!({"path": i.path.to_string_lossy(), "tokens": i.tokens}))
             .collect();
         let skills: Vec<Value> = totals
             .context
@@ -1294,7 +1128,7 @@ fn recommendations_for_agent(
     th: &Thresholds,
 ) -> Vec<String> {
     let mut recs = Vec::new();
-    if totals.mcp_tokens > th.tokens || totals.tools > th.tools {
+    if totals.mcp_tokens > th.tokens || totals.upfront_tools > th.tools {
         recs.push(
             "enable progressive tool discovery or disable rarely used MCP servers".to_string(),
         );
@@ -1308,7 +1142,11 @@ fn recommendations_for_agent(
     let mut heavy: Vec<_> = rows
         .iter()
         .filter_map(|(name, status)| match status {
-            Status::Ok { tokens, .. } => Some((name.as_str(), *tokens)),
+            Status::Ok {
+                tokens,
+                deferred: false,
+                ..
+            } => Some((name.as_str(), *tokens)),
             _ => None,
         })
         .collect();
@@ -1390,6 +1228,7 @@ TOKEN = "abc"
                 env: Vec::new(),
             },
             repo_local: true,
+            always_load: false,
         };
         let mut user = HashMap::new();
         user.insert("global".to_string(), spec("global"));
@@ -1450,6 +1289,8 @@ TOKEN = "abc"
                 Status::Ok {
                     tools: 10,
                     tokens: 9000,
+                    names: 20,
+                    deferred: false,
                 },
             ),
             (
@@ -1458,6 +1299,8 @@ TOKEN = "abc"
                 Status::Ok {
                     tools: 5,
                     tokens: 5000,
+                    names: 20,
+                    deferred: false,
                 },
             ),
         ];
@@ -1466,12 +1309,35 @@ TOKEN = "abc"
             servers: 5,
             tools: 40,
         };
-        let (rows, totals) = aggregate(Agent::ClaudeCode, &reports, &th, ContextWeight::default());
+        let (rows, totals) = aggregate(Agent::ClaudeCode, &reports, &th, Setup::default());
         assert_eq!(rows.len(), 2);
         assert_eq!(totals.tools, 15);
         assert_eq!(totals.mcp_tokens, 14_000);
         assert!(totals.warn);
         assert_eq!(totals.reasons.len(), 1); // only the token threshold trips
+    }
+
+    /// Tool search sends names, so a large server must not raise the alarm.
+    #[test]
+    fn deferred_schemas_cost_their_names() {
+        let reports = vec![(
+            Agent::ClaudeCode,
+            "big".to_string(),
+            Status::Ok {
+                tools: 90,
+                tokens: 40_000,
+                names: 300,
+                deferred: true,
+            },
+        )];
+        let th = Thresholds {
+            tokens: 10_000,
+            servers: 5,
+            tools: 40,
+        };
+        let (_, totals) = aggregate(Agent::ClaudeCode, &reports, &th, Setup::default());
+        assert_eq!((totals.tools, totals.mcp_tokens), (90, 300));
+        assert!(totals.reasons.is_empty(), "{:?}", totals.reasons);
     }
 
     #[test]
@@ -1482,6 +1348,8 @@ TOKEN = "abc"
             Status::Ok {
                 tools: 3,
                 tokens: 500,
+                names: 20,
+                deferred: false,
             },
         )];
         let th = Thresholds {
@@ -1489,73 +1357,8 @@ TOKEN = "abc"
             servers: 5,
             tools: 40,
         };
-        let (_, totals) = aggregate(Agent::Codex, &reports, &th, ContextWeight::default());
+        let (_, totals) = aggregate(Agent::Codex, &reports, &th, Setup::default());
         assert!(!totals.warn);
         assert!(totals.reasons.is_empty());
-    }
-
-    #[test]
-    fn skill_listing_counts_frontmatter_not_body() {
-        let raw = "---\nname: deploy-thing\ndescription: Deploy the thing safely\n---\n\n# Body\n";
-        let (name, listing) =
-            skill_listing_tokens(&format!("{raw}{}", "filler ".repeat(4000)), "dir-name");
-        assert_eq!(name, "deploy-thing");
-        // The always-on cost is the one-line entry, not the multi-thousand-token body.
-        assert!(listing < 30, "listing was {listing}");
-    }
-
-    #[test]
-    fn skill_listing_reads_yaml_block_scalar_description() {
-        // The shape every bundled skill uses; reading only the `|` undercounted
-        // the always-on listing by ~10x.
-        let raw = "---\nname: deploy-thing\ndescription: |\n  **DEPLOY SKILL** - ship the thing.\n  USE FOR: rollouts, rollbacks, canary analysis, cluster drift.\n  DO NOT USE FOR: writing app code.\n---\n\nbody\n";
-        let (name, listing) = skill_listing_tokens(raw, "dir-name");
-        assert_eq!(name, "deploy-thing");
-        assert!(
-            listing > 25,
-            "block-scalar description must be counted, got {listing}"
-        );
-    }
-
-    #[test]
-    fn skill_listing_falls_back_without_frontmatter() {
-        let (name, listing) = skill_listing_tokens("# Some skill\nbody\n", "dir-name");
-        assert_eq!(name, "dir-name");
-        assert!(listing > 0);
-    }
-
-    #[test]
-    fn context_weight_totals_always_on_cost() {
-        let ctx = ContextWeight {
-            instruction_files: vec![("CLAUDE.md".to_string(), 1200)],
-            skills: vec![
-                SkillEntry {
-                    name: "a".to_string(),
-                    listing: 30,
-                    body: 40_000,
-                },
-                SkillEntry {
-                    name: "b".to_string(),
-                    listing: 20,
-                    body: 100,
-                },
-            ],
-        };
-        // Bodies are on-invoke, so they must NOT inflate the always-on figure.
-        assert_eq!(ctx.always_on(), 1250);
-        let heavy = ctx.heavy_skills();
-        assert_eq!(heavy.len(), 1);
-        assert_eq!(heavy[0].name, "a");
-    }
-
-    #[test]
-    fn context_weight_reads_instruction_files_from_disk() {
-        let dir = std::env::temp_dir().join(format!("tokenix-ctxweight-{}", std::process::id()));
-        let _ = std::fs::create_dir_all(&dir);
-        std::fs::write(dir.join("AGENTS.md"), "rules ".repeat(500)).unwrap();
-        let weight = context_weight(Agent::OpenCode, &dir);
-        assert_eq!(weight.instruction_files.len(), 1);
-        assert!(weight.always_on() > 100);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -36,7 +36,7 @@ dependencies with `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo upda
 | Index and symbol graph | `chunker` · `indexer` · `store` · `graph` · `freshness` · `modules` · `blast` · `cycles` · `pack` |
 | Hook and output | `hook` · `compress` · `filters` (+ `filters/trust`, `filters/regex_lint`) · `recall` · `loopguard` · `redact` |
 | MCP | `mcp` (six tools) · `mcp_proxy` (wraps another server) |
-| CLI and dashboard | `main` (clap, installers) · `cmd_filter` · `doctor` · `tui` (+ `tui/explorer`, `tui/theme`, `tui/widgets`, `tui/palette`) · `ui` |
+| CLI and dashboard | `main` (clap, installers) · `cmd_filter` · `doctor` · `harness` (each agent's instruction files, skills and hooks) · `tui` (+ `tui/explorer`, `tui/theme`, `tui/widgets`, `tui/palette`) · `ui` |
 | Reports from transcripts (`forensics`) | `usage` · `discover` · `envfacts` · `mcp_audit` · `conversation_audit` · `transcripts` |
 | Bundled filters | `assets/filters/*.toml` |
 | End-to-end tests | `tests/*_e2e.rs`, on the sandbox in `tests/common` |
