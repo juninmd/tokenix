@@ -51,8 +51,9 @@ you are about to touch.
 | `doctor.rs` | Install diagnosis — filter inventory and config issues, recording state |
 | `artifacts.rs` | Reads build artifacts referenced by agent output |
 | `docshot.rs` | `#[cfg(test)]` only — renders README screenshots as SVG, never ships in the binary |
-| `tui.rs` | (`tui` feature) Ratatui shell — the only human interface. 13 tabs in four sections (`Cmd::SECTIONS`: Overview · Code · Savings · Health; `1`–`4` jump, `?` help overlay, `y` copies a report). Report tabs (Modules, Blast, Pack, …) self-exec the binary through `argv`/`dyn_argv`, so they can never drift from the CLI |
+| `tui.rs` | (`tui` feature) Ratatui shell — the only human interface. 13 tabs in four sections (`Cmd::SECTIONS`: Overview · Code · Savings · Health; `1`–`4` jump, `Ctrl+P` command palette, `?` help overlay, `y` copies a report). Report tabs (Modules, Blast, Pack, …) self-exec the binary through `argv`/`dyn_argv`, so they can never drift from the CLI |
 | `tui/explorer.rs` | (`tui` feature) Symbols tab — reads only `graph_nodes`/`graph_edges` (ranked list, callers/callees by `chunk_id`, source from disk); `m`/`d` copy the impact graph as Mermaid/DOT, `h` opens it as HTML. No content search, per the rule below |
+| `tui/theme.rs` · `tui/widgets.rs` · `tui/palette.rs` | (`tui` feature) Look of the shell. Widgets draw with ANSI names as semantic slots and `Theme::apply` resolves the finished frame, so a theme is one `Palette` and no tab names an RGB value. `widgets` holds the one panel, the bar and the styling of report text (only the visible lines); `palette` is the `Ctrl+P` command list |
 | `self_update.rs` | Self-update from GitHub releases over `ureq` (blocking, no async runtime; OS trust store): SHA-256 validation, atomic binary replacement, background auto-update and update caching |
 
 The interactive CLI startup triggers the background update check before the bare

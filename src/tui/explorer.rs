@@ -12,10 +12,11 @@ use ratatui::crossterm::event::KeyCode;
 use ratatui::layout::{Constraint, Layout, Rect};
 use ratatui::style::{Modifier, Style, Stylize};
 use ratatui::text::{Line, Span};
-use ratatui::widgets::{Block, ListItem, ListState, Paragraph};
+use ratatui::widgets::{ListItem, ListState, Paragraph};
 use ratatui::Frame;
 
-use super::{copy_to_clipboard, list_widget, trunc};
+use super::widgets::{code_line, list_widget, panel};
+use super::{copy_to_clipboard, theme, trunc};
 use crate::graph::{self, Format};
 use crate::store::{self, GraphNode};
 
@@ -362,9 +363,9 @@ impl Explorer {
 
     pub fn footer(&self) -> String {
         if self.searching {
-            return format!("/{}_   Enter: apply · Esc: clear", self.query);
+            return format!("/: {}▏ · Enter: apply · Esc: clear", self.query);
         }
-        "←→: tab · ↑↓: move · /: filter · t: kind · Tab: relations · Enter: open · ⌫: back · c: loc · y: src · m/d: mermaid/dot · h: html · q".to_string()
+        "←→: tab · ↑↓: move · /: filter · t: kind · Tab: relations · Enter: open · ⌫: back · c: loc · y: src · m/d: mermaid/dot · h: html · q: quit".to_string()
     }
 
     pub fn status(&self) -> Option<&str> {
@@ -379,21 +380,23 @@ impl Explorer {
                 Line::from(""),
                 Line::from("  Go to Stats and run “Index repository”, or run `tokenix index`."),
             ])
-            .block(Block::bordered().title(" symbols "));
+            .block(panel("symbols", false));
             f.render_widget(p, area);
             return;
         }
         let cols = Layout::horizontal([Constraint::Percentage(40), Constraint::Percentage(60)])
+            .spacing(1)
             .split(area);
         self.draw_list(f, cols[0]);
         let right = Layout::vertical([Constraint::Percentage(45), Constraint::Percentage(55)])
+            .spacing(1)
             .split(cols[1]);
         self.draw_related(f, right[0]);
         self.draw_source(f, right[1]);
     }
 
     fn draw_list(&self, f: &mut Frame, area: Rect) {
-        let width = area.width.saturating_sub(4) as usize;
+        let width = area.width.saturating_sub(5) as usize;
         let items: Vec<ListItem> = self
             .nodes
             .iter()
@@ -428,7 +431,7 @@ impl Explorer {
         let focused = self.focus == Focus::Related;
         let Some(node) = self.current() else {
             let p = Paragraph::new(Line::from("  no symbols match".dim()))
-                .block(Block::bordered().title(" relations "));
+                .block(panel("relations", false));
             f.render_widget(p, area);
             return;
         };
@@ -442,13 +445,11 @@ impl Explorer {
                 ),
                 Span::styled(format!("  {}", node.kind), Style::default().dim()),
             ]),
-            Line::from(format!(
-                "{}:{}-{}",
-                node.path, node.start_line, node.end_line
-            )),
+            Line::from(format!("{}:{}-{}", node.path, node.start_line, node.end_line).blue()),
             Line::from(format!("{callers} caller(s) · {callees} callee(s)").dim()),
+            Line::default(),
         ];
-        let inner = Block::bordered().title(" relations ");
+        let inner = panel("relations", focused);
         let body = inner.inner(area);
         f.render_widget(inner, area);
         let parts = Layout::vertical([Constraint::Length(head.len() as u16), Constraint::Min(0)])
@@ -486,7 +487,7 @@ impl Explorer {
         }
         let mut list = ratatui::widgets::List::new(items);
         if focused {
-            list = list.highlight_style(Style::default().add_modifier(Modifier::REVERSED));
+            list = list.highlight_style(theme::selected(true));
         }
         f.render_stateful_widget(list, parts[1], &mut state);
     }
@@ -504,17 +505,14 @@ impl Explorer {
                 .iter()
                 .enumerate()
                 .map(|(i, l)| {
-                    Line::from(vec![
-                        Span::styled(format!("{:>5} ", start + i), Style::default().dim()),
-                        Span::raw(l.clone()),
-                    ])
+                    let mut spans =
+                        vec![Span::styled(format!("{:>4}  ", start + i), theme::faint())];
+                    spans.extend(code_line(&l.replace('\t', "    ")));
+                    Line::from(spans)
                 })
                 .collect()
         };
-        f.render_widget(
-            Paragraph::new(lines).block(Block::bordered().title(title)),
-            area,
-        );
+        f.render_widget(Paragraph::new(lines).block(panel(title, false)), area);
     }
 }
 

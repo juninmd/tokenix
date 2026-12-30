@@ -194,12 +194,13 @@ pub fn buffer_to_svg(buf: &Buffer) -> String {
             }
         }
 
-        // Backgrounds first so glyphs are never painted over.
+        // Backgrounds first so glyphs are never painted over. Crisp edges: two
+        // neighbours that share a fractional edge would show a hairline there.
         for r in &runs {
             if let Some(bg) = &r.bg {
                 let cols = r.text.chars().count() as f32;
                 svg.push_str(&format!(
-                    r#"<rect x="{:.2}" y="{:.2}" width="{:.2}" height="{:.2}" fill="{}"/>
+                    r#"<rect x="{:.2}" y="{:.2}" width="{:.2}" height="{:.2}" fill="{}" shape-rendering="crispEdges"/>
 "#,
                     r.x as f32 * CELL_W,
                     y as f32 * CELL_H,
