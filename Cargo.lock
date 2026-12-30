@@ -2384,6 +2384,7 @@ dependencies = [
  "clap",
  "colored",
  "dirs",
+ "globset",
  "hex",
  "ignore",
  "indicatif",

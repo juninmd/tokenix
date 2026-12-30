@@ -2,8 +2,10 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
 use colored::Colorize;
+use serde_json::json;
 
 use crate::filters::{self, FilterDef};
+use crate::harness::{self, Agent, Finding, Setup};
 use crate::ui::{kv, section};
 
 /// One user or repo filter file, as the filter loader reads it.
@@ -86,8 +88,100 @@ fn set_aside(path: &Path) -> Result<PathBuf> {
     Ok(backup)
 }
 
-/// `tokenix doctor` — diagnose the install: bundled and user filters, and any
-/// active recording session. Read-only unless `fix` is set.
+/// The setups of the agents this user has, with what each one sends on every request.
+fn agent_setups() -> Vec<(Agent, Setup)> {
+    let Some(env) = std::env::current_dir()
+        .ok()
+        .and_then(|cwd| harness::Env::current(&cwd))
+    else {
+        return Vec::new();
+    };
+    Agent::all()
+        .into_iter()
+        .filter(|agent| env.uses(*agent))
+        .map(|agent| (agent, harness::inspect(agent, &env)))
+        .filter(|(_, setup)| !setup.is_empty() || !setup.findings.is_empty())
+        .collect()
+}
+
+/// `tokenix doctor --json` — the agent setups for a script or an agent to act on.
+pub fn run_json() -> Result<()> {
+    let agents: Vec<_> = agent_setups()
+        .iter()
+        .map(|(agent, setup)| {
+            let findings: Vec<_> = setup
+                .findings
+                .iter()
+                .map(|f| json!({"message": f.message, "fix": f.fix, "saves_tokens": f.saves}))
+                .collect();
+            let skills: Vec<_> = setup
+                .skills
+                .iter()
+                .map(|s| {
+                    json!({"name": s.name, "path": s.path.to_string_lossy(),
+                        "listing_tokens": s.listing, "body_tokens": s.body})
+                })
+                .collect();
+            let files: Vec<_> = setup
+                .instructions
+                .iter()
+                .map(|i| json!({"path": i.path.to_string_lossy(), "tokens": i.tokens}))
+                .collect();
+            json!({
+                "agent": agent.key(),
+                "tokens_per_request": setup.always_on(),
+                "instruction_files": files,
+                "skill_listing_tokens": setup.listing_tokens(),
+                "skill_listing_budget": setup.budget,
+                "skills": skills,
+                "hooks": setup.hook_count(),
+                "findings": findings,
+            })
+        })
+        .collect();
+    let out = json!({"version": env!("CARGO_PKG_VERSION"), "agents": agents});
+    println!("{}", serde_json::to_string_pretty(&out)?);
+    Ok(())
+}
+
+fn print_agents() {
+    section("Agents");
+    let setups = agent_setups();
+    if setups.is_empty() {
+        kv("setup", "no agent configuration found");
+    }
+    for (agent, setup) in &setups {
+        kv(
+            agent.label(),
+            &format!(
+                "~{} tok in every request · {} instruction file(s) ~{} · {} skill(s) ~{} · {} hook(s)",
+                setup.always_on(),
+                setup.instructions.len(),
+                setup.instruction_tokens(),
+                setup.skills.len(),
+                setup.listing_tokens(),
+                setup.hook_count()
+            ),
+        );
+        for Finding {
+            message,
+            fix,
+            saves,
+        } in &setup.findings
+        {
+            let saves = match saves {
+                0 => String::new(),
+                n => format!(" (~{n} tok per request)"),
+            };
+            println!("    {} {message}{}", "!".yellow(), saves.bold());
+            println!("      {} {fix}", "→".dimmed());
+        }
+    }
+    println!();
+}
+
+/// `tokenix doctor` — diagnose the install: bundled and user filters, what each
+/// agent loads into every request, and any active recording session. Read-only unless `fix` is set.
 pub fn run_doctor(fix: bool) -> Result<()> {
     println!();
     println!("{}", "tokenix doctor".bold());
@@ -175,6 +269,8 @@ pub fn run_doctor(fix: bool) -> Result<()> {
         );
     }
     println!();
+
+    print_agents();
 
     section("Recordings");
     match root {

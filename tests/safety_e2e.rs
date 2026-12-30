@@ -302,3 +302,37 @@ fn doctor_fix_leaves_repo_trust_to_the_user() {
     let after = sb.tokenix(&["doctor"]).stdout;
     assert!(after.contains("1 file(s) not in use"), "{after}");
 }
+
+/// `doctor` reports what the user's own agent loads, and `--json` carries the same
+/// findings for a script. Unix only: Windows finds the home without `HOME`.
+#[cfg(unix)]
+#[test]
+fn doctor_reports_the_agent_setup() {
+    let sb = Sandbox::new("doctor-agents");
+    let home = sb.home.to_str().unwrap();
+    let env = [
+        ("HOME", home),
+        ("CLAUDE_CONFIG_DIR", ""),
+        ("CODEX_HOME", ""),
+    ];
+    let empty = sb.tokenix_with_env(&["doctor"], &env).stdout;
+    assert!(empty.contains("no agent configuration found"), "{empty}");
+
+    let skill = sb.home.join(".claude/skills/deploy");
+    std::fs::create_dir_all(&skill).unwrap();
+    let text = "---\ndescription: Ship the app\n---\nSteps\n";
+    std::fs::write(skill.join("SKILL.md"), text).unwrap();
+    sb.write("CLAUDE.md", &"A project rule.\n".repeat(250));
+
+    let report = sb.tokenix_with_env(&["doctor"], &env).stdout;
+    assert!(report.contains("1 skill(s)"), "{report}");
+    assert!(report.contains("CLAUDE.md has 250 lines"), "{report}");
+    assert!(report.contains("tokenix install-hook --tool claude-code"));
+
+    let json = sb.tokenix_with_env(&["doctor", "--json"], &env).stdout;
+    let json: serde_json::Value = serde_json::from_str(&json).expect("valid JSON");
+    let agent = &json["agents"][0];
+    assert_eq!(agent["agent"], "claude-code");
+    assert_eq!(agent["skills"][0]["name"], "deploy");
+    assert_eq!(agent["findings"].as_array().unwrap().len(), 2);
+}

@@ -22,6 +22,7 @@ mod filters;
 mod freshness;
 mod gain;
 mod graph;
+mod harness;
 mod hook;
 mod indexer;
 mod loopguard;
@@ -536,8 +537,12 @@ enum Commands {
         )]
         output: String,
     },
-    /// Diagnose the install: bundled/user filters and recording sessions
+    /// Diagnose the install and what each agent loads into every request
+    /// (instruction files, skills, hooks)
     Doctor {
+        /// Machine-readable report of the agent setups
+        #[arg(long, conflicts_with = "fix")]
+        json: bool,
         /// Set aside (as `.toml.bak`) filter files whose rules cannot compile and
         /// that only replace bundled filters, so the bundled version applies again
         #[arg(long)]
@@ -804,7 +809,7 @@ fn tui_target(command: &Commands) -> Option<(bool, tui::Entry)> {
     // (this invocation needs plain output, where it would open)
     let (machine, entry) = match command {
         Commands::Stats { path } => (elsewhere(path), tui::Entry::tab(tui::Cmd::Stats)),
-        Commands::Doctor { fix } => (*fix, tui::Entry::tab(tui::Cmd::Doctor)),
+        Commands::Doctor { fix, json } => (*fix || *json, tui::Entry::tab(tui::Cmd::Doctor)),
         // Exhaustive on purpose: destructuring every field means a new flag
         // cannot be added without the compiler forcing a decision here, which
         // is how flags stopped being silently dropped by the redirect.
@@ -1223,7 +1228,8 @@ fn main() -> Result<()> {
             format,
             output,
         } => cmd_tokenmap(&path, &format, &output),
-        Commands::Doctor { fix } => doctor::run_doctor(fix),
+        Commands::Doctor { json: true, .. } => doctor::run_json(),
+        Commands::Doctor { fix, .. } => doctor::run_doctor(fix),
         Commands::Filter { action } => {
             let repo_root = find_repo_root(&PathBuf::from("."));
             // A TTY already went to the Filters tab in `tui_entry_for`; getting
@@ -4851,7 +4857,11 @@ fn help_catalog() -> String {
             "Wire tokenix into Claude / Copilot / Codex / OpenCode / Antigravity",
         ),
         ("remove-hook", "", "Remove tokenix hooks"),
-        ("doctor", "", "Diagnose filters and recordings"),
+        (
+            "doctor",
+            "",
+            "Diagnose filters, skills, hooks and prompt weight",
+        ),
         ("gain", "", "Token-savings analytics (--cost-estimate)"),
         ("stats", "", "Index statistics"),
         ("tokenmap", "", "Token counts per file/folder tree"),
@@ -4955,7 +4965,7 @@ fn help_catalog() -> String {
         ("tokenix index .", "build the index"),
         ("tokenix install-hook --tool all", "wire into your AI tools"),
         ("tokenix gain --cost-estimate", "see tokens & $ saved"),
-        ("tokenix doctor", "check filters and recordings"),
+        ("tokenix doctor", "check filters, skills and hooks"),
     ] {
         out.push_str(&format!(
             "  {:<36} {}\n",
