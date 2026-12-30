@@ -593,6 +593,8 @@ fn should_route_powershell(tool_name: &str, antigravity: bool, is_windows: bool)
 pub fn run_hook(antigravity: bool) -> Result<()> {
     // Read input: prefer env vars (Copilot), fall back to stdin (Claude Code / Codex)
     let raw_stdin = std::io::read_to_string(std::io::stdin()).unwrap_or_default();
+    // Windows PowerShell can put a byte order mark before what it pipes.
+    let raw_stdin = raw_stdin.trim_start_matches('\u{feff}').to_string();
 
     let input = HookInput::from_env()
         .or_else(|| HookInput::from_stdin(&raw_stdin))
@@ -600,7 +602,10 @@ pub fn run_hook(antigravity: bool) -> Result<()> {
 
     let repo_root = find_repo_root();
 
-    let is_powershell = should_route_powershell(&input.tool_name, antigravity, cfg!(windows));
+    // Set by a hook wrapper whose agent runs its "Bash" tool under PowerShell.
+    let powershell_agent = std::env::var("TOKENIX_HOOK_SHELL").is_ok_and(|s| s == "powershell");
+    let is_powershell = should_route_powershell(&input.tool_name, antigravity, cfg!(windows))
+        || (powershell_agent && is_bash_tool(&input.tool_name));
     let is_bash = is_bash_tool(&input.tool_name) && !is_powershell;
     let is_supported =
         input.tool_name == "Read" || input.tool_name == "Grep" || is_bash || is_powershell;

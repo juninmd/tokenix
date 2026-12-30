@@ -8,7 +8,8 @@ codes.
 
 ## Install
 
-The installer drives the Antigravity CLI, so `agy` must be on your PATH.
+With the Antigravity CLI (`agy`) on your PATH, the installer goes through it. Without it, the
+installer writes the same plugin directory, which the app and the IDE load by themselves.
 
 ```bash
 tokenix index .                                      # once per repository
@@ -19,7 +20,7 @@ tokenix install-hook --tool antigravity --local      # this workspace only
 | Scope | What happens |
 |---|---|
 | Global (default) | Stages the plugin, runs `agy plugin install`, validates it at `~/.gemini/config/plugins/tokenix/`, and removes the legacy `~/.gemini/antigravity-cli/plugins/tokenix` |
-| `--local` | Writes `.agents/plugins/tokenix/` in the workspace and runs `agy plugin validate` |
+| `--local` | Writes `.agents/plugins/tokenix/` in the workspace and runs `agy plugin validate` when `agy` is installed |
 
 ## What gets written
 
